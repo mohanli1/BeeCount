@@ -29,6 +29,13 @@
 4. 打 tag（纯版本号，如 `0.9.30`），在 GitHub Releases 发布并上传上述资产，Release 正文即更新弹窗里的更新说明。
 5. 签名必须沿用 `android/key.properties` 指向的 release keystore；`applicationId` 保持 `com.svjiu.beecount`，否则无法覆盖安装。
 
+## Gitee 下载镜像（国内加速）
+
+- App 内「下载源/镜像」新增 **Gitee 国内镜像**（`lib/services/update/github_mirror_service.dart`，id `gitee`），并作为未设置时的默认项。
+- 映射规则：`https://github.com/mohanli1/beecount-fork/releases/download/...` → `https://gitee.com/mohanli1/beecount-fork/releases/download/...`（同 tag、同资产名，Gitee 附件 URL 路径结构一致）。
+- 下载失败（如 Gitee 尚未传该版本资产）会自动回落 GitHub 直连，不会卡死。
+- **每次发版需同步上传**：把同一个 tag（如 `0.9.32`）和同样命名的资产（`beecount-<ver>.apk`、`beecount-<ver>-universal.apk`）在 Gitee 仓库 `mohanli1/beecount-fork` 的 Releases 也传一份；Gitee 访问令牌只从本机环境变量读取，不入库。
+
 ## 本地历史版本
 
 `0.9.29+39` 及更早版本的更新源仍指向官方仓库；手机端需手动安装首个本仓库构建的 `0.9.30` 版本，此后更新才会走本仓库。

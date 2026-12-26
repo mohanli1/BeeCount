@@ -38,7 +38,8 @@ class UpdateDownloader {
     final random = (DateTime.now().millisecondsSinceEpoch % userAgents.length);
     final selectedUA = userAgents[random];
 
-    logger.info('UpdateDownloader', '使用User-Agent: ${selectedUA.substring(0, 50)}...');
+    logger.info(
+        'UpdateDownloader', '使用User-Agent: ${selectedUA.substring(0, 50)}...');
     return selectedUA;
   }
 
@@ -50,9 +51,13 @@ class UpdateDownloader {
     Function(double progress, String status)? onProgress,
   }) async {
     try {
-      // 获取选择的镜像并转换 URL
+      // 获取选择的镜像并转换 URL；镜像失败时自动回落到 GitHub 直连地址
       final mirror = await GitHubMirrorService.getSelectedMirror();
       final downloadUrl = GitHubMirrorService.convertToMirrorUrl(url, mirror);
+      final candidateUrls = <String>[
+        downloadUrl,
+        if (downloadUrl != url) url,
+      ];
       logger.info('UpdateDownloader', '使用镜像: ${mirror.name}');
       logger.info('UpdateDownloader', '原始URL: $url');
       logger.info('UpdateDownloader', '下载URL: $downloadUrl');
@@ -87,7 +92,8 @@ class UpdateDownloader {
       final cancelToken = CancelToken();
 
       // 显示初始通知 - 从确定进度0%开始
-      await UpdateNotifications.showProgressNotification(0, indeterminate: false);
+      await UpdateNotifications.showProgressNotification(0,
+          indeterminate: false);
 
       if (context.mounted) {
         showDialog(
@@ -98,20 +104,25 @@ class UpdateDownloader {
               dialogSetState = setState;
               return AlertDialog(
                 title: Text(AppLocalizations.of(context).updateDownloadTitle),
-                content: SingleChildScrollView(child: Column(
+                content: SingleChildScrollView(
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(AppLocalizations.of(context).updateDownloading((progress * 100).toStringAsFixed(1))),
+                    Text(AppLocalizations.of(context).updateDownloading(
+                        (progress * 100).toStringAsFixed(1))),
                     const SizedBox(height: 16),
                     LinearProgressIndicator(value: progress),
                     const SizedBox(height: 8),
                     // 显示当前使用的镜像
                     Text(
-                      AppLocalizations.of(context).updateDownloadMirror(currentMirrorName),
+                      AppLocalizations.of(context)
+                          .updateDownloadMirror(currentMirrorName),
                       style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                     ),
                     const SizedBox(height: 8),
-                    Text(AppLocalizations.of(context).updateDownloadBackgroundHint,
+                    Text(
+                        AppLocalizations.of(context)
+                            .updateDownloadBackgroundHint,
                         style: TextStyle(fontSize: 12, color: Colors.grey)),
                   ],
                 )),
@@ -122,13 +133,15 @@ class UpdateDownloader {
                       cancelToken.cancel('User cancelled download');
                       Navigator.of(context).pop();
                     },
-                    child: Text(AppLocalizations.of(context).updateCancelButton),
+                    child:
+                        Text(AppLocalizations.of(context).updateCancelButton),
                   ),
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
-                    child: Text(AppLocalizations.of(context).updateBackgroundDownload),
+                    child: Text(
+                        AppLocalizations.of(context).updateBackgroundDownload),
                   ),
                 ],
               );
@@ -137,52 +150,85 @@ class UpdateDownloader {
         );
       }
 
-      // 开始下载（使用镜像 URL）
-      await _dio.download(
-        downloadUrl,
-        filePath,
-        options: Options(
-          headers: {
-            'User-Agent': _generateRandomUserAgent(),
-            'Accept': '*/*',
-            'Accept-Encoding': 'gzip, deflate, br',
-            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache',
-            'Referer': 'https://github.com/mohanli1/beecount-fork/releases',
-          },
-        ),
-        onReceiveProgress: (received, total) {
-          if (total > 0 && !cancelled) {
-            final newProgress = received / total;
-            progress = newProgress;
-            final progressPercent = (progress * 100).round();
-
-            // 调用外部进度回调
-            onProgress?.call(newProgress, context.mounted ? AppLocalizations.of(context).updateDownloadProgress('$progressPercent') : 'Downloading: $progressPercent%');
-
-            // 更新UI进度（如果对话框还在显示）
-            try {
-              if (context.mounted) {
-                dialogSetState(() {});
-              }
-            } catch (e) {
-              // 对话框已关闭，忽略错误
-            }
-
-            // 只有进度变化超过1%或者是关键节点时才更新通知（减少频率）
-            if (UpdateNotifications.shouldUpdateProgress(progressPercent)) {
-              UpdateNotifications.recordProgress(progressPercent);
-              // 异步更新通知进度，不阻塞下载
-              UpdateNotifications.showProgressNotification(progressPercent, indeterminate: false)
-                  .catchError((e) {
-                logger.error('UpdateDownloader', '更新通知进度失败', e);
-              });
-            }
+      // 开始下载：优先选中镜像，失败自动回落到 GitHub 直连地址
+      Object? lastDownloadError;
+      for (var i = 0; i < candidateUrls.length; i++) {
+        final targetUrl = candidateUrls[i];
+        if (i > 0) {
+          logger.warning('UpdateDownloader', '镜像下载失败，回落直连: $targetUrl');
+          currentMirrorName = GitHubMirrorService.mirrors.first.name;
+          try {
+            if (context.mounted) dialogSetState(() {});
+          } catch (_) {
+            // 对话框尚未构建，忽略
           }
-        },
-        cancelToken: cancelToken,
-      );
+        }
+        try {
+          await _dio.download(
+            targetUrl,
+            filePath,
+            options: Options(
+              headers: {
+                'User-Agent': _generateRandomUserAgent(),
+                'Accept': '*/*',
+                'Accept-Encoding': 'gzip, deflate, br',
+                'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache',
+                'Referer': 'https://github.com/mohanli1/beecount-fork/releases',
+              },
+            ),
+            onReceiveProgress: (received, total) {
+              if (total > 0 && !cancelled) {
+                final newProgress = received / total;
+                progress = newProgress;
+                final progressPercent = (progress * 100).round();
+
+                // 调用外部进度回调
+                onProgress?.call(
+                    newProgress,
+                    context.mounted
+                        ? AppLocalizations.of(context)
+                            .updateDownloadProgress('$progressPercent')
+                        : 'Downloading: $progressPercent%');
+
+                // 更新UI进度（如果对话框还在显示）
+                try {
+                  if (context.mounted) {
+                    dialogSetState(() {});
+                  }
+                } catch (e) {
+                  // 对话框已关闭，忽略错误
+                }
+
+                // 只有进度变化超过1%或者是关键节点时才更新通知（减少频率）
+                if (UpdateNotifications.shouldUpdateProgress(progressPercent)) {
+                  UpdateNotifications.recordProgress(progressPercent);
+                  // 异步更新通知进度，不阻塞下载
+                  UpdateNotifications.showProgressNotification(progressPercent,
+                          indeterminate: false)
+                      .catchError((e) {
+                    logger.error('UpdateDownloader', '更新通知进度失败', e);
+                  });
+                }
+              }
+            },
+            cancelToken: cancelToken,
+          );
+          lastDownloadError = null;
+          break;
+        } on DioException catch (e) {
+          if (e.type == DioExceptionType.cancel) rethrow;
+          lastDownloadError = e;
+          logger.warning('UpdateDownloader', '下载失败($targetUrl): $e');
+          await _deletePartialFile(file);
+        } catch (e) {
+          lastDownloadError = e;
+          logger.warning('UpdateDownloader', '下载失败($targetUrl): $e');
+          await _deletePartialFile(file);
+        }
+      }
+      if (lastDownloadError != null) throw lastDownloadError;
 
       if (cancelled) {
         // 用户取消了下载，对话框已经通过取消按钮关闭，无需额外处理
@@ -229,7 +275,8 @@ class UpdateDownloader {
       await Future.delayed(const Duration(milliseconds: 800));
 
       logger.info('UpdateDownloader', '下载完成: $filePath');
-      onProgress?.call(0.9, resolveAppLocalizations(null).updateDownloadComplete);
+      onProgress?.call(
+          0.9, resolveAppLocalizations(null).updateDownloadComplete);
 
       await UpdateNotifications.showDownloadCompleteNotification(filePath);
       onProgress?.call(1.0, resolveAppLocalizations(null).updateDownloadDone);
@@ -263,6 +310,15 @@ class UpdateDownloader {
       await UpdateNotifications.cancelDownloadNotification();
       onProgress?.call(0.0, ''); // 清除进度状态
       return UpdateResult.downloadFailed('$e');
+    }
+  }
+
+  /// 删除失败下载留下的半截文件，避免后续误用损坏 APK
+  static Future<void> _deletePartialFile(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // 清理失败不影响主流程
     }
   }
 }

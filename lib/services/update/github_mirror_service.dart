@@ -16,6 +16,14 @@ class GitHubMirrorService {
 
   static const String _prefKeySelectedMirror = 'github_mirror_selected';
 
+  /// Gitee 发布镜像仓库（与 GitHub 同 tag、同资产名，Release 附件 URL 路径结构一致）
+  static const String giteeMirrorRepoUrl =
+      'https://gitee.com/mohanli1/beecount-fork';
+  static const String githubDownloadPrefix =
+      'https://github.com/mohanli1/beecount-fork/releases/download/';
+  static const String giteeDownloadPrefix =
+      'https://gitee.com/mohanli1/beecount-fork/releases/download/';
+
   /// 所有支持的镜像源
   static final List<GitHubMirror> mirrors = [
     GitHubMirror(
@@ -25,6 +33,13 @@ class GitHubMirrorService {
       urlPrefix: '',
       testUrl: 'https://github.com',
       isDefault: true,
+    ),
+    GitHubMirror(
+      id: 'gitee',
+      name: 'Gitee 国内镜像',
+      nameEn: 'Gitee (China)',
+      urlPrefix: '',
+      testUrl: giteeMirrorRepoUrl,
     ),
     GitHubMirror(
       id: 'ghproxy',
@@ -63,10 +78,10 @@ class GitHubMirrorService {
     ),
   ];
 
-  /// 获取保存的镜像选择
+  /// 获取保存的镜像选择（未设置时默认 Gitee 国内镜像，下载失败会自动回落 GitHub 直连）
   static Future<String> getSelectedMirrorId() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefKeySelectedMirror) ?? 'direct';
+    return prefs.getString(_prefKeySelectedMirror) ?? 'gitee';
   }
 
   /// 保存镜像选择
@@ -96,6 +111,15 @@ class GitHubMirrorService {
 
   /// 将原始 GitHub 下载 URL 转换为镜像 URL
   static String convertToMirrorUrl(String originalUrl, GitHubMirror mirror) {
+    // Gitee 镜像：Release 附件路径与 GitHub 完全一致，仅替换域名；
+    // 不是本仓库 Releases 下载地址则原样返回。
+    if (mirror.id == 'gitee') {
+      if (originalUrl.startsWith(githubDownloadPrefix)) {
+        return originalUrl.replaceFirst(
+            githubDownloadPrefix, giteeDownloadPrefix);
+      }
+      return originalUrl;
+    }
     if (mirror.urlPrefix.isEmpty) {
       // 直连，不转换
       return originalUrl;
@@ -116,15 +140,15 @@ class GitHubMirrorService {
       logger.info('GitHubMirror', '开始测试镜像: ${mirror.name}');
 
       // 对于直连，测试 GitHub API
-      final testUrl = mirror.isDefault
-          ? 'https://api.github.com'
-          : mirror.testUrl;
+      final testUrl =
+          mirror.isDefault ? 'https://api.github.com' : mirror.testUrl;
 
       final response = await dio.head(
         testUrl,
         options: Options(
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           },
         ),
       );
@@ -132,7 +156,9 @@ class GitHubMirrorService {
       stopwatch.stop();
       final latency = stopwatch.elapsedMilliseconds;
 
-      if (response.statusCode == 200 || response.statusCode == 301 || response.statusCode == 302) {
+      if (response.statusCode == 200 ||
+          response.statusCode == 301 ||
+          response.statusCode == 302) {
         logger.info('GitHubMirror', '镜像 ${mirror.name} 测试成功，延迟: ${latency}ms');
         return MirrorTestResult(
           mirror: mirror,
@@ -140,7 +166,8 @@ class GitHubMirrorService {
           isAvailable: true,
         );
       } else {
-        logger.warning('GitHubMirror', '镜像 ${mirror.name} 响应异常: ${response.statusCode}');
+        logger.warning(
+            'GitHubMirror', '镜像 ${mirror.name} 响应异常: ${response.statusCode}');
         return MirrorTestResult(
           mirror: mirror,
           latency: -1,
@@ -187,7 +214,8 @@ class GitHubMirrorService {
       return a.latency.compareTo(b.latency);
     });
 
-    logger.info('GitHubMirror', '所有镜像测试完成，可用数量: ${results.where((r) => r.isAvailable).length}');
+    logger.info('GitHubMirror',
+        '所有镜像测试完成，可用数量: ${results.where((r) => r.isAvailable).length}');
     return results;
   }
 
@@ -202,7 +230,8 @@ class GitHubMirrorService {
     }
 
     final fastest = availableResults.first;
-    logger.info('GitHubMirror', '自动选择最快镜像: ${fastest.mirror.name} (${fastest.latency}ms)');
+    logger.info('GitHubMirror',
+        '自动选择最快镜像: ${fastest.mirror.name} (${fastest.latency}ms)');
     await setSelectedMirrorId(fastest.mirror.id);
     return fastest.mirror;
   }
