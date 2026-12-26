@@ -15,7 +15,7 @@ void main() {
       version: '0.0.1',
       buildNumber: '412');
   const device = (osVersion: 'Android 15', model: '测试机 A&B+');
-  const newIssue = 'https://github.com/TNT-Likely/BeeCount/issues/new';
+  const newIssue = 'https://github.com/mohanli1/beecount-fork/issues/new';
   const english = Locale('en');
 
   test('the bug form uses its own text fields and encodes their values',

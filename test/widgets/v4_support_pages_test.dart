@@ -434,7 +434,7 @@ void main() {
       await tap(t, ValueKey(entry.key));
       expect(platform.feedbackRequests.last, (entry.key, locale));
       final launchedUri = Uri.parse(launched.last);
-      expect(launchedUri.path, '/TNT-Likely/BeeCount/issues/new');
+      expect(launchedUri.path, '/mohanli1/beecount-fork/issues/new');
       expect(launchedUri.queryParameters, {
         'template': entry.value,
         if (entry.key != FeedbackKind.feature) 'app_version': '4.0.1 (412)',
@@ -449,7 +449,7 @@ void main() {
   check(
       'feedback opens the selected bug form once and can retry a failed launch',
       (t) async {
-    final uri = Uri.https('github.com', '/TNT-Likely/BeeCount/issues/new', {
+    final uri = Uri.https('github.com', '/mohanli1/beecount-fork/issues/new', {
       'template': '04-bug_report_en.yml',
       'app_version': '4.0.1 (412)',
       'device': 'QA model'

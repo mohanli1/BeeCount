@@ -103,5 +103,6 @@ Future<Uri> githubFeedbackUri({
     if (os.isNotEmpty) fields['os_version'] = os;
     if (model.isNotEmpty) fields['device'] = model;
   }
-  return Uri.https('github.com', '/TNT-Likely/BeeCount/issues/new', fields);
+  // 非官方修改版：问题反馈入口指向本 fork 仓库的 Issues（模板沿用同仓 .github/ISSUE_TEMPLATE）
+  return Uri.https('github.com', '/mohanli1/beecount-fork/issues/new', fields);
 }
