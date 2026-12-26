@@ -5144,6 +5144,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutPageSubtitle => '앱 정보 및 도움말';
 
   @override
+  String get aboutUnofficialForkTag => '비공식 포크';
+
+  @override
   String get aboutPageLoadingVersion => '버전 정보를 불러오는 중...';
 
   @override

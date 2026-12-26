@@ -2404,6 +2404,7 @@
   "mineRateAppSubtitle": "Rate us on the App Store",
   "aboutPageTitle": "About",
   "aboutPageSubtitle": "App information and help",
+  "aboutUnofficialForkTag": "Unofficial fork",
   "aboutPageLoadingVersion": "Loading version...",
   "aboutWebsite": "Official Website",
   "aboutGitHubRepo": "GitHub Repository",

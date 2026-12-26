@@ -5144,6 +5144,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutPageSubtitle => 'App information and help';
 
   @override
+  String get aboutUnofficialForkTag => 'Unofficial fork';
+
+  @override
   String get aboutPageLoadingVersion => 'Loading version...';
 
   @override

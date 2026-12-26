@@ -5328,6 +5328,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aboutPageSubtitle => 'Информация о приложении и помощь';
 
   @override
+  String get aboutUnofficialForkTag => 'Неофициальный форк';
+
+  @override
   String get aboutPageLoadingVersion => 'Загрузка версии...';
 
   @override

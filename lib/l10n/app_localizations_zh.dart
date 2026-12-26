@@ -5144,6 +5144,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutPageSubtitle => '应用信息和帮助';
 
   @override
+  String get aboutUnofficialForkTag => '非官方修改版';
+
+  @override
   String get aboutPageLoadingVersion => '加载版本号中...';
 
   @override
@@ -16844,6 +16847,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aboutPageSubtitle => '應用程式資訊和說明';
+
+  @override
+  String get aboutUnofficialForkTag => '非官方修改版';
 
   @override
   String get aboutPageLoadingVersion => '載入版本號中...';

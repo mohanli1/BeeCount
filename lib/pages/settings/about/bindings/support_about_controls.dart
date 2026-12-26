@@ -205,7 +205,8 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
                   (versionFailed ? l.commonError : l.aboutPageLoadingVersion),
               onStory: _story,
               description: l.v4SharePosterOpenSourceBody,
-              tag: '${l.appPromoTagOpenSource} · ${l.appPromoTagFree}',
+              tag:
+                  '${l.appPromoTagOpenSource} · ${l.appPromoTagFree} · ${l.aboutUnofficialForkTag}',
               sourceLabel: l.v4SharePosterOpenSourceAction,
               recommendLabel: l.v4SharePosterRecommend,
               onSource: () => open('https://github.com/TNT-Likely/BeeCount'),

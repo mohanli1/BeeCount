@@ -1569,6 +1569,7 @@
   "mineRateAppSubtitle": "Оставить оценку в App Store",
   "aboutPageTitle": "О приложении",
   "aboutPageSubtitle": "Информация о приложении и помощь",
+  "aboutUnofficialForkTag": "Неофициальный форк",
   "aboutPageLoadingVersion": "Загрузка версии...",
   "aboutWebsite": "Официальный сайт",
   "aboutGitHubRepo": "Репозиторий GitHub",

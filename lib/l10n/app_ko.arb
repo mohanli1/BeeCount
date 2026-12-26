@@ -1427,6 +1427,7 @@
   "mineRateAppSubtitle": "앱스토어에서 평가해 주세요",
   "aboutPageTitle": "정보",
   "aboutPageSubtitle": "앱 정보 및 도움말",
+  "aboutUnofficialForkTag": "비공식 포크",
   "aboutPageLoadingVersion": "버전 정보를 불러오는 중...",
   "aboutWebsite": "공식 웹사이트",
   "aboutGitHubRepo": "GitHub 저장소",

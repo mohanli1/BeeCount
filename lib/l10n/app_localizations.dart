@@ -9778,6 +9778,12 @@ abstract class AppLocalizations {
   /// **'App information and help'**
   String get aboutPageSubtitle;
 
+  /// No description provided for @aboutUnofficialForkTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Unofficial fork'**
+  String get aboutUnofficialForkTag;
+
   /// No description provided for @aboutPageLoadingVersion.
   ///
   /// In en, this message translates to:
