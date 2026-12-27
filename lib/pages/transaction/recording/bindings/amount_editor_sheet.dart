@@ -1492,6 +1492,72 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     } catch (_) {}
   }
 
+  /// 当前渠道控件展示文案：已选渠道 → 链路预览（如 `微信支付 → 微信零钱`）；
+  /// 未选时区分「自动识别」与显式「不记录」。
+  String _paymentChannelDisplay(AppLocalizations l10n) {
+    if (_paymentChannel != null) {
+      return paymentChannelRouteText(l10n,
+          channel: _paymentChannel, accountName: _selectedAccountName);
+    }
+    return _channelTouched ? l10n.paymentChannelNone : l10n.paymentChannelAuto;
+  }
+
+  /// 应用渠道选择（旧布局下拉与卡片布局选择弹层共用同一套语义）：
+  /// `__auto__` 回到自动识别（按当前钱包账户补渠道），`__none__` 显式不记录。
+  void _applyPaymentChannelChoice(String? v) {
+    setState(() {
+      if (v == '__auto__') {
+        _channelTouched = false;
+        _paymentChannel =
+            PaymentChannels.fromWalletAccountName(_selectedAccountName);
+      } else if (v == '__none__' || v == null) {
+        _channelTouched = true;
+        _paymentChannel = null;
+      } else {
+        _channelTouched = true;
+        _paymentChannel = v;
+      }
+    });
+  }
+
+  /// 卡片布局·点「支付渠道」行：底部弹层选择
+  /// （自动识别 / 微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付 / 不记录）。
+  Future<void> _pickCardPaymentChannel() async {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final l10n = AppLocalizations.of(context);
+    final primary = Theme.of(context).colorScheme.primary;
+    final current =
+        _paymentChannel ?? (_channelTouched ? '__none__' : '__auto__');
+    final options = <(String, String)>[
+      ('__auto__', l10n.paymentChannelAuto),
+      for (final k in PaymentChannels.selectable)
+        (k, paymentChannelLabel(l10n, k) ?? k),
+      ('__none__', l10n.paymentChannelNone),
+    ];
+    await showBeeSheet<void>(
+      context,
+      title: l10n.paymentChannelLabelTitle,
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (value, label) in options)
+            ListTile(
+              key: ValueKey('recording-payment-channel-option-$value'),
+              title: Text(label),
+              trailing: current == value
+                  ? Icon(Icons.check, size: 20, color: primary)
+                  : null,
+              onTap: () {
+                _applyPaymentChannelChoice(value);
+                Navigator.pop(context);
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
   Widget _buildPaymentChannelRow(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final value =
@@ -1524,21 +1590,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                       value: '__none__',
                       child: Text(l10n.paymentChannelNone)),
                 ],
-                onChanged: (v) {
-                  setState(() {
-                    if (v == '__auto__') {
-                      _channelTouched = false;
-                      _paymentChannel = PaymentChannels
-                          .fromWalletAccountName(_selectedAccountName);
-                    } else if (v == '__none__') {
-                      _channelTouched = true;
-                      _paymentChannel = null;
-                    } else {
-                      _channelTouched = true;
-                      _paymentChannel = v;
-                    }
-                  });
-                },
+                onChanged: _applyPaymentChannelChoice,
               ),
             ),
           ),
@@ -1728,6 +1780,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       _selectedAccountCurrency = null;
     });
     if (accountId != null) _loadAccountCurrency(accountId);
+    // v46.1：卡片布局在用户主动选账户后同样补链路预览，并仅在渠道仍为
+    // 「自动识别」时按钱包账户自动补渠道（初始加载/编辑旧数据不回填）。
+    _loadAccountName(accountId, autoFillChannel: true);
   }
 
   Widget _buildReplicaLayout(BuildContext context, ValueChanged<String> applyOp,
@@ -1933,6 +1988,24 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     // 账单标记（不计入收支/预算）仅支出/收入展示；转账/借贷沿用旧布局不暴露。
     final showFlags = widget.transactionKind == 'expense' ||
         widget.transactionKind == 'income';
+    // v46.1 支付渠道：仅支出/收入且账户功能启用时，放在胶囊行下方单独一行
+    // （不挤进底部胶囊行；转账/借贷不写渠道，不显示）。
+    final channelSlot = showFlags && accountsEnabled
+        ? Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: RecordingAccountControl(
+                key: const ValueKey('recording-payment-channel'),
+                label: '${l10n.paymentChannelLabelTitle} · '
+                    '${_paymentChannelDisplay(l10n)}',
+                onTap: _pickCardPaymentChannel,
+                fontSize: 12,
+                icon: const BeeLineIcon('Wallet', size: 18),
+              ),
+            ),
+          )
+        : null;
     final excludeStatsCapsule = showFlags
         ? RecordingCapsule(
             key: const ValueKey('recording-exclude-stats'),
@@ -2054,6 +2127,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
           const SizedBox(height: 6),
           RecordingCapsuleRow(children: row2),
         ],
+        if (channelSlot != null) channelSlot,
         if (reimbursementSlot != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
