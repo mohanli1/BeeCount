@@ -98,6 +98,8 @@ class BillCreationService {
     //    AccountSelector.filterCurrency 同构):AI 给了币种就只在该币种的账户
     //    里找;没给币种则全币种可选,由命中的账户反过来决定币种(L7)。
     //    v46 优先级：截图里的具体付款方式 > 渠道对应的钱包账户 > 默认账户。
+    //    v46.1：具体付款方式匹配不到本地账户 → 账户留空（待补选），绝不落到
+    //    渠道钱包或默认账户；只有未给账户 / 泛渠道名才走渠道钱包 → 默认账户。
     int? accountId;
     int? toAccountId;
     if (transactionType == 'transfer') {
@@ -436,11 +438,20 @@ class BillCreationService {
     // 优先级 1：截图里的具体付款方式（AI 给出的 account 名）匹配到的账户。
     // 注意"具体付款方式"的语义：AI 只给了渠道名（如"微信支付"）时也会落到
     // account，此时按名称能匹配到"微信"钱包账户，同样命中本分支。
-    if (aiAccountName != null && aiAccountName.trim().isNotEmpty) {
-      final matched =
-          await _matchAccountByName(aiAccountName, requestedCurrency);
+    final aiName = aiAccountName?.trim();
+    if (aiName != null && aiName.isNotEmpty) {
+      final matched = await _matchAccountByName(aiName, requestedCurrency);
       if (matched != null) return matched;
-      logger.debug(_tag, '[账户匹配] "$aiAccountName" 未匹配');
+      // v46.1：AI 明确给了具体付款方式（银行卡/信用卡/花呗/白条/零钱…）却
+      // 匹配不到本地账户时，账户必须留空等用户补选。若继续落到渠道钱包或
+      // 默认账户，余额会记到错误账户（比留空更糟）。只有泛渠道名（微信支付/
+      // 支付宝等）匹配不到钱包时，才允许往渠道钱包 → 默认账户兜底。
+      if (!PaymentChannels.isGenericChannelAccountName(aiName)) {
+        logger.info(_tag,
+            '[账户匹配] 具体付款方式 "$aiName" 未匹配到本地账户，账户留空（不落渠道钱包/默认账户）');
+        return null;
+      }
+      logger.debug(_tag, '[账户匹配] 泛渠道名 "$aiName" 未匹配到钱包账户，继续按渠道兜底');
     } else {
       logger.debug(_tag, '[账户匹配] AI 未识别账户');
     }
@@ -487,7 +498,8 @@ class BillCreationService {
     return null;
   }
 
-  /// 按名称匹配账户。完全 → 模糊 → 类型映射。
+  /// 按名称匹配账户。尾号精确 → 完全 → 模糊 → 归一名（去括号尾号/银行简称）
+  /// → 类型映射。
   ///
   /// [currency] 非空时只在该币种的账户里找(AI 明确说了外币,就不该匹配到本位
   /// 币账户 —— 45 美元记成 45 元是比「没匹配到账户」严重得多的错);为空则全
@@ -495,7 +507,7 @@ class BillCreationService {
   Future<int?> _matchAccountByName(String accountName, String? currency) async {
     final allAccounts = await repo.getAllAccounts();
     // 账户隐藏(#240):AI 自动记账不匹配隐藏账户(隐藏 = 不再作为新交易记账
-    // 目标,与手动选择器 / Web AI 候选一致);未匹配则回落默认账户。
+    // 目标,与手动选择器 / Web AI 候选一致);未匹配由调用方决定兜底。
     final wanted = currency?.toUpperCase();
     final pool = allAccounts
         .where((a) =>
@@ -503,6 +515,20 @@ class BillCreationService {
             (wanted == null || a.currency.toUpperCase() == wanted))
         .toList();
     final target = accountName.toLowerCase().trim();
+
+    // 0) 尾号辅助：AI 给的付款方式带 4 位尾号（"招商银行信用卡(1234)"）且
+    //    本地有账户的 cardLastFour 与之相等 → 唯一命中（尾号是最强标识）。
+    final tail = _lastFourDigits(accountName);
+    if (tail != null) {
+      final byTail = pool
+          .where((a) => (a.cardLastFour ?? '').trim() == tail)
+          .toList();
+      if (byTail.length == 1) {
+        logger.debug(_tag,
+            '[账户匹配-尾号] "$accountName" → ${byTail.first.name}(ID:${byTail.first.id})');
+        return byTail.first.id;
+      }
+    }
 
     // 完全匹配
     for (final a in pool) {
@@ -519,6 +545,26 @@ class BillCreationService {
         logger.debug(_tag,
             '[账户匹配-模糊] "$accountName" → ${a.name}(ID:${a.id})');
         return a.id;
+      }
+    }
+    // 归一名模糊匹配：去掉括号内尾号/尾部 4 位数字，银行简称→全称
+    //（"招商银行信用卡(1234)" ↔ "招行信用卡"）。只接受唯一候选，多候选不猜。
+    final base = _normalizeAccountMatchName(accountName);
+    if (base.length >= 2) {
+      final hits = <Account>[];
+      for (final a in pool) {
+        final n = _normalizeAccountMatchName(a.name);
+        if (n.length < 2) continue;
+        if (n == base || n.contains(base) || base.contains(n)) hits.add(a);
+      }
+      if (hits.length == 1) {
+        logger.debug(_tag,
+            '[账户匹配-归一] "$accountName" → ${hits.first.name}(ID:${hits.first.id})');
+        return hits.first.id;
+      }
+      if (hits.length > 1) {
+        logger.debug(_tag,
+            '[账户匹配-归一] "$accountName" 命中 ${hits.length} 个账户，不猜: ${hits.map((a) => a.name).join('/')}');
       }
     }
     // 类型映射(余额宝 → 支付宝 等)
@@ -543,6 +589,40 @@ class BillCreationService {
     }
     return null;
   }
+
+  /// 提取付款方式里的 4 位卡尾号：`招商银行信用卡(1234)` / `招行 1234` /
+  /// `尾号1234` → `1234`；没有则 null。
+  String? _lastFourDigits(String raw) {
+    final m = RegExp(
+            r'(?:[（(]\s*(?:尾号)?\s*|尾号\s*|\s|^)(\d{4})\s*[）)]?\s*$')
+        .firstMatch(raw.trim());
+    return m?.group(1);
+  }
+
+  /// 账户名归一（仅用于兜底模糊匹配，两侧同规则）：
+  /// 小写、去空白、去括号内容、去尾部 4 位数字、银行简称→全称。
+  String _normalizeAccountMatchName(String raw) {
+    var s = raw.trim().toLowerCase();
+    s = s.replaceAll(RegExp(r'\s+'), '');
+    s = s.replaceAll(RegExp(r'[（(][^）)]*[）)]'), '');
+    s = s.replaceAll(RegExp(r'尾号\d{4}$'), '');
+    s = s.replaceAll(RegExp(r'\d{4}$'), '');
+    // 常见银行简称 → 全称（"招行" → "招商银行"）；已写成全称的不会被二次替换。
+    for (final e in _bankAliases.entries) {
+      s = s.replaceAll(RegExp('${e.key}(?!银行)'), e.value);
+    }
+    return s;
+  }
+
+  static const Map<String, String> _bankAliases = {
+    '招行': '招商银行',
+    '建行': '建设银行',
+    '工行': '工商银行',
+    '农行': '农业银行',
+    '中行': '中国银行',
+    '交行': '交通银行',
+    '邮储': '邮政储蓄银行',
+  };
 
   /// 默认账户。[txCurrency] 是这笔的币种(AI 给的,没给就是账本本位币)——
   /// 记外币时本位币的默认账户**不适用**,返回 null 让这笔不挂账户(Q3),

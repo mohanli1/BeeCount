@@ -11826,4 +11826,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get paymentChannelShortOther => '기타';
+
+  @override
+  String get paymentChannelAccountUnrecognized => '계정 미인식';
+
+  @override
+  String get paymentChannelAccountUnrecognizedAction => '계정 미인식 · 눌러서 선택';
+
+  @override
+  String get paymentChannelDistributionHint => '채널을 눌러 계정 분포 보기';
+
+  @override
+  String get paymentChannelAccountBreakdown => '결제 계정 분포';
+
+  @override
+  String paymentChannelTxCount(int count) {
+    return '$count건';
+  }
 }

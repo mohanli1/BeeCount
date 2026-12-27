@@ -552,10 +552,12 @@ class AutoBillingService {
           ? l10n.autoBillingNotifySuccessSingleBodyNote(note)
           : l10n.autoBillingNotifySuccessSingleBodyDefault;
     }
-    // v46 支付链路：成功通知带上链路文案（如 微信支付 → 招商银行信用卡(1234)）。
+    // v46 支付链路：成功通知带上链路文案（如 微信支付 → 招商银行信用卡(1234)）；
+    // v46.1 账户未落库时显示 微信支付 → 账户未识别。
     final route = paymentChannelRouteText(l10n,
         channel: result.firstBill?.paymentChannel,
-        accountName: result.firstBill?.account);
+        accountName: result.firstBill?.account,
+        accountFallback: l10n.paymentChannelAccountUnrecognized);
     return route.isEmpty ? base : '$base · $route';
   }
 

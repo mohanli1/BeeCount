@@ -124,15 +124,17 @@ class TransactionListItem extends ConsumerWidget {
   }
 
   /// v46 账户行文案：有渠道时前缀 `[微信] 微信支付 · 账户名`；
+  /// v46.1 有渠道但账户为空 → `[微信] 微信支付 · 账户未识别`（提示用户补选）；
   /// 无渠道保持原 accountName（旧数据零回归）。
   String? _displayAccount(AppLocalizations l10n) {
     final ch = paymentChannel;
     if (ch == null || ch.isEmpty) return accountName;
     final short = paymentChannelShortLabel(l10n, ch);
     final full = paymentChannelLabel(l10n, ch);
-    final tail = (accountName == null || accountName!.trim().isEmpty)
-        ? full
-        : (accountName!.trim() == full ? full : '$full · ${accountName!.trim()}');
+    final name = accountName?.trim() ?? '';
+    final tail = name.isEmpty
+        ? '$full · ${l10n.paymentChannelAccountUnrecognized}'
+        : (name == full ? full : '$full · $name');
     return '[$short] $tail';
   }
 

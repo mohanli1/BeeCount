@@ -195,10 +195,44 @@ void main() {
       expect(tx.accountId, isNull);
     });
 
-    test('AI 给的付款方式匹配不到时：先落渠道钱包，不猜银行卡', () async {
+    test('AI 给的付款方式匹配不到时：保留渠道、账户留空（不落渠道钱包/默认账户）', () async {
+      SharedPreferences.setMockInitialValues({
+        'account_feature_enabled': true,
+        'default_expense_account_id': cmbId,
+      });
       final tx = await save(bill(account: '不存在的银行卡', channel: '微信支付'));
       expect(tx.paymentChannel, 'wechat');
-      expect(tx.accountId, wechatId); // 渠道钱包兜底
+      expect(tx.accountId, isNull); // 具体付款方式匹配不到 → 留空等补选
+      expect(tx.accountId, isNot(wechatId)); // 不落渠道钱包
+      expect(tx.accountId, isNot(cmbId)); // 不落默认账户
+    });
+
+    test('信用卡尾号/银行简称可命中：招商银行信用卡(1234) → 招行信用卡', () async {
+      final tx = await save(bill(account: '招商银行信用卡(1234)', channel: '微信支付'));
+      expect(tx.paymentChannel, 'wechat');
+      expect(tx.accountId, cmbId);
+    });
+
+    test('尾号辅助匹配：account.cardLastFour 与 AI 给的 (1234) 一致 → 唯一命中', () async {
+      final cardId = await repo.createAccount(
+          ledgerId: ledgerId,
+          name: '招行卡A',
+          type: 'credit_card',
+          cardLastFour: '8899');
+      final tx = await save(bill(account: '招商银行信用卡(8899)', channel: '支付宝'));
+      expect(tx.paymentChannel, 'alipay');
+      expect(tx.accountId, cardId);
+      expect(tx.accountId, isNot(huabeiId));
+    });
+
+    test('白条等无映射的具体付款方式匹配不到 → 留空，不落默认账户', () async {
+      SharedPreferences.setMockInitialValues({
+        'account_feature_enabled': true,
+        'default_expense_account_id': cmbId,
+      });
+      final tx = await save(bill(account: '白条', channel: '京东支付'));
+      expect(tx.paymentChannel, 'jd');
+      expect(tx.accountId, isNull);
     });
 
     test('转账不写渠道（即使 AI 给了渠道）', () async {
@@ -218,6 +252,64 @@ void main() {
     test('非法/占位渠道不落库', () async {
       final tx = await save(bill(account: '招行信用卡', channel: '未知'));
       expect(tx.paymentChannel, isNull);
+    });
+  });
+
+  group('无渠道钱包账户时的兜底（泛渠道名 vs 具体付款方式）', () {
+    late BeeDatabase db;
+    late LocalRepository repo;
+    late BillCreationService service;
+    late int ledgerId;
+    late int debitId;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({'account_feature_enabled': true});
+      db = BeeDatabase.forTesting(NativeDatabase.memory());
+      repo = LocalRepository(db);
+      service = BillCreationService(repo);
+      ledgerId = await repo.createLedger(name: '无钱包', currency: 'CNY');
+      await repo.createCategory(name: '餐饮', kind: 'expense');
+      await repo.createAccount(ledgerId: ledgerId, name: '招行信用卡', type: 'credit_card');
+      debitId = await repo.createAccount(ledgerId: ledgerId, name: '建行', type: 'debit_card');
+      SharedPreferences.setMockInitialValues({
+        'account_feature_enabled': true,
+        'default_expense_account_id': debitId,
+      });
+    });
+
+    tearDown(() async => db.close());
+
+    Future<Transaction> save(String? account, String? channel) async {
+      final id = await service.createFromBill(
+          ledgerId: ledgerId,
+          bill: BillInfo(
+            amount: -30,
+            time: DateTime(2026, 12, 27, 12),
+            category: '餐饮',
+            type: BillType.expense,
+            account: account,
+            paymentChannel: channel,
+          ));
+      return (await repo.getTransactionById(id!))!;
+    }
+
+    test('泛渠道名（支付宝）无对应钱包 → 走默认账户', () async {
+      final tx = await save('支付宝', '支付宝');
+      expect(tx.paymentChannel, 'alipay');
+      expect(tx.accountId, debitId);
+    });
+
+    test('具体付款方式（交通银行信用卡(1234)）匹配不到 → 留空，不落默认账户', () async {
+      final tx = await save('交通银行信用卡(1234)', '微信支付');
+      expect(tx.paymentChannel, 'wechat');
+      expect(tx.accountId, isNull);
+      expect(tx.accountId, isNot(debitId));
+    });
+
+    test('未给账户 → 渠道无钱包可落时走默认账户', () async {
+      final tx = await save(null, '微信支付');
+      expect(tx.paymentChannel, 'wechat');
+      expect(tx.accountId, debitId);
     });
   });
 }

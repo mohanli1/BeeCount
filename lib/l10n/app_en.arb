@@ -6311,5 +6311,17 @@
   "paymentChannelShortUnionpay": "UnionPay",
   "paymentChannelShortMeituan": "Meituan",
   "paymentChannelShortJd": "JD",
-  "paymentChannelShortOther": "Other"
+  "paymentChannelShortOther": "Other",
+  "paymentChannelAccountUnrecognized": "Account unrecognized",
+  "paymentChannelAccountUnrecognizedAction": "Account unrecognized · Tap to choose",
+  "paymentChannelDistributionHint": "Tap a channel to see accounts",
+  "paymentChannelAccountBreakdown": "Accounts under this channel",
+  "paymentChannelTxCount": "{count} entries",
+  "@paymentChannelTxCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

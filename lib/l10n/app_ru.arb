@@ -2998,5 +2998,10 @@
   "paymentChannelShortUnionpay": "UnionPay",
   "paymentChannelShortMeituan": "Meituan",
   "paymentChannelShortJd": "JD",
-  "paymentChannelShortOther": "Другое"
+  "paymentChannelShortOther": "Другое",
+  "paymentChannelAccountUnrecognized": "Счёт не распознан",
+  "paymentChannelAccountUnrecognizedAction": "Счёт не распознан · Нажмите, чтобы выбрать",
+  "paymentChannelDistributionHint": "Нажмите на канал, чтобы увидеть счета",
+  "paymentChannelAccountBreakdown": "Счета по каналу",
+  "paymentChannelTxCount": "{count} операций"
 }

@@ -8,6 +8,7 @@ import '../../../category/category_manage_page.dart';
 import '../../../../providers.dart';
 import '../../../../utils/format_money.dart';
 import '../bindings/analytics_data.dart';
+import 'analytics_channel.dart';
 import 'analytics_ranking.dart';
 import 'analytics_trend.dart';
 
@@ -271,7 +272,10 @@ class AnalyticsContent extends ConsumerWidget {
                   scope: scope,
                   month: month),
               action: Text(l.v4InsightsSortedByAmount,
-                  style: TextStyle(fontSize: 10, color: theme.hintColor)))
+                  style: TextStyle(fontSize: 10, color: theme.hintColor))),
+          // v46.1 支付渠道分布（只统计记录了渠道的交易；无数据不渲染）
+          if (data.channelShares.isNotEmpty)
+            AnalyticsChannelCard(shares: data.channelShares)
         ]
       ],
       BeeSurface(

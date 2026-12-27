@@ -343,10 +343,25 @@ class AiBookkeeper {
         final acc = await _repo.getAccount(tx.accountId!);
         actualAccount = acc?.name;
       }
-      return bill.copyWith(
+      // v46.1：有渠道但账户未落库（具体付款方式匹配不到）时，不能把 AI 原始
+      // 付款方式名回填成"已入账账户"——置空，由 UI 显示「账户未识别」。
+      final accountUnrecognized = tx.accountId == null &&
+          tx.paymentChannel != null &&
+          tx.paymentChannel!.isNotEmpty;
+      return BillInfo(
+        amount: bill.amount,
+        time: bill.time,
+        note: bill.note,
         category: actualCategory ?? bill.category,
-        account: actualAccount ?? bill.account,
+        type: bill.type,
+        account: accountUnrecognized ? null : (actualAccount ?? bill.account),
+        fromAccount: bill.fromAccount,
+        toAccount: bill.toAccount,
+        tags: bill.tags,
         paymentChannel: tx.paymentChannel ?? bill.paymentChannel,
+        currency: bill.currency,
+        ledgerId: bill.ledgerId,
+        confidence: bill.confidence,
       );
     } catch (e, st) {
       logger.error(_tag, '回填实际名称失败,使用 AI 原始名称', e, st);

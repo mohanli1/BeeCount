@@ -22029,6 +22029,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get paymentChannelShortOther;
+
+  /// No description provided for @paymentChannelAccountUnrecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Account unrecognized'**
+  String get paymentChannelAccountUnrecognized;
+
+  /// No description provided for @paymentChannelAccountUnrecognizedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Account unrecognized · Tap to choose'**
+  String get paymentChannelAccountUnrecognizedAction;
+
+  /// No description provided for @paymentChannelDistributionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a channel to see accounts'**
+  String get paymentChannelDistributionHint;
+
+  /// No description provided for @paymentChannelAccountBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts under this channel'**
+  String get paymentChannelAccountBreakdown;
+
+  /// No description provided for @paymentChannelTxCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries'**
+  String paymentChannelTxCount(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

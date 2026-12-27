@@ -2237,5 +2237,10 @@
   "paymentChannelShortUnionpay": "유니언페이",
   "paymentChannelShortMeituan": "메이투안",
   "paymentChannelShortJd": "징둥",
-  "paymentChannelShortOther": "기타"
+  "paymentChannelShortOther": "기타",
+  "paymentChannelAccountUnrecognized": "계정 미인식",
+  "paymentChannelAccountUnrecognizedAction": "계정 미인식 · 눌러서 선택",
+  "paymentChannelDistributionHint": "채널을 눌러 계정 분포 보기",
+  "paymentChannelAccountBreakdown": "결제 계정 분포",
+  "paymentChannelTxCount": "{count}건"
 }

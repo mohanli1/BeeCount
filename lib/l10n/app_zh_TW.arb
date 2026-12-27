@@ -4614,5 +4614,10 @@
   "paymentChannelShortUnionpay": "雲閃付",
   "paymentChannelShortMeituan": "美團",
   "paymentChannelShortJd": "京東",
-  "paymentChannelShortOther": "其他"
+  "paymentChannelShortOther": "其他",
+  "paymentChannelAccountUnrecognized": "帳戶未識別",
+  "paymentChannelAccountUnrecognizedAction": "帳戶未識別 · 點擊補選",
+  "paymentChannelDistributionHint": "點管道看帳戶分布",
+  "paymentChannelAccountBreakdown": "付款帳戶分布",
+  "paymentChannelTxCount": "{count} 筆"
 }

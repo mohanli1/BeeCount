@@ -44,16 +44,21 @@ String? paymentChannelShortLabel(AppLocalizations l10n, String? key) {
   }
 }
 
-/// 链路文案：`微信支付 → 招商银行信用卡(1234)`；只有渠道时只显示渠道；
-/// 账户名等于渠道全名（如 AI 把"微信支付"既当账户又当渠道）时不重复拼接。
+/// 链路文案：`微信支付 → 招商银行信用卡(1234)`；只有渠道时只显示渠道（传了
+/// [accountFallback] 则显示 `微信支付 → 账户未识别`）；账户名等于渠道全名
+/// （如 AI 把"微信支付"既当账户又当渠道）时不重复拼接。
 String paymentChannelRouteText(
   AppLocalizations l10n, {
   String? channel,
   String? accountName,
+  String? accountFallback,
 }) {
   final label = paymentChannelLabel(l10n, channel);
   final account = accountName?.trim();
   if (label == null) return account ?? '';
-  if (account == null || account.isEmpty || account == label) return label;
+  if (account == null || account.isEmpty) {
+    return accountFallback == null ? label : '$label → $accountFallback';
+  }
+  if (account == label) return label;
   return '$label → $account';
 }

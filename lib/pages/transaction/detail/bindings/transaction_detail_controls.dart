@@ -381,7 +381,26 @@ class _TransactionDetailControlsState
                 '${parentName == null ? '' : '$parentName / '}$categoryName'),
             onTap: _busy ? null : categoryAction),
       if (accountsEnabled && !isTransfer)
-        accountItem(l.importFieldAccount, data.row.account),
+        if (tx.paymentChannel != null &&
+            tx.paymentChannel!.isNotEmpty &&
+            data.row.account == null)
+          // v46.1：有渠道但账户为空（AI 给的具体付款方式匹配不到本地账户）
+          // → 明确提示「账户未识别」，点击进入编辑补选，不再默默显示"不选择账户"。
+          BeeDetailItem(
+              label: l.importFieldAccount,
+              value: Text(l.paymentChannelAccountUnrecognizedAction,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      fontWeight: FontWeight.w500,
+                      color: Theme.of(context).colorScheme.primary)),
+              onTap: !widget.previewOnly && data.canWrite && !_busy
+                  ? () => TransactionEditUtils.editTransaction(
+                      context, ref, tx, data.row.category)
+                  : null)
+        else
+          accountItem(l.importFieldAccount, data.row.account),
       if (accountsEnabled && isTransfer) ...[
         accountItem(l.transferFromAccount, data.row.account),
         accountItem(l.transferToAccount, data.row.toAccount)
@@ -394,7 +413,8 @@ class _TransactionDetailControlsState
             label: l.paymentChannelDetailTitle,
             value: value(paymentChannelRouteText(l,
                 channel: tx.paymentChannel,
-                accountName: data.row.account?.name)),
+                accountName: data.row.account?.name,
+                accountFallback: l.paymentChannelAccountUnrecognized)),
             onTap: !widget.previewOnly && data.canWrite && !_busy
                 ? () => TransactionEditUtils.editTransaction(
                     context, ref, tx, data.row.category)

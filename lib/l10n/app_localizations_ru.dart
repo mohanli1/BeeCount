@@ -12280,4 +12280,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get paymentChannelShortOther => 'Другое';
+
+  @override
+  String get paymentChannelAccountUnrecognized => 'Счёт не распознан';
+
+  @override
+  String get paymentChannelAccountUnrecognizedAction => 'Счёт не распознан · Нажмите, чтобы выбрать';
+
+  @override
+  String get paymentChannelDistributionHint => 'Нажмите на канал, чтобы увидеть счета';
+
+  @override
+  String get paymentChannelAccountBreakdown => 'Счета по каналу';
+
+  @override
+  String paymentChannelTxCount(int count) {
+    return '$count операций';
+  }
 }

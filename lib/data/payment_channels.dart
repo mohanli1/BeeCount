@@ -86,8 +86,52 @@ class PaymentChannels {
     return sourcePackageChannels[pkg];
   }
 
-  /// 渠道对应的「钱包账户」名称关键词（AI 未给具体付款方式、或给的名称
-  /// 匹配不到时，用这些关键词在账户列表里找渠道钱包账户）。
+  /// AI 给出的账户名是否只是「泛渠道名」（微信/微信支付/微信钱包/支付宝/
+  /// 云闪付/美团支付/京东支付 等），而不是具体付款方式（银行卡、信用卡、
+  /// 花呗、余额宝、零钱、零钱通、白条…）。
+  ///
+  /// 语义（v46.1 账户匹配铁律）：
+  /// - 泛渠道名匹配不到钱包账户 → 允许继续走「渠道钱包 → 默认账户」兜底；
+  /// - 具体付款方式匹配不到本地账户 → 账户必须留空等待补选，**禁止**落
+  ///   渠道钱包或默认账户（否则余额会记到错误账户，比留空更糟）。
+  static bool isGenericChannelAccountName(String? name) {
+    if (name == null) return false;
+    final s = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    if (s.isEmpty) return false;
+    return _genericAccountNames.contains(s);
+  }
+
+  static const Set<String> _genericAccountNames = {
+    '微信',
+    '微信支付',
+    '微信钱包',
+    'wechat',
+    'wechatpay',
+    'wechat pay',
+    'weixin',
+    '支付宝',
+    '支付宝钱包',
+    'alipay',
+    '云闪付',
+    '银联',
+    '银联云闪付',
+    'unionpay',
+    '美团',
+    '美团支付',
+    '美团钱包',
+    'meituan',
+    '京东',
+    '京东支付',
+    '京东钱包',
+    'jd',
+    'jd pay',
+    '其他',
+    '其他支付',
+    'other',
+  };
+
+  /// 渠道对应的「钱包账户」名称关键词（AI 未给具体付款方式、或只给了
+  /// 匹配不到的泛渠道名时，用这些关键词在账户列表里找渠道钱包账户）。
   static List<String> walletAccountKeywords(String? channelKey) {
     switch (channelKey) {
       case wechat:

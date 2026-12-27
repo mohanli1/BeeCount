@@ -2,6 +2,7 @@ import '../../../../data/category_rollup.dart';
 import '../../../../data/repositories/base_repository.dart';
 import '../../../../utils/month_range.dart';
 import '../../../../utils/analytics_average.dart';
+import '../../../../utils/payment_channel_stats.dart';
 
 typedef CustomDateRange = ({DateTime start, DateTime end});
 
@@ -52,9 +53,13 @@ class AnalyticsResult {
       this.incomeTotal = 0,
       this.expenseTotal = 0,
       this.elapsedDays = 0,
+      this.channelShares = const [],
       double? chartAverage})
       : _chartAverage = chartAverage;
   final List<AnalyticsCategory> categories;
+
+  /// v46.1 统计页「支付渠道分布」（仅支出/收入视角有值；结余视角为空）。
+  final List<ChannelShare> channelShares;
   final dynamic series;
   final DateTime start, end;
   final int count, elapsedDays;
@@ -178,6 +183,8 @@ Future<AnalyticsResult> loadAnalyticsData(BaseRepository repo,
       : await _loadCategoryData(repo, ledgerId, type, start, end, seriesFuture);
   dynamic seriesRaw;
   final catData = list[0] as List<AnalyticsCategory>;
+  final List<ChannelShare> channelShares =
+      type == 'balance' ? const [] : list[3] as List<ChannelShare>;
   final int txCount;
   final double sum;
   if (type == 'balance') {
@@ -213,6 +220,7 @@ Future<AnalyticsResult> loadAnalyticsData(BaseRepository repo,
       total: sum,
       average: summaryAvg,
       chartAverage: seriesAvg,
+      channelShares: channelShares,
       elapsedDays: elapsedDays,
       incomeTotal: type == 'balance'
           ? _getSumFromSeries(list[3])
@@ -319,10 +327,27 @@ Future<List<dynamic>> _loadCategoryData(
     seriesFuture,
     repo.countByTypeInRange(
         ledgerId: ledgerId, type: type, start: start, end: end),
+    _loadChannelShares(repo, ledgerId, type, start, end),
   ]);
 
   final aggregated = results[0] as List<AnalyticsCategory>;
-  return [aggregated, results[1], results[2]];
+  return [aggregated, results[1], results[2], results[3]];
+}
+
+/// v46.1 支付渠道分布：复用带账户 join 的区间查询（共享账本 synthetic 账户
+/// 已由仓储 hydrate），纯聚合交给 [aggregatePaymentChannelStats]。
+Future<List<ChannelShare>> _loadChannelShares(
+  BaseRepository repo,
+  int ledgerId,
+  String type,
+  DateTime start,
+  DateTime end,
+) async {
+  final rows = await repo.getTransactionsWithCategoryInRange(
+      ledgerId: ledgerId, start: start, end: end);
+  return aggregatePaymentChannelStats(
+      rows.map((r) => (t: r.t, account: r.account)),
+      type: type);
 }
 
 // 加载结余数据并聚合

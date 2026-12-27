@@ -11758,6 +11758,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get paymentChannelShortOther => '其他';
+
+  @override
+  String get paymentChannelAccountUnrecognized => '账户未识别';
+
+  @override
+  String get paymentChannelAccountUnrecognizedAction => '账户未识别 · 点击补选';
+
+  @override
+  String get paymentChannelDistributionHint => '点渠道看账户分布';
+
+  @override
+  String get paymentChannelAccountBreakdown => '付款账户分布';
+
+  @override
+  String paymentChannelTxCount(int count) {
+    return '$count 笔';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23346,4 +23363,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get paymentChannelShortOther => '其他';
+
+  @override
+  String get paymentChannelAccountUnrecognized => '帳戶未識別';
+
+  @override
+  String get paymentChannelAccountUnrecognizedAction => '帳戶未識別 · 點擊補選';
+
+  @override
+  String get paymentChannelDistributionHint => '點管道看帳戶分布';
+
+  @override
+  String get paymentChannelAccountBreakdown => '付款帳戶分布';
+
+  @override
+  String paymentChannelTxCount(int count) {
+    return '$count 筆';
+  }
 }

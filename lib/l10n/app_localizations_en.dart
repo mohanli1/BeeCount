@@ -11826,4 +11826,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentChannelShortOther => 'Other';
+
+  @override
+  String get paymentChannelAccountUnrecognized => 'Account unrecognized';
+
+  @override
+  String get paymentChannelAccountUnrecognizedAction => 'Account unrecognized · Tap to choose';
+
+  @override
+  String get paymentChannelDistributionHint => 'Tap a channel to see accounts';
+
+  @override
+  String get paymentChannelAccountBreakdown => 'Accounts under this channel';
+
+  @override
+  String paymentChannelTxCount(int count) {
+    return '$count entries';
+  }
 }

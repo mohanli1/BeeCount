@@ -5313,5 +5313,10 @@
   "paymentChannelShortUnionpay": "云闪付",
   "paymentChannelShortMeituan": "美团",
   "paymentChannelShortJd": "京东",
-  "paymentChannelShortOther": "其他"
+  "paymentChannelShortOther": "其他",
+  "paymentChannelAccountUnrecognized": "账户未识别",
+  "paymentChannelAccountUnrecognizedAction": "账户未识别 · 点击补选",
+  "paymentChannelDistributionHint": "点渠道看账户分布",
+  "paymentChannelAccountBreakdown": "付款账户分布",
+  "paymentChannelTxCount": "{count} 笔"
 }
