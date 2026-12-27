@@ -783,6 +783,8 @@ class TransactionListState extends ConsumerState<TransactionList> {
                         accountName: isTransfer
                             ? transferAccountInfo // 转账始终在第三行显示账户信息
                             : accountName,
+                        paymentChannel:
+                            isTransfer ? null : it.t.paymentChannel,
                         tags: tagsList.isNotEmpty ? tagsList : null,
                         attachmentCount: attachmentCount,
                         excludeFromStats: it.t.excludeFromStats,

@@ -34,9 +34,23 @@ class ImageShareHandlerService {
     _channel.setMethodCallHandler((call) async {
       logger.info('ImageShare', '收到方法调用: ${call.method}');
       if (call.method == 'onImageShared') {
-        final path = call.arguments as String;
-        logger.info('ImageShare', '收到分享的图片，路径: $path');
-        await _handleSharedImage(path);
+        // 兼容两种格式：旧版纯字符串 path；v46 起 {path, sourcePackage}。
+        final args = call.arguments;
+        String? path;
+        String? sourcePackage;
+        if (args is Map) {
+          path = args['path']?.toString();
+          sourcePackage = args['sourcePackage']?.toString();
+        } else if (args is String) {
+          path = args;
+        }
+        if (path == null || path.isEmpty) {
+          logger.warning('ImageShare', 'onImageShared 缺少 path，忽略: $args');
+          return;
+        }
+        logger.info('ImageShare',
+            '收到分享的图片，路径: $path | sourcePackage=${sourcePackage ?? '-'}');
+        await _handleSharedImage(path, sourcePackage: sourcePackage);
       } else if (call.method == 'onBackgroundDataChanged') {
         logger.info('ImageShare', '收到后台引擎写库完成通知');
         _refreshAfterBackgroundDataChanged();
@@ -60,8 +74,9 @@ class ImageShareHandlerService {
   }
 
   /// 处理分享的图片
-  Future<void> _handleSharedImage(String path) async {
-    logger.info('ImageShare', '开始处理分享的图片: $path');
+  Future<void> _handleSharedImage(String path, {String? sourcePackage}) async {
+    logger.info('ImageShare',
+        '开始处理分享的图片: $path | sourcePackage=${sourcePackage ?? '-'}');
 
     try {
       // 只在 Android 平台处理
@@ -74,6 +89,7 @@ class ImageShareHandlerService {
       await _autoBillingService.processScreenshot(
         path,
         showNotification: true,
+        sourcePackage: sourcePackage,
       );
       logger.info('ImageShare', '图片处理完成');
     } catch (e, stackTrace) {

@@ -77,16 +77,27 @@ class SilentShareActivity : Activity() {
             BgShareLog.log(this, "$STAGE.error", "ACTION_SEND image but no EXTRA_STREAM/clipData Uri")
             return
         }
-        BgShareLog.log(this, "$STAGE.received", "action=$action type=$type uri=$uri")
+        // v46 支付链路：来源 App 包名（如快记账增强写入的 beecount_source_package；
+        // 不存在则为空，由 Dart 侧决定是否忽略）。不查询包管理器，无需额外权限。
+        val sourcePackage = intent
+            .getStringExtra(ShareProcessService.EXTRA_SOURCE_PACKAGE)?.trim()
+            .orEmpty()
+        BgShareLog.log(
+            this,
+            "$STAGE.received",
+            "action=$action type=$type uri=$uri sourcePackage=${sourcePackage.ifEmpty { "-" }}",
+        )
         val file = copyToIncomingCache(uri) ?: return
         try {
             val serviceIntent = Intent(this, ShareProcessService::class.java)
                 .putExtra(ShareProcessService.EXTRA_IMAGE_PATH, file.absolutePath)
+                .putExtra(ShareProcessService.EXTRA_SOURCE_PACKAGE, sourcePackage)
             ContextCompat.startForegroundService(this, serviceIntent)
             BgShareLog.log(
                 this,
                 "$STAGE.serviceStarted",
-                "path=${file.absolutePath} size=${file.length()}",
+                "path=${file.absolutePath} size=${file.length()} " +
+                    "sourcePackage=${sourcePackage.ifEmpty { "-" }}",
             )
         } catch (t: Throwable) {
             BgShareLog.log(

@@ -11707,6 +11707,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get refundOriginalMissing => '原账单已不存在';
+
+  @override
+  String get paymentChannelLabelTitle => '支付渠道';
+
+  @override
+  String get paymentChannelAuto => '自动识别';
+
+  @override
+  String get paymentChannelNone => '不记录';
+
+  @override
+  String get paymentChannelDetailTitle => '付款链路';
+
+  @override
+  String get paymentChannelDistributionTitle => '支付渠道分布';
+
+  @override
+  String get paymentChannelWechat => '微信支付';
+
+  @override
+  String get paymentChannelAlipay => '支付宝';
+
+  @override
+  String get paymentChannelUnionpay => '云闪付';
+
+  @override
+  String get paymentChannelMeituan => '美团支付';
+
+  @override
+  String get paymentChannelJd => '京东支付';
+
+  @override
+  String get paymentChannelOther => '其他支付';
+
+  @override
+  String get paymentChannelShortWechat => '微信';
+
+  @override
+  String get paymentChannelShortAlipay => '支付宝';
+
+  @override
+  String get paymentChannelShortUnionpay => '云闪付';
+
+  @override
+  String get paymentChannelShortMeituan => '美团';
+
+  @override
+  String get paymentChannelShortJd => '京东';
+
+  @override
+  String get paymentChannelShortOther => '其他';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23244,4 +23295,55 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get refundOriginalMissing => '原帳單已不存在';
+
+  @override
+  String get paymentChannelLabelTitle => '支付管道';
+
+  @override
+  String get paymentChannelAuto => '自動辨識';
+
+  @override
+  String get paymentChannelNone => '不記錄';
+
+  @override
+  String get paymentChannelDetailTitle => '付款鏈路';
+
+  @override
+  String get paymentChannelDistributionTitle => '支付管道分布';
+
+  @override
+  String get paymentChannelWechat => '微信支付';
+
+  @override
+  String get paymentChannelAlipay => '支付寶';
+
+  @override
+  String get paymentChannelUnionpay => '雲閃付';
+
+  @override
+  String get paymentChannelMeituan => '美團支付';
+
+  @override
+  String get paymentChannelJd => '京東支付';
+
+  @override
+  String get paymentChannelOther => '其他支付';
+
+  @override
+  String get paymentChannelShortWechat => '微信';
+
+  @override
+  String get paymentChannelShortAlipay => '支付寶';
+
+  @override
+  String get paymentChannelShortUnionpay => '雲閃付';
+
+  @override
+  String get paymentChannelShortMeituan => '美團';
+
+  @override
+  String get paymentChannelShortJd => '京東';
+
+  @override
+  String get paymentChannelShortOther => '其他';
 }

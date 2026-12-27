@@ -12229,4 +12229,55 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get refundOriginalMissing => 'Original expense no longer exists';
+
+  @override
+  String get paymentChannelLabelTitle => 'Канал оплаты';
+
+  @override
+  String get paymentChannelAuto => 'Автоопределение';
+
+  @override
+  String get paymentChannelNone => 'Не записывать';
+
+  @override
+  String get paymentChannelDetailTitle => 'Цепочка оплаты';
+
+  @override
+  String get paymentChannelDistributionTitle => 'Распределение по каналам оплаты';
+
+  @override
+  String get paymentChannelWechat => 'WeChat Pay';
+
+  @override
+  String get paymentChannelAlipay => 'Alipay';
+
+  @override
+  String get paymentChannelUnionpay => 'UnionPay';
+
+  @override
+  String get paymentChannelMeituan => 'Meituan Pay';
+
+  @override
+  String get paymentChannelJd => 'JD Pay';
+
+  @override
+  String get paymentChannelOther => 'Другое';
+
+  @override
+  String get paymentChannelShortWechat => 'WeChat';
+
+  @override
+  String get paymentChannelShortAlipay => 'Alipay';
+
+  @override
+  String get paymentChannelShortUnionpay => 'UnionPay';
+
+  @override
+  String get paymentChannelShortMeituan => 'Meituan';
+
+  @override
+  String get paymentChannelShortJd => 'JD';
+
+  @override
+  String get paymentChannelShortOther => 'Другое';
 }

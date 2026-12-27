@@ -96,7 +96,7 @@ void main() {
         inputSource: 'X',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('10. currency:'));
+      expect(out, contains('12. currency:'));
       // 多币种示例要覆盖多个币种:只给 JPY 一个样例时,实测「美元」会漏填
       expect(out, contains('"currency":"JPY"'));
       expect(out, contains('"currency":"USD"'));

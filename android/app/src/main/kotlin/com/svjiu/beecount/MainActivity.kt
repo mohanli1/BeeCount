@@ -76,6 +76,9 @@ class MainActivity: FlutterFragmentActivity() {
             LoggerPlugin.info("MainActivity", "收到图片分享")
 
             val imageUri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            // v46 支付链路：来源 App 包名（可缺省，如快记账增强传入 beecount_source_package）。
+            val sourcePackage = intent
+                .getStringExtra(ShareProcessService.EXTRA_SOURCE_PACKAGE)?.trim().orEmpty()
             if (imageUri != null) {
                 android.util.Log.d("MainActivity", "图片URI: $imageUri")
                 LoggerPlugin.info("MainActivity", "分享图片URI: $imageUri")
@@ -89,7 +92,7 @@ class MainActivity: FlutterFragmentActivity() {
 
                         // 通知Flutter端（延迟一下确保Flutter已初始化）
                         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                            notifyFlutterSharedImage(imagePath)
+                            notifyFlutterSharedImage(imagePath, sourcePackage)
                         }, 500)
                     }
                 } catch (e: Exception) {
@@ -125,11 +128,21 @@ class MainActivity: FlutterFragmentActivity() {
         }
     }
 
-    private fun notifyFlutterSharedImage(imagePath: String) {
+    private fun notifyFlutterSharedImage(imagePath: String, sourcePackage: String = "") {
         try {
             flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
-                MethodChannel(messenger, SHARE_CHANNEL).invokeMethod("onImageShared", imagePath)
-                android.util.Log.d("MainActivity", "✅ 已通知Flutter端: $imagePath")
+                // v46：参数升级为 {path, sourcePackage}（Dart 侧同时兼容旧字符串格式）
+                MethodChannel(messenger, SHARE_CHANNEL).invokeMethod(
+                    "onImageShared",
+                    mapOf(
+                        "path" to imagePath,
+                        "sourcePackage" to sourcePackage.ifEmpty { null },
+                    ),
+                )
+                android.util.Log.d(
+                    "MainActivity",
+                    "✅ 已通知Flutter端: $imagePath sourcePackage=${sourcePackage.ifEmpty { "-" }}",
+                )
                 LoggerPlugin.info("MainActivity", "已通知Flutter端收到分享图片")
             }
         } catch (e: Exception) {

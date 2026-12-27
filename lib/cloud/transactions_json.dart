@@ -6,6 +6,7 @@ import '../data/repositories/local/local_repository.dart';
 import '../services/data_import_service.dart';
 import '../services/transaction/reimburse_flow.dart';
 import '../utils/app_localizations_resolver.dart';
+import '../data/payment_channels.dart';
 import '../services/system/logger_service.dart';
 
 /// 账本交易数据的 JSON 导入导出工具
@@ -35,7 +36,7 @@ String _sanitizeString(String? input) {
 /// [ledgerId] - 账本ID
 ///
 /// 返回包含以下字段的 JSON：
-/// - version: 数据格式版本（当前为4）
+/// - version: 数据格式版本（当前为8：v46 增加 paymentChannel）
 /// - exportedAt: 导出时间戳
 /// - ledgerId: 账本ID
 /// - ledgerName: 账本名称
@@ -175,6 +176,9 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       'reimbursedAmount': t.reimbursedAmount ?? 0,
       'excludeFromStats': t.excludeFromStats,
       'excludeFromBudget': t.excludeFromBudget,
+      // v46 支付渠道：稳定 key；旧数据/未记录不输出该键
+      if (t.paymentChannel != null && t.paymentChannel!.isNotEmpty)
+        'paymentChannel': t.paymentChannel,
     };
 
     // v45：项目 / 报销单 / 父子关系 / 优惠
@@ -370,7 +374,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
   }
 
   final payload = {
-    'version': 7, // v45：新增项目 / 报销单 / 关联 / 优惠 / 借贷扩展
+    'version': 8, // v46：新增支付渠道 paymentChannel（v7 为项目/报销单/关联/优惠/借贷）
     'exportedAt': DateTime.now().toUtc().toIso8601String(),
     'ledgerId': ledgerId,
     'ledgerName': ledger.name,
@@ -509,6 +513,8 @@ ImportData parseJsonToImportData(String jsonStr) {
         syncId: it['syncId'] as String?,
         reimbursementStatus: (it['reimbursementStatus'] as num?)?.toInt(),
         reimbursedAmount: (it['reimbursedAmount'] as num?)?.toDouble(),
+        // v46 支付渠道：缺键(旧版导出) → null；有值按稳定 key 归一化
+        paymentChannel: PaymentChannels.normalize(it['paymentChannel'] as String?),
       ));
     }
   }

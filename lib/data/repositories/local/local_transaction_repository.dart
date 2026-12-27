@@ -534,6 +534,7 @@ class LocalTransactionRepository implements TransactionRepository {
     double reimbursedAmount = 0,
     int? refundOfTxId,
     int? reimbursementOfTxId,
+    String? paymentChannel,
   }) async {
     // v30:子仓收「已定值」直写;带折算的兜底(查账户/汇率)在聚合
     // LocalRepository 包装层(子仓拿不到汇率)。
@@ -559,6 +560,7 @@ class LocalTransactionRepository implements TransactionRepository {
           reimbursedAmount: d.Value(reimbursedAmount),
           refundOfTxId: d.Value(refundOfTxId),
           reimbursementOfTxId: d.Value(reimbursementOfTxId),
+          paymentChannel: d.Value(paymentChannel),
         ));
   }
 
@@ -679,6 +681,8 @@ class LocalTransactionRepository implements TransactionRepository {
     double? nativeAmount,
     int? reimbursementStatus,
     double? reimbursedAmount,
+    String? paymentChannel,
+    bool clearPaymentChannel = false,
   }) async {
     // 处理 accountId 参数
     final d.Value<int?> accountIdValue;
@@ -722,6 +726,13 @@ class LocalTransactionRepository implements TransactionRepository {
         reimbursedAmount: reimbursedAmount == null
             ? const d.Value.absent()
             : d.Value(reimbursedAmount),
+        // v46 支付渠道：clearPaymentChannel 优先（显式清空）；否则非 null 写入；
+        // 都为假 = 不改动既有值（其他编辑入口不受影响）。
+        paymentChannel: clearPaymentChannel
+            ? const d.Value(null)
+            : (paymentChannel == null
+                ? const d.Value.absent()
+                : d.Value(paymentChannel)),
       ),
     );
   }

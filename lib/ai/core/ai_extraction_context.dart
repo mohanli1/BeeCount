@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/category_node.dart';
 import '../../data/db.dart' show Category;
 import '../../data/repositories/base_repository.dart';
+import '../../data/payment_channels.dart';
 import '../providers/ai_constants.dart';
 
 /// 喂给 AI 的账户候选:名称 + 币种。
@@ -39,6 +40,13 @@ class AiExtractionContext {
   /// 用户自定义 prompt 模板。`null` 或空白 = 使用默认模板。
   final String? customPromptTemplate;
 
+  /// v46 支付链路：来源 App 包名（仅分享/自动截图路径传入，其余为 null）。
+  final String? sourcePackage;
+
+  /// v46 支付链路：由来源包名映射出的渠道稳定 key（见 [PaymentChannels]）。
+  /// 仅作为 AI 提示兜底，最终落库仍由 BillCreationService 统一归一化。
+  final String? sourceChannelHint;
+
   const AiExtractionContext({
     this.expenseCategories = const [],
     this.incomeCategories = const [],
@@ -48,6 +56,8 @@ class AiExtractionContext {
     this.ledgerCurrency = 'CNY',
     this.availableCurrencies = const [],
     this.customPromptTemplate,
+    this.sourcePackage,
+    this.sourceChannelHint,
   });
 
   /// 无账本场景的 fallback。prompt 走 hardcoded 默认分类,至少能识别金额。
@@ -61,6 +71,8 @@ class AiExtractionContext {
   static Future<AiExtractionContext> forLedger({
     required BaseRepository repository,
     required int ledgerId,
+    String? sourcePackage,
+    String? sourceChannelHint,
   }) async {
     final ledger = await repository.getLedgerById(ledgerId);
     final categories = await CategoryHierarchy.forLedger(repository, ledger);
@@ -112,6 +124,9 @@ class AiExtractionContext {
       ledgerCurrency: ledgerCurrency,
       availableCurrencies: currencies.toList()..sort(),
       customPromptTemplate: customTemplate,
+      sourcePackage: sourcePackage,
+      sourceChannelHint: sourceChannelHint ??
+          PaymentChannels.channelFromSourcePackage(sourcePackage),
     );
   }
 

@@ -231,6 +231,8 @@ abstract class TransactionRepository {
     int? refundOfTxId,
     // v44 关联报销收入：报销到账收入指向原支出 id。
     int? reimbursementOfTxId,
+    // v46 支付渠道：稳定 key（see PaymentChannels），null = 未记录。
+    String? paymentChannel,
   });
 
   /// 批量新增交易，单事务内插入，返回插入条数。
@@ -291,6 +293,9 @@ abstract class TransactionRepository {
     // v39 报销：null=不改动既有值。
     int? reimbursementStatus,
     double? reimbursedAmount,
+    // v46 支付渠道：null=不改动既有值；clearPaymentChannel=true 显式清空为 NULL。
+    String? paymentChannel,
+    bool clearPaymentChannel = false,
   });
 
   /// 删除交易

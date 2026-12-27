@@ -28,6 +28,7 @@ class TransactionSearchFilter {
       this.start,
       this.end,
       this.reimbursementStatus,
+      this.paymentChannel,
       this.basis = SearchAmountBasis.original});
   final Category? category;
   final bool directOnly;
@@ -38,6 +39,9 @@ class TransactionSearchFilter {
 
   /// 报销状态过滤：null=不限；0=非报销；1=报销中；2=已报销。
   final int? reimbursementStatus;
+
+  /// v46 支付渠道过滤：null=不限；否则为稳定 key（wechat/alipay/...）。
+  final String? paymentChannel;
   final SearchAmountBasis basis;
   bool get isEmpty =>
       category == null &&
@@ -48,7 +52,8 @@ class TransactionSearchFilter {
       maximum == null &&
       start == null &&
       end == null &&
-      reimbursementStatus == null;
+      reimbursementStatus == null &&
+      paymentChannel == null;
 }
 
 /// Owns the live query and selection. Widgets only render its current projection.
@@ -244,6 +249,11 @@ class TransactionSearchController extends ChangeNotifier {
               return false;
             }
             if (f.kind != null && t.type != f.kind) return false;
+            // v46 支付渠道：未记录的旧数据不匹配任何渠道筛选。
+            if (f.paymentChannel != null &&
+                (t.paymentChannel ?? '') != f.paymentChannel) {
+              return false;
+            }
             if (f.reimbursementStatus != null) {
               final slipId = t.slipId;
               final st = slipId != null

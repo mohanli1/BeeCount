@@ -122,7 +122,8 @@ class ChangeTracker {
       'currencyCode',
       'nativeAmount',
       'excludeFromStats',
-      'excludeFromBudget'
+      'excludeFromBudget',
+      'paymentChannel'
     ]) {
       if (oldValues[key] != newValues[key]) patch[key] = newValues[key];
     }

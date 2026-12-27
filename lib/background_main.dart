@@ -60,7 +60,10 @@ Future<void> backgroundMain() async {
     if (call.method != 'process') return null;
     final args = call.arguments;
     final path = args is Map ? args['path']?.toString() : null;
-    await _bgLog('process.received', 'path=$path');
+    final sourcePackage =
+        args is Map ? args['sourcePackage']?.toString() : null;
+    await _bgLog('process.received',
+        'path=$path sourcePackage=${sourcePackage ?? '-'}');
     if (path == null || path.isEmpty) {
       await _markResultHandled();
       return false;
@@ -84,6 +87,7 @@ Future<void> backgroundMain() async {
         path,
         showNotification: true,
         maxImageBytes: 2 * 1024 * 1024,
+        sourcePackage: sourcePackage,
       );
       try {
         await Future.wait(pendingLogs).timeout(const Duration(seconds: 2));

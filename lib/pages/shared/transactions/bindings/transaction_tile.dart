@@ -105,6 +105,8 @@ class TransactionTileBinding extends ConsumerWidget {
         amount: t.amount,
         currencyCode: t.currencyCode,
         nativeAmount: t.nativeAmount,
+        // v46 支付渠道：转账不显示/不携带渠道
+        paymentChannel: transfer ? null : t.paymentChannel,
         isExpense: t.type == 'expense',
         isTransfer: transfer,
         transferDirection: transferDirection,

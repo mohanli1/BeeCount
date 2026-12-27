@@ -5,6 +5,7 @@ import '../../ai/core/bill_info.dart';
 import '../../data/db.dart';
 import '../../data/repositories/base_repository.dart';
 import '../../data/category_node.dart';
+import '../../data/payment_channels.dart';
 import '../../l10n/app_localizations.dart';
 import '../data/tag_seed_service.dart';
 import '../system/logger_service.dart';
@@ -84,9 +85,19 @@ class BillCreationService {
         : ledgerCurrency.toUpperCase();
     final requestedCurrency = bill.currency?.trim().toUpperCase();
 
+    // 3.6 v46 支付渠道：稳定 key（见 PaymentChannels）。转账/借贷不写渠道；
+    //     收入/支出保留（退款到账等也可能带渠道）。只描述支付入口，不动 accountId。
+    final paymentChannel = transactionType == 'transfer'
+        ? null
+        : PaymentChannels.normalize(bill.paymentChannel);
+    if (paymentChannel != null) {
+      logger.debug(_tag, '[渠道] "${bill.paymentChannel}" → $paymentChannel');
+    }
+
     // 4. 匹配账户。**账户候选池按这笔的币种筛**(A3,与手动记账
     //    AccountSelector.filterCurrency 同构):AI 给了币种就只在该币种的账户
     //    里找;没给币种则全币种可选,由命中的账户反过来决定币种(L7)。
+    //    v46 优先级：截图里的具体付款方式 > 渠道对应的钱包账户 > 默认账户。
     int? accountId;
     int? toAccountId;
     if (transactionType == 'transfer') {
@@ -122,6 +133,7 @@ class BillCreationService {
         transactionType: transactionType,
         requestedCurrency: requestedCurrency,
         ledgerBase: ledgerBase,
+        channel: paymentChannel,
       );
     }
 
@@ -161,6 +173,7 @@ class BillCreationService {
       happenedAt: happenedAt,
       note: bill.note,
       currencyCode: txCurrency,
+      paymentChannel: paymentChannel,
     );
 
     // 6. 自动标签:受「智能记账自动关联标签」开关控制(默认开启,关闭后不挂任何标签)。
@@ -196,7 +209,8 @@ class BillCreationService {
       '[自动记账] 成功 | ID:$transactionId | ${amount.abs()}元 | $typeStr | '
       '分类:${categoryName ?? '未设置'} | 账户:${accountName ?? '未设置'} | '
       '时间:${_formatDateTime(happenedAt)} | 备注:${bill.note ?? '无'} | '
-      '标签:${tagSources.isNotEmpty ? tagSources.join(',') : '无'}',
+      '标签:${tagSources.isNotEmpty ? tagSources.join(',') : '无'} | '
+      '渠道:${paymentChannel ?? '无'}',
     );
 
     return transactionId;
@@ -410,6 +424,7 @@ class BillCreationService {
     required String transactionType,
     required String? requestedCurrency,
     required String ledgerBase,
+    String? channel,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final enabled = prefs.getBool('account_feature_enabled') ?? true;
@@ -418,18 +433,58 @@ class BillCreationService {
       return null;
     }
 
-    if (aiAccountName == null || aiAccountName.isEmpty) {
-      logger.debug(_tag, '[账户匹配] AI 未识别账户,使用默认账户');
-      return _getDefaultAccountId(
-          transactionType, prefs, requestedCurrency ?? ledgerBase);
+    // 优先级 1：截图里的具体付款方式（AI 给出的 account 名）匹配到的账户。
+    // 注意"具体付款方式"的语义：AI 只给了渠道名（如"微信支付"）时也会落到
+    // account，此时按名称能匹配到"微信"钱包账户，同样命中本分支。
+    if (aiAccountName != null && aiAccountName.trim().isNotEmpty) {
+      final matched =
+          await _matchAccountByName(aiAccountName, requestedCurrency);
+      if (matched != null) return matched;
+      logger.debug(_tag, '[账户匹配] "$aiAccountName" 未匹配');
+    } else {
+      logger.debug(_tag, '[账户匹配] AI 未识别账户');
     }
 
-    final matched = await _matchAccountByName(aiAccountName, requestedCurrency);
-    if (matched != null) return matched;
+    // 优先级 2：渠道对应的钱包账户（微信/支付宝）。绝不新建账户；找不到就往下。
+    if (channel != null) {
+      final wallet = await _matchWalletAccount(channel, requestedCurrency);
+      if (wallet != null) return wallet;
+    }
 
-    logger.debug(_tag, '[账户匹配] "$aiAccountName" 未匹配,尝试默认账户');
+    // 优先级 3：默认账户（currency 不符时 _getDefaultAccountId 返回 null）。
+    logger.debug(_tag, '[账户匹配] 回落到默认账户');
     return _getDefaultAccountId(
         transactionType, prefs, requestedCurrency ?? ledgerBase);
+  }
+
+  /// 渠道 → 对应钱包账户（微信/支付宝）的关键词匹配。
+  /// 只在未隐藏、币种匹配的账户里找；找不到返回 null（不新建、不猜银行卡）。
+  Future<int?> _matchWalletAccount(String channel, String? currency) async {
+    final keywords = PaymentChannels.walletAccountKeywords(channel);
+    if (keywords.isEmpty) return null;
+    final wanted = currency?.toUpperCase();
+    final pool = (await repo.getAllAccounts())
+        .where((a) => !a.hidden && (wanted == null || a.currency.toUpperCase() == wanted))
+        .toList();
+    // 先精确匹配钱包名，再模糊包含。
+    for (final a in pool) {
+      final n = a.name.trim().toLowerCase();
+      if (keywords.any((k) => n == k.toLowerCase())) {
+        logger.debug(_tag,
+            '[账户匹配-渠道钱包] $channel → ${a.name}(ID:${a.id})');
+        return a.id;
+      }
+    }
+    for (final a in pool) {
+      final n = a.name.trim().toLowerCase();
+      if (keywords.any((k) => n.contains(k.toLowerCase()))) {
+        logger.debug(_tag,
+            '[账户匹配-渠道钱包] $channel → ${a.name}(ID:${a.id})');
+        return a.id;
+      }
+    }
+    logger.debug(_tag, '[账户匹配-渠道钱包] $channel 未找到对应钱包账户');
+    return null;
   }
 
   /// 按名称匹配账户。完全 → 模糊 → 类型映射。

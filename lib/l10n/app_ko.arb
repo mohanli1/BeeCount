@@ -2220,5 +2220,22 @@
   "budgetIncomeAchieved": "Achieved",
   "budgetIncomeRemaining": "To goal",
   "budgetIncomeCategoryTitle": "Income budgets",
-  "budgetIncomeTotalDefaultName": "Income goal"
+  "budgetIncomeTotalDefaultName": "Income goal",
+  "paymentChannelLabelTitle": "결제 채널",
+  "paymentChannelAuto": "자동 인식",
+  "paymentChannelNone": "기록 안 함",
+  "paymentChannelDetailTitle": "결제 경로",
+  "paymentChannelDistributionTitle": "결제 채널 분포",
+  "paymentChannelWechat": "위챗페이",
+  "paymentChannelAlipay": "알리페이",
+  "paymentChannelUnionpay": "유니언페이",
+  "paymentChannelMeituan": "메이투안페이",
+  "paymentChannelJd": "징둥페이",
+  "paymentChannelOther": "기타 결제",
+  "paymentChannelShortWechat": "위챗",
+  "paymentChannelShortAlipay": "알리페이",
+  "paymentChannelShortUnionpay": "유니언페이",
+  "paymentChannelShortMeituan": "메이투안",
+  "paymentChannelShortJd": "징둥",
+  "paymentChannelShortOther": "기타"
 }

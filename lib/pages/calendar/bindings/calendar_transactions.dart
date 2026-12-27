@@ -112,6 +112,9 @@ class CalendarTransactions extends ConsumerWidget {
                             isTransfer: item.t.type == 'transfer',
                             happenedAt: item.t.happenedAt,
                             accountName: item.account?.name,
+                            paymentChannel: item.t.type == 'transfer'
+                                ? null
+                                : item.t.paymentChannel,
                             tags: item.tags.isEmpty
                                 ? null
                                 : item.tags

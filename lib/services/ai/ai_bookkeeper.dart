@@ -95,11 +95,14 @@ class AiBookkeeper {
     AppLocalizations? l10n,
     Future<void> Function(int txId, int index)? onSaved,
     void Function()? onSaving,
+    String? sourcePackage,
   }) async {
-    _trace('bookkeeper.context.start', 'ledgerId=$ledgerId image=${image.path}');
+    _trace('bookkeeper.context.start',
+        'ledgerId=$ledgerId image=${image.path} sourcePackage=${sourcePackage ?? '-'}');
     final context = await AiExtractionContext.forLedger(
       repository: _repo,
       ledgerId: ledgerId,
+      sourcePackage: sourcePackage,
     );
     _trace('bookkeeper.context.done', 'ledgerId=$ledgerId');
     List<BillInfo> bills;
@@ -107,6 +110,17 @@ class AiBookkeeper {
       _trace('bookkeeper.extract.start', 'image=${image.path}');
       bills =
           await _engine.extractFromImage(image, context, billGuard: billGuard);
+      // v46 渠道兜底：AI 没从截图里读到明确渠道时，用来源包名提示补 channel
+      // （优先级：AI 明确渠道 > 来源包名 hint > null）。
+      final hint = context.sourceChannelHint;
+      if (hint != null && hint.isNotEmpty) {
+        bills = [
+          for (final b in bills)
+            (b.paymentChannel == null || b.paymentChannel!.isEmpty)
+                ? b.copyWith(paymentChannel: hint)
+                : b,
+        ];
+      }
       _trace('bookkeeper.extract.done', 'bills=${bills.length}');
       _trace('bookkeeper.extract.bills', _summarizeBills(bills));
     } catch (e) {
@@ -267,7 +281,7 @@ class AiBookkeeper {
     return bills
         .map((b) => 'amount=${b.amount} type=${b.type?.name ?? "-"} '
             'category=${_short(b.category)} note=${_short(b.note)} '
-            'account=${_short(b.account)}')
+            'account=${_short(b.account)} channel=${_short(b.paymentChannel)}')
         .join(' | ');
   }
 
@@ -332,6 +346,7 @@ class AiBookkeeper {
       return bill.copyWith(
         category: actualCategory ?? bill.category,
         account: actualAccount ?? bill.account,
+        paymentChannel: tx.paymentChannel ?? bill.paymentChannel,
       );
     } catch (e, st) {
       logger.error(_tag, '回填实际名称失败,使用 AI 原始名称', e, st);

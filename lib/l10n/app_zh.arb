@@ -5296,5 +5296,22 @@
   "transactionDetailRefunded": "已退款",
   "transactionDetailRemainingRefundable": "剩余可退",
   "transactionDetailRefundOf": "原账单",
-  "refundOriginalMissing": "原账单已不存在"
+  "refundOriginalMissing": "原账单已不存在",
+  "paymentChannelLabelTitle": "支付渠道",
+  "paymentChannelAuto": "自动识别",
+  "paymentChannelNone": "不记录",
+  "paymentChannelDetailTitle": "付款链路",
+  "paymentChannelDistributionTitle": "支付渠道分布",
+  "paymentChannelWechat": "微信支付",
+  "paymentChannelAlipay": "支付宝",
+  "paymentChannelUnionpay": "云闪付",
+  "paymentChannelMeituan": "美团支付",
+  "paymentChannelJd": "京东支付",
+  "paymentChannelOther": "其他支付",
+  "paymentChannelShortWechat": "微信",
+  "paymentChannelShortAlipay": "支付宝",
+  "paymentChannelShortUnionpay": "云闪付",
+  "paymentChannelShortMeituan": "美团",
+  "paymentChannelShortJd": "京东",
+  "paymentChannelShortOther": "其他"
 }

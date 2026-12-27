@@ -1,3 +1,4 @@
+import '../../data/payment_channels.dart';
 import '../../utils/currency_aliases.dart';
 
 /// 账单类型
@@ -46,6 +47,12 @@ class BillInfo {
   /// 标签列表
   final List<String>? tags;
 
+  /// v46 支付渠道（稳定 key，见 [PaymentChannels]）：来自 AI JSON 的 `channel`
+  /// 字段或来源 App 提示的归一化结果。null = 未识别/不记录。
+  /// 注意与 [account] 分离：[account] 是资金账户（银行卡/花呗/零钱），
+  /// 本字段是支付入口（微信支付/支付宝/云闪付/美团支付/京东支付）。
+  final String? paymentChannel;
+
   /// 交易币种(ISO 4217 大写)。`null` = AI 未识别 → 落库时回落账本本位币
   /// (.docs/multi-currency-ai A1)。解析/兜底见 [_parseCurrency]。
   final String? currency;
@@ -66,6 +73,7 @@ class BillInfo {
     this.fromAccount,
     this.toAccount,
     this.tags,
+    this.paymentChannel,
     this.currency,
     this.ledgerId,
     this.confidence = 0.0,
@@ -89,6 +97,7 @@ class BillInfo {
     String? fromAccount,
     String? toAccount,
     List<String>? tags,
+    String? paymentChannel,
     String? currency,
     int? ledgerId,
     double? confidence,
@@ -103,6 +112,7 @@ class BillInfo {
       fromAccount: fromAccount ?? this.fromAccount,
       toAccount: toAccount ?? this.toAccount,
       tags: tags ?? this.tags,
+      paymentChannel: paymentChannel ?? this.paymentChannel,
       currency: currency ?? this.currency,
       ledgerId: ledgerId ?? this.ledgerId,
       confidence: confidence ?? this.confidence,
@@ -133,6 +143,9 @@ class BillInfo {
           json['from_account'] as String? ?? json['fromAccount'] as String?,
       toAccount: json['to_account'] as String? ?? json['toAccount'] as String?,
       tags: _parseTags(json['tags'] ?? json['tag']),
+      // AI 输出字段名 channel；兼容已归一化的 paymentChannel（回环/测试）。
+      paymentChannel: PaymentChannels.normalize(
+          (json['channel'] ?? json['paymentChannel'])?.toString()),
       currency: _parseCurrency(
           json['currency'] ?? json['currency_code'] ?? json['currencyCode']),
       ledgerId: json['ledgerId'] as int?,
@@ -150,6 +163,8 @@ class BillInfo {
         'from_account': fromAccount,
         'to_account': toAccount,
         'tags': tags,
+        'paymentChannel': paymentChannel,
+        'channel': paymentChannel,
         'currency': currency,
         'ledgerId': ledgerId,
         'confidence': confidence,

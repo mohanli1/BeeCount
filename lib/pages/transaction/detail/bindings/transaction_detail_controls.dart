@@ -25,6 +25,7 @@ import '../../../../providers/budget_providers.dart';
 import '../../../../services/billing/post_processor.dart';
 import '../../../../services/transaction/relation_service.dart';
 import '../../../../utils/category_utils.dart';
+import '../../../../utils/payment_channel_label.dart';
 import '../../../../utils/transaction_edit_utils.dart';
 import '../../../../utils/format_money.dart';
 import '../../../../utils/currencies.dart';
@@ -385,6 +386,19 @@ class _TransactionDetailControlsState
         accountItem(l.transferFromAccount, data.row.account),
         accountItem(l.transferToAccount, data.row.toAccount)
       ],
+      // v46 支付链路：有渠道才显示；点击进入编辑。转账不写渠道。
+      if (!isTransfer &&
+          tx.paymentChannel != null &&
+          tx.paymentChannel!.isNotEmpty)
+        BeeDetailItem(
+            label: l.paymentChannelDetailTitle,
+            value: value(paymentChannelRouteText(l,
+                channel: tx.paymentChannel,
+                accountName: data.row.account?.name)),
+            onTap: !widget.previewOnly && data.canWrite && !_busy
+                ? () => TransactionEditUtils.editTransaction(
+                    context, ref, tx, data.row.category)
+                : null),
       if (isTransfer && category != null)
         BeeDetailItem(
             label: l.transferCategoryLabel, value: value(categoryName)),

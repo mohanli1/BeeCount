@@ -11775,4 +11775,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refundOriginalMissing => 'Original expense no longer exists';
+
+  @override
+  String get paymentChannelLabelTitle => 'Payment channel';
+
+  @override
+  String get paymentChannelAuto => 'Auto-detect';
+
+  @override
+  String get paymentChannelNone => 'Do not record';
+
+  @override
+  String get paymentChannelDetailTitle => 'Payment route';
+
+  @override
+  String get paymentChannelDistributionTitle => 'Payment channel breakdown';
+
+  @override
+  String get paymentChannelWechat => 'WeChat Pay';
+
+  @override
+  String get paymentChannelAlipay => 'Alipay';
+
+  @override
+  String get paymentChannelUnionpay => 'UnionPay';
+
+  @override
+  String get paymentChannelMeituan => 'Meituan Pay';
+
+  @override
+  String get paymentChannelJd => 'JD Pay';
+
+  @override
+  String get paymentChannelOther => 'Other';
+
+  @override
+  String get paymentChannelShortWechat => 'WeChat';
+
+  @override
+  String get paymentChannelShortAlipay => 'Alipay';
+
+  @override
+  String get paymentChannelShortUnionpay => 'UnionPay';
+
+  @override
+  String get paymentChannelShortMeituan => 'Meituan';
+
+  @override
+  String get paymentChannelShortJd => 'JD';
+
+  @override
+  String get paymentChannelShortOther => 'Other';
 }

@@ -6294,5 +6294,22 @@
   "transactionDetailRefunded": "Refunded",
   "transactionDetailRemainingRefundable": "Remaining refundable",
   "transactionDetailRefundOf": "Original expense",
-  "refundOriginalMissing": "Original expense no longer exists"
+  "refundOriginalMissing": "Original expense no longer exists",
+  "paymentChannelLabelTitle": "Payment channel",
+  "paymentChannelAuto": "Auto-detect",
+  "paymentChannelNone": "Do not record",
+  "paymentChannelDetailTitle": "Payment route",
+  "paymentChannelDistributionTitle": "Payment channel breakdown",
+  "paymentChannelWechat": "WeChat Pay",
+  "paymentChannelAlipay": "Alipay",
+  "paymentChannelUnionpay": "UnionPay",
+  "paymentChannelMeituan": "Meituan Pay",
+  "paymentChannelJd": "JD Pay",
+  "paymentChannelOther": "Other",
+  "paymentChannelShortWechat": "WeChat",
+  "paymentChannelShortAlipay": "Alipay",
+  "paymentChannelShortUnionpay": "UnionPay",
+  "paymentChannelShortMeituan": "Meituan",
+  "paymentChannelShortJd": "JD",
+  "paymentChannelShortOther": "Other"
 }

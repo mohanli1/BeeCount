@@ -5,6 +5,7 @@ import '../../../data/db.dart' as db;
 import '../../../l10n/app_localizations.dart';
 import '../dialogs/app_dialogs.dart';
 import 'package:beecount_ui/beecount_ui.dart';
+import '../../../utils/payment_channel_label.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import '../resources/bindings/recording_category_icon.dart';
 import '../../../utils/currencies.dart';
@@ -44,6 +45,8 @@ class TransactionListItem extends ConsumerWidget {
   final String? deleteConfirmTitle;
   final String? deleteConfirmMessage;
   final String? accountName; // 账户名称，用于显示
+  /// v46 支付渠道稳定 key（null = 旧数据/未记录，不显示徽标）。
+  final String? paymentChannel;
   final DateTime? happenedAt; // 交易时间，用于显示时分
 
   // 批量选择模式相关
@@ -92,6 +95,7 @@ class TransactionListItem extends ConsumerWidget {
     this.ledgerName,
     this.onDelete,
     this.accountName,
+    this.paymentChannel,
     this.happenedAt,
     this.isSelectionMode = false,
     this.isSelected = false,
@@ -117,6 +121,19 @@ class TransactionListItem extends ConsumerWidget {
     return parsed == null
         ? Theme.of(context).colorScheme.primary
         : Color(parsed);
+  }
+
+  /// v46 账户行文案：有渠道时前缀 `[微信] 微信支付 · 账户名`；
+  /// 无渠道保持原 accountName（旧数据零回归）。
+  String? _displayAccount(AppLocalizations l10n) {
+    final ch = paymentChannel;
+    if (ch == null || ch.isEmpty) return accountName;
+    final short = paymentChannelShortLabel(l10n, ch);
+    final full = paymentChannelLabel(l10n, ch);
+    final tail = (accountName == null || accountName!.trim().isEmpty)
+        ? full
+        : (accountName!.trim() == full ? full : '$full · ${accountName!.trim()}');
+    return '[$short] $tail';
   }
 
   @override
@@ -176,7 +193,7 @@ class TransactionListItem extends ConsumerWidget {
           : isExpense
               ? BeeTransactionKind.expense
               : BeeTransactionKind.income,
-      accountName: accountName,
+      accountName: _displayAccount(l10n),
       categoryLabel: categoryName,
       categoryActionLabel: categoryName,
       ledgerName: ledgerName,

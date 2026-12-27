@@ -2108,6 +2108,12 @@ class $TransactionsTable extends Transactions
   late final GeneratedColumn<double> discountAmount = GeneratedColumn<double>(
       'discount_amount', aliasedName, true,
       type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _paymentChannelMeta =
+      const VerificationMeta('paymentChannel');
+  @override
+  late final GeneratedColumn<String> paymentChannel = GeneratedColumn<String>(
+      'payment_channel', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2139,7 +2145,8 @@ class $TransactionsTable extends Transactions
         slipId,
         parentTxId,
         relationKind,
-        discountAmount
+        discountAmount,
+        paymentChannel
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2319,6 +2326,12 @@ class $TransactionsTable extends Transactions
           discountAmount.isAcceptableOrUnknown(
               data['discount_amount']!, _discountAmountMeta));
     }
+    if (data.containsKey('payment_channel')) {
+      context.handle(
+          _paymentChannelMeta,
+          paymentChannel.isAcceptableOrUnknown(
+              data['payment_channel']!, _paymentChannelMeta));
+    }
     return context;
   }
 
@@ -2391,6 +2404,8 @@ class $TransactionsTable extends Transactions
           .read(DriftSqlType.string, data['${effectivePrefix}relation_kind']),
       discountAmount: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}discount_amount']),
+      paymentChannel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payment_channel']),
     );
   }
 
@@ -2468,6 +2483,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   /// v45 优惠金额：该流水的优惠（原价 - 实付）。amount 始终是实付净额，
   /// 统计/余额/预算都按 amount 走，本字段仅用于展示还原原价。
   final double? discountAmount;
+
+  /// v46 支付渠道：稳定 key（wechat/alipay/unionpay/meituan/jd/other），
+  /// NULL = 未记录/旧数据（迁移不猜、不回填）。只描述"从哪个支付入口付出"，
+  /// 不改变 accountId（始终是实际资金账户）与余额口径。
+  final String? paymentChannel;
   const Transaction(
       {required this.id,
       required this.ledgerId,
@@ -2498,7 +2518,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       this.slipId,
       this.parentTxId,
       this.relationKind,
-      this.discountAmount});
+      this.discountAmount,
+      this.paymentChannel});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2580,6 +2601,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     if (!nullToAbsent || discountAmount != null) {
       map['discount_amount'] = Variable<double>(discountAmount);
     }
+    if (!nullToAbsent || paymentChannel != null) {
+      map['payment_channel'] = Variable<String>(paymentChannel);
+    }
     return map;
   }
 
@@ -2657,6 +2681,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       discountAmount: discountAmount == null && nullToAbsent
           ? const Value.absent()
           : Value(discountAmount),
+      paymentChannel: paymentChannel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentChannel),
     );
   }
 
@@ -2701,6 +2728,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       parentTxId: serializer.fromJson<int?>(json['parentTxId']),
       relationKind: serializer.fromJson<String?>(json['relationKind']),
       discountAmount: serializer.fromJson<double?>(json['discountAmount']),
+      paymentChannel: serializer.fromJson<String?>(json['paymentChannel']),
     );
   }
   @override
@@ -2740,6 +2768,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'parentTxId': serializer.toJson<int?>(parentTxId),
       'relationKind': serializer.toJson<String?>(relationKind),
       'discountAmount': serializer.toJson<double?>(discountAmount),
+      'paymentChannel': serializer.toJson<String?>(paymentChannel),
     };
   }
 
@@ -2773,7 +2802,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           Value<int?> slipId = const Value.absent(),
           Value<int?> parentTxId = const Value.absent(),
           Value<String?> relationKind = const Value.absent(),
-          Value<double?> discountAmount = const Value.absent()}) =>
+          Value<double?> discountAmount = const Value.absent(),
+          Value<String?> paymentChannel = const Value.absent()}) =>
       Transaction(
         id: id ?? this.id,
         ledgerId: ledgerId ?? this.ledgerId,
@@ -2828,6 +2858,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
             relationKind.present ? relationKind.value : this.relationKind,
         discountAmount:
             discountAmount.present ? discountAmount.value : this.discountAmount,
+        paymentChannel:
+            paymentChannel.present ? paymentChannel.value : this.paymentChannel,
       );
   Transaction copyWithCompanion(TransactionsCompanion data) {
     return Transaction(
@@ -2898,6 +2930,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       discountAmount: data.discountAmount.present
           ? data.discountAmount.value
           : this.discountAmount,
+      paymentChannel: data.paymentChannel.present
+          ? data.paymentChannel.value
+          : this.paymentChannel,
     );
   }
 
@@ -2933,7 +2968,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('slipId: $slipId, ')
           ..write('parentTxId: $parentTxId, ')
           ..write('relationKind: $relationKind, ')
-          ..write('discountAmount: $discountAmount')
+          ..write('discountAmount: $discountAmount, ')
+          ..write('paymentChannel: $paymentChannel')
           ..write(')'))
         .toString();
   }
@@ -2969,7 +3005,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         slipId,
         parentTxId,
         relationKind,
-        discountAmount
+        discountAmount,
+        paymentChannel
       ]);
   @override
   bool operator ==(Object other) =>
@@ -3004,7 +3041,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.slipId == this.slipId &&
           other.parentTxId == this.parentTxId &&
           other.relationKind == this.relationKind &&
-          other.discountAmount == this.discountAmount);
+          other.discountAmount == this.discountAmount &&
+          other.paymentChannel == this.paymentChannel);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Transaction> {
@@ -3038,6 +3076,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<int?> parentTxId;
   final Value<String?> relationKind;
   final Value<double?> discountAmount;
+  final Value<String?> paymentChannel;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.ledgerId = const Value.absent(),
@@ -3069,6 +3108,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.parentTxId = const Value.absent(),
     this.relationKind = const Value.absent(),
     this.discountAmount = const Value.absent(),
+    this.paymentChannel = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -3101,6 +3141,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.parentTxId = const Value.absent(),
     this.relationKind = const Value.absent(),
     this.discountAmount = const Value.absent(),
+    this.paymentChannel = const Value.absent(),
   })  : ledgerId = Value(ledgerId),
         type = Value(type),
         amount = Value(amount);
@@ -3135,6 +3176,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<int>? parentTxId,
     Expression<String>? relationKind,
     Expression<double>? discountAmount,
+    Expression<String>? paymentChannel,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3174,6 +3216,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (parentTxId != null) 'parent_tx_id': parentTxId,
       if (relationKind != null) 'relation_kind': relationKind,
       if (discountAmount != null) 'discount_amount': discountAmount,
+      if (paymentChannel != null) 'payment_channel': paymentChannel,
     });
   }
 
@@ -3207,7 +3250,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       Value<int?>? slipId,
       Value<int?>? parentTxId,
       Value<String?>? relationKind,
-      Value<double?>? discountAmount}) {
+      Value<double?>? discountAmount,
+      Value<String?>? paymentChannel}) {
     return TransactionsCompanion(
       id: id ?? this.id,
       ledgerId: ledgerId ?? this.ledgerId,
@@ -3242,6 +3286,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       parentTxId: parentTxId ?? this.parentTxId,
       relationKind: relationKind ?? this.relationKind,
       discountAmount: discountAmount ?? this.discountAmount,
+      paymentChannel: paymentChannel ?? this.paymentChannel,
     );
   }
 
@@ -3342,6 +3387,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (discountAmount.present) {
       map['discount_amount'] = Variable<double>(discountAmount.value);
     }
+    if (paymentChannel.present) {
+      map['payment_channel'] = Variable<String>(paymentChannel.value);
+    }
     return map;
   }
 
@@ -3377,7 +3425,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('slipId: $slipId, ')
           ..write('parentTxId: $parentTxId, ')
           ..write('relationKind: $relationKind, ')
-          ..write('discountAmount: $discountAmount')
+          ..write('discountAmount: $discountAmount, ')
+          ..write('paymentChannel: $paymentChannel')
           ..write(')'))
         .toString();
   }
@@ -16324,6 +16373,7 @@ typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
   Value<int?> parentTxId,
   Value<String?> relationKind,
   Value<double?> discountAmount,
+  Value<String?> paymentChannel,
 });
 typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
     Function({
@@ -16357,6 +16407,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
   Value<int?> parentTxId,
   Value<String?> relationKind,
   Value<double?> discountAmount,
+  Value<String?> paymentChannel,
 });
 
 class $$TransactionsTableFilterComposer
@@ -16468,6 +16519,10 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<double> get discountAmount => $composableBuilder(
       column: $table.discountAmount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paymentChannel => $composableBuilder(
+      column: $table.paymentChannel,
       builder: (column) => ColumnFilters(column));
 }
 
@@ -16585,6 +16640,10 @@ class $$TransactionsTableOrderingComposer
   ColumnOrderings<double> get discountAmount => $composableBuilder(
       column: $table.discountAmount,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paymentChannel => $composableBuilder(
+      column: $table.paymentChannel,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -16685,6 +16744,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<double> get discountAmount => $composableBuilder(
       column: $table.discountAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentChannel => $composableBuilder(
+      column: $table.paymentChannel, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager extends RootTableManager<
@@ -16743,6 +16805,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<int?> parentTxId = const Value.absent(),
             Value<String?> relationKind = const Value.absent(),
             Value<double?> discountAmount = const Value.absent(),
+            Value<String?> paymentChannel = const Value.absent(),
           }) =>
               TransactionsCompanion(
             id: id,
@@ -16775,6 +16838,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             parentTxId: parentTxId,
             relationKind: relationKind,
             discountAmount: discountAmount,
+            paymentChannel: paymentChannel,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -16807,6 +16871,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<int?> parentTxId = const Value.absent(),
             Value<String?> relationKind = const Value.absent(),
             Value<double?> discountAmount = const Value.absent(),
+            Value<String?> paymentChannel = const Value.absent(),
           }) =>
               TransactionsCompanion.insert(
             id: id,
@@ -16839,6 +16904,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             parentTxId: parentTxId,
             relationKind: relationKind,
             discountAmount: discountAmount,
+            paymentChannel: paymentChannel,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

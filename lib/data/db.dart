@@ -192,6 +192,11 @@ class Transactions extends Table {
   /// v45 优惠金额：该流水的优惠（原价 - 实付）。amount 始终是实付净额，
   /// 统计/余额/预算都按 amount 走，本字段仅用于展示还原原价。
   RealColumn get discountAmount => real().nullable()();
+
+  /// v46 支付渠道：稳定 key（wechat/alipay/unionpay/meituan/jd/other），
+  /// NULL = 未记录/旧数据（迁移不猜、不回填）。只描述"从哪个支付入口付出"，
+  /// 不改变 accountId（始终是实际资金账户）与余额口径。
+  TextColumn get paymentChannel => text().nullable()();
 }
 
 /// v45 项目：一个账本内的交易场景分组（对应薄荷「项目」）。
@@ -648,7 +653,7 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 45;
+  int get schemaVersion => 46;
 
   /// v40：借入借出（LoanStore 使用 raw SQL 读写，不生成 Drift 表类）。
   /// 每笔借贷对应一个隐藏往来账户（receivable / payable）+ 若干 transfer 流水，
@@ -1591,6 +1596,11 @@ CREATE TABLE IF NOT EXISTS sync_entity_ids (
             await customStatement(
                 'CREATE INDEX IF NOT EXISTS idx_transaction_links_target '
                 'ON transaction_links(target_tx_id);');
+          }
+          if (from < 46) {
+            // v46 支付渠道：可空列，旧数据全部 NULL（不猜、不回填）。
+            await _addColumnIfMissing('transactions', 'payment_channel',
+                'ALTER TABLE transactions ADD COLUMN payment_channel TEXT;');
           }
         },
         onCreate: (m) async {

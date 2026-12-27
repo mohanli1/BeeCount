@@ -1,6 +1,8 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
 import '../../../../data/db.dart';
+import '../../../../data/payment_channels.dart';
+import '../../../../utils/payment_channel_label.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../../utils/reimbursement_amounts.dart';
@@ -32,6 +34,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
   late int? account = widget.initial.accountId, tag = widget.initial.tagId;
   late String? kind = widget.initial.kind;
   late int? reimbursementStatus = widget.initial.reimbursementStatus;
+  late String? paymentChannel = widget.initial.paymentChannel;
   late DateTime? start = widget.initial.start, end = widget.initial.end;
   late SearchAmountBasis basis = widget.initial.basis;
   late final minimum =
@@ -91,6 +94,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
             start: start,
             end: end,
             reimbursementStatus: reimbursementStatus,
+            paymentChannel: paymentChannel,
             basis: basis));
   }
 
@@ -230,6 +234,15 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     ReimbursementStatus.done: l.reimbursementDone
                   },
                   (v) => setState(() => reimbursementStatus = v)),
+              const SizedBox(height: 12),
+              _select<String>(
+                  l.paymentChannelLabelTitle,
+                  paymentChannel,
+                  {
+                    for (final k in PaymentChannels.selectable)
+                      k: paymentChannelLabel(l, k) ?? k,
+                  },
+                  (v) => setState(() => paymentChannel = v)),
               if (error != null)
                 Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -249,6 +262,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     tag = null;
                     kind = null;
                     reimbursementStatus = null;
+                    paymentChannel = null;
                     start = null;
                     end = null;
                     minimum.clear();

@@ -11775,4 +11775,55 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get refundOriginalMissing => 'Original expense no longer exists';
+
+  @override
+  String get paymentChannelLabelTitle => '결제 채널';
+
+  @override
+  String get paymentChannelAuto => '자동 인식';
+
+  @override
+  String get paymentChannelNone => '기록 안 함';
+
+  @override
+  String get paymentChannelDetailTitle => '결제 경로';
+
+  @override
+  String get paymentChannelDistributionTitle => '결제 채널 분포';
+
+  @override
+  String get paymentChannelWechat => '위챗페이';
+
+  @override
+  String get paymentChannelAlipay => '알리페이';
+
+  @override
+  String get paymentChannelUnionpay => '유니언페이';
+
+  @override
+  String get paymentChannelMeituan => '메이투안페이';
+
+  @override
+  String get paymentChannelJd => '징둥페이';
+
+  @override
+  String get paymentChannelOther => '기타 결제';
+
+  @override
+  String get paymentChannelShortWechat => '위챗';
+
+  @override
+  String get paymentChannelShortAlipay => '알리페이';
+
+  @override
+  String get paymentChannelShortUnionpay => '유니언페이';
+
+  @override
+  String get paymentChannelShortMeituan => '메이투안';
+
+  @override
+  String get paymentChannelShortJd => '징둥';
+
+  @override
+  String get paymentChannelShortOther => '기타';
 }

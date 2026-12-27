@@ -47,6 +47,8 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
   // v30 多币种编辑回显(推隐含汇率用)
   final String? initialCurrencyCode;
   final double? initialNativeAmount;
+  /// v46 支付渠道回显（稳定 key；null = 未记录/自动识别）。
+  final String? initialPaymentChannel;
 
   const TransactionEditorPage({
     super.key,
@@ -68,6 +70,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
     this.initialReimbursedCurrency,
     this.initialCurrencyCode,
     this.initialNativeAmount,
+    this.initialPaymentChannel,
   });
 
   /// Reuse business fields only; saving takes the normal creation path.
@@ -98,6 +101,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
         // 复制为新账默认"非报销"：沿用已报销会让副本直接不进统计。
         initialCurrencyCode: source.currencyCode,
         initialNativeAmount: source.nativeAmount,
+        initialPaymentChannel: source.paymentChannel,
       );
 
   @override
@@ -362,6 +366,9 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage> {
                                 initialNativeAmount: _cardReset
                                     ? null
                                     : widget.initialNativeAmount,
+                                initialPaymentChannel: _cardReset
+                                    ? null
+                                    : widget.initialPaymentChannel,
                                 fixedCurrencyCode: isLoan
                                     ? ref.watch(currentLedgerCurrencyProvider)
                                     : null,

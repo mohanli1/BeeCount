@@ -895,6 +895,8 @@ class TransactionsSyncManager implements SyncService {
             'accountName': accountName,
             'fromAccountName': fromAccountName,
             'toAccountName': toAccountName,
+            // v46 支付渠道：只改渠道也要改变指纹，否则云端状态判断不出差异
+            'paymentChannel': it['paymentChannel'] as String? ?? '',
           };
         })
         .toList();
@@ -1420,6 +1422,8 @@ class _TransactionSerializer implements fcs.DataSerializer<int> {
             'accountName': accountName,
             'fromAccountName': fromAccountName,
             'toAccountName': toAccountName,
+            // v46 支付渠道：只改渠道也要改变指纹，否则云端状态判断不出差异
+            'paymentChannel': it['paymentChannel'] as String? ?? '',
           };
         })
         .toList();

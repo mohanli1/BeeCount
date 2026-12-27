@@ -257,6 +257,14 @@ extension SyncEngineApplyExt on SyncEngine {
     final reimbAmount = payload.containsKey('reimbursedAmount')
         ? (payload['reimbursedAmount'] as num?)?.toDouble()
         : null;
+    // v46 支付渠道：缺键保留本地（旧客户端 change 不覆盖）；''/null = 清空。
+    final hasPaymentChannel = payload.containsKey('paymentChannel');
+    final rawPaymentChannel =
+        hasPaymentChannel ? (payload['paymentChannel'] as String?) : null;
+    final paymentChannel =
+        (rawPaymentChannel == null || rawPaymentChannel.trim().isEmpty)
+            ? null
+            : PaymentChannels.normalize(rawPaymentChannel);
 
     // v30 交易级多币种:payload 带键 → 用 payload 值;缺键(旧 App 的 change,
     // sync_changes 存的是原始 push payload,不经 server merge)→ 快照保护
@@ -320,6 +328,9 @@ extension SyncEngineApplyExt on SyncEngine {
         reimbursedAmount: reimbAmount == null
             ? const d.Value.absent()
             : d.Value(reimbAmount),
+        paymentChannel: hasPaymentChannel
+            ? d.Value(paymentChannel)
+            : const d.Value.absent(),
       ));
       // 更新标签和附件(existing 路径)
       await _syncTransactionTags(existingId, syncId, payload);
@@ -352,6 +363,7 @@ extension SyncEngineApplyExt on SyncEngine {
               nativeAmount: d.Value(hasNativeKey ? payloadNative : amount),
               reimbursementStatus: d.Value(reimbStatus ?? 0),
               reimbursedAmount: d.Value(reimbAmount ?? 0),
+              paymentChannel: d.Value(paymentChannel),
             ),
           );
       // 写回 cache,后续同 syncId 的 update change 能命中

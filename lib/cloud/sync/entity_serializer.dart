@@ -47,6 +47,9 @@ class EntitySerializer {
       // v39 报销三态 + 实收金额。始终写入(缺键会被对端当作"不更新")。
       'reimbursementStatus': tx.reimbursementStatus ?? 0,
       'reimbursedAmount': tx.reimbursedAmount ?? 0,
+      // v46 支付渠道。始终写入：'' 表示清空（server 过滤 null，空串是唯一能
+      // 传达"清空渠道"的线格式，与 accountName/accountId 空串清空同构）。
+      'paymentChannel': tx.paymentChannel ?? '',
       // v30 交易级多币种:原币种 + 折账本本位币快照(与 server 0018 两列对齐)。
       // 有值才发:NULL 发出去会被 server merge 视为"不更新"(None 被过滤),
       // 语义等价;省略保持 payload 干净。

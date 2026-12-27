@@ -2981,5 +2981,22 @@
   "budgetIncomeAchieved": "Достигнуто",
   "budgetIncomeRemaining": "До цели",
   "budgetIncomeCategoryTitle": "Бюджеты доходов",
-  "budgetIncomeTotalDefaultName": "Цель по доходу"
+  "budgetIncomeTotalDefaultName": "Цель по доходу",
+  "paymentChannelLabelTitle": "Канал оплаты",
+  "paymentChannelAuto": "Автоопределение",
+  "paymentChannelNone": "Не записывать",
+  "paymentChannelDetailTitle": "Цепочка оплаты",
+  "paymentChannelDistributionTitle": "Распределение по каналам оплаты",
+  "paymentChannelWechat": "WeChat Pay",
+  "paymentChannelAlipay": "Alipay",
+  "paymentChannelUnionpay": "UnionPay",
+  "paymentChannelMeituan": "Meituan Pay",
+  "paymentChannelJd": "JD Pay",
+  "paymentChannelOther": "Другое",
+  "paymentChannelShortWechat": "WeChat",
+  "paymentChannelShortAlipay": "Alipay",
+  "paymentChannelShortUnionpay": "UnionPay",
+  "paymentChannelShortMeituan": "Meituan",
+  "paymentChannelShortJd": "JD",
+  "paymentChannelShortOther": "Другое"
 }

@@ -4,8 +4,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../ai/core/prompt_builder.dart';
+import '../../data/payment_channels.dart';
 import '../../ai/providers/ai_provider_config.dart';
 import '../../utils/app_localizations_resolver.dart';
+import '../../utils/payment_channel_label.dart';
 import '../../ai/providers/ai_provider_manager.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
@@ -136,12 +138,17 @@ class AutoBillingService {
     String? recognitionImagePath,
     bool showNotification = true,
     int? maxImageBytes,
+    String? sourcePackage,
   }) async {
     final totalStartTime = DateTime.now().millisecondsSinceEpoch;
     _lastResultNotificationShown = false;
-    print('📸 [AutoBilling] 开始处理截图: $imagePath');
-    logger.info('AutoBilling', '开始处理截图', imagePath);
-    _trace('screenshot.start', 'path=$imagePath');
+    final sourceChannel = PaymentChannels.channelFromSourcePackage(sourcePackage);
+    print('📸 [AutoBilling] 开始处理截图: $imagePath '
+        '(sourcePackage=${sourcePackage ?? '-'} → channel=${sourceChannel ?? '-'})');
+    logger.info('AutoBilling', '开始处理截图',
+        '$imagePath | sourcePackage=${sourcePackage ?? '-'} | channel=${sourceChannel ?? '-'}');
+    _trace('screenshot.start',
+        'path=$imagePath sourcePackage=${sourcePackage ?? '-'} channel=${sourceChannel ?? '-'}');
 
     // 确保已处理缓存已从 SharedPreferences 载入（后台每次新建实例时尤其重要），
     // 再检查防重；加载失败不阻断记账。
@@ -297,6 +304,7 @@ class AutoBillingService {
         image: recognitionImagePath == null ? file : File(recognitionImagePath),
         ledgerId: ledgerId,
         billGuard: PromptBuilder.billGuardForImage,
+        sourcePackage: sourcePackage,
         billingTypes: const [
           TagSeedService.billingTypeImage,
           TagSeedService.billingTypeAi,
@@ -534,14 +542,21 @@ class AutoBillingService {
     }
     final category = result.firstBill?.category;
     final note = result.firstBill?.note;
+    final String base;
     if (category != null && category.isNotEmpty) {
-      return (note != null && note.isNotEmpty)
+      base = (note != null && note.isNotEmpty)
           ? l10n.autoBillingNotifySuccessSingleBodyCategoryNote(category, note)
           : l10n.autoBillingNotifySuccessSingleBodyCategory(category);
+    } else {
+      base = (note != null && note.isNotEmpty)
+          ? l10n.autoBillingNotifySuccessSingleBodyNote(note)
+          : l10n.autoBillingNotifySuccessSingleBodyDefault;
     }
-    return (note != null && note.isNotEmpty)
-        ? l10n.autoBillingNotifySuccessSingleBodyNote(note)
-        : l10n.autoBillingNotifySuccessSingleBodyDefault;
+    // v46 支付链路：成功通知带上链路文案（如 微信支付 → 招商银行信用卡(1234)）。
+    final route = paymentChannelRouteText(l10n,
+        channel: result.firstBill?.paymentChannel,
+        accountName: result.firstBill?.account);
+    return route.isEmpty ? base : '$base · $route';
   }
 
   /// 把异常转成适合通知展示的简短原因。

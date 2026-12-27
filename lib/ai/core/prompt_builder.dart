@@ -1,3 +1,4 @@
+import '../../data/payment_channels.dart';
 import '../../utils/currencies.dart';
 import '../../utils/currency_aliases.dart';
 import 'ai_extraction_context.dart';
@@ -49,7 +50,7 @@ class PromptBuilder {
       '''{{BILL_GUARD}}{{INPUT_SOURCE}}提取真实已发生的记账信息，只输出纯JSON数组（单笔也包成 [{...}]，不要解释文字）。
 当前时间：{{CURRENT_TIME}}
 {{OCR_TEXT}}
-{{CATEGORIES}}{{ACCOUNTS}}{{CURRENCIES}}
+{{SOURCE_PLATFORM_HINT}}{{CATEGORIES}}{{ACCOUNTS}}{{CURRENCIES}}
 【核心铁律】
 1. 只记真实已付：待付款、支付失败、已取消、订单确认页直接返回 []；同商家一次性合并付款记一笔，多笔独立账单拆成多个对象。
 2. 金额只取实付：支出负数，收入/转账正数；只取最终实付/实收金额，忽略订单金额、原价、满减/特惠/立减、红包抵扣、积分、余额和尾号。
@@ -57,7 +58,8 @@ class PromptBuilder {
    - 餐饮细分：咖啡→咖啡，奶茶→奶茶饮品，买菜生鲜→买菜，外卖平台→外卖；其余吃饭/面馆/快餐（含热干面、包子、粥、粉面）一律只看 time 的 24 小时制小时数判三餐，严禁按菜品习惯判早餐：
      05:00-10:29→早餐｜10:30-15:59→午餐｜16:00-21:29→晚餐｜21:30-04:59→夜宵
 4. 账户按付款方式匹配：优先读取「付款方式/支付方式」里的银行卡（如建设银行→建行、工商银行→工行、招商银行→招行等）、信用卡、花呗、白条、余额宝、零钱通、零钱；未显示具体方式再看微信/支付宝。只输出上方账户清单中存在的原名，匹配不到就省略，不要编造。
-5. 特殊类型：信用卡/花呗/白条还款、本人互转、提现充值、余额宝/零钱通转入转出 → type:"transfer"，amount正数，category:"转账"；退款成功 → type:"income"，amount正数，category:"退款返现"。
+5. 渠道单独填 channel（与 account 分开）：截图里有「微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付」等文字就填对应渠道；截图里有具体付款方式（招行信用卡、花呗、零钱等）时 account 仍填该资金账户，channel 单独填渠道；截图两者都没有时，只按下方「来源 App」提示填 channel（有来源提示才填），不要编造 account；都没有就省略 channel，不要写"未知"。
+6. 特殊类型：信用卡/花呗/白条还款、本人互转、提现充值、余额宝/零钱通转入转出 → type:"transfer"，amount正数，category:"转账"；退款成功 → type:"income"，amount正数，category:"退款返现"。
 字段（严格按以下顺序输出，先写 time 和 reason 再定 category，最后写 note）：
 1. amount: 实付金额数字
 2. time: 24小时制 YYYY-MM-DDTHH:mm:ss（优先读正文支付/交易时间，勿读手机顶部状态栏时钟；无时间则用当前时间）
@@ -68,11 +70,17 @@ class PromptBuilder {
 7. account: 收入/支出账户原名（转账改用 from_account / to_account）
 8. from_account: 转出账户（仅转账可用）
 9. to_account: 转入账户（仅转账可用）
-10. tag/tags: 可选，无明确场景则省略
+10. channel: 支付渠道，只填：微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付；转账/借贷/无渠道时省略
+11. tag/tags: 可选，无明确场景则省略
 $_currencyFieldSpec
 示例：
 截图"热干面馆 -12.50 交易成功 订单金额15.00 立减-2.50 支付时间2026-01-15 12:20:00 付款方式:花呗 账单分类:餐饮美食" → [{"amount":-12.5,"time":"2026-01-15T12:20:00","reason":"12点属10:30-15:59午餐","category":"午餐","note":"热干面馆","type":"expense","account":"花呗"}]
-截图"美团外卖 实付￥26.8 支付方式:建设银行信用卡(1234) 支付时间:2026-01-15 18:20" → [{"amount":-26.8,"time":"2026-01-15T18:20:00","reason":"外卖平台选外卖","category":"外卖","note":"美团外卖","type":"expense","account":"建行"}]
+截图"美团外卖 实付￥26.8 支付方式:建设银行信用卡(1234) 支付时间:2026-01-15 18:20" → [{"amount":-26.8,"time":"2026-01-15T18:20:00","reason":"外卖平台选外卖","category":"外卖","note":"美团外卖","type":"expense","account":"建行","channel":"美团支付"}]
+渠道"微信支付 付款方式: 招商银行信用卡(1234)" → [{"amount":-48,"time":"{{CURRENT_DATE}}T12:00:00","reason":"微信支付渠道餐饮","category":"午餐","note":"午餐","type":"expense","account":"招行信用卡","channel":"微信支付"}]
+渠道"支付宝 付款方式: 花呗" → [{"amount":-30,"time":"{{CURRENT_DATE}}T12:00:00","reason":"支付宝渠道消费","category":"购物","note":"购物","type":"expense","account":"花呗","channel":"支付宝"}]
+渠道"微信支付 付款方式: 零钱" → [{"amount":-8,"time":"{{CURRENT_DATE}}T08:00:00","reason":"微信零钱消费","category":"早餐","note":"早餐","type":"expense","account":"微信零钱","channel":"微信支付"}]
+渠道"美团 支付方式: 建设银行信用卡" → [{"amount":-26.8,"time":"{{CURRENT_DATE}}T18:20:00","reason":"美团渠道外卖","category":"外卖","note":"美团外卖","type":"expense","account":"建行","channel":"美团支付"}]
+渠道"云闪付 付款方式: 招商银行信用卡(1234)" → [{"amount":-66,"time":"{{CURRENT_DATE}}T19:00:00","reason":"云闪付渠道消费","category":"购物","note":"购物","type":"expense","account":"招行信用卡","channel":"云闪付"}]
 转账"支付宝信用卡还款 3200 付款方式:建设银行储蓄卡" → [{"amount":3200,"time":"{{CURRENT_DATE}}T12:00:00","reason":"信用卡还款属转账","category":"转账","note":"信用卡还款","type":"transfer","from_account":"建行","to_account":"信用卡"}]
 退款"微信退款成功 退回零钱 45.00 拼多多" → [{"amount":45,"time":"{{CURRENT_DATE}}T12:00:00","reason":"退款到账属收入","category":"退款返现","note":"拼多多退款","type":"income","account":"微信零钱"}]
 未付"待付款 ￥199" → []
@@ -92,7 +100,7 @@ $_currencyFieldSpec
   /// 3. 强调"出现任何外币说法都要填",对冲其余示例(都没有 currency)带来的
   ///    few-shot 偏置
   static const String _currencyFieldSpec =
-      '''10. currency: 币种，必须是 3 位大写 ISO 4217 代码，**不要填货币符号，也不要填中文名**
+      '''12. currency: 币种，必须是 3 位大写 ISO 4217 代码，**不要填货币符号，也不要填中文名**
     - 中文说法与代码的对应见上面的「币种对照」；符号同样算外币说法：
       \$ → USD，€ → EUR，£ → GBP，₩ → KRW，฿ → THB
     - 与账本主币种相同时**省略此字段**（主币种是 CNY 时，"花了50元"不要填 currency）
@@ -115,6 +123,9 @@ $_currencyFieldSpec
     PromptPlaceholder('{{CURRENT_TIME}}'),
     // 只出现在示例里,少了不影响能力
     PromptPlaceholder('{{CURRENT_DATE}}', warnIfMissing: false),
+    // v46 来源 App 提示(仅分享/自动截图路径有值):老自定义模板少了只是拿不到
+    // 来源包名兜底,不报错不提示
+    PromptPlaceholder('{{SOURCE_PLATFORM_HINT}}', warnIfMissing: false),
     // 待识别文本本体:文本类路径少了它 AI 根本看不到内容
     PromptPlaceholder('{{OCR_TEXT}}'),
     PromptPlaceholder('{{CATEGORIES}}'),
@@ -186,10 +197,33 @@ $_currencyFieldSpec
         .replaceAll('{{CURRENT_TIME}}', currentTime)
         .replaceAll('{{CURRENT_DATE}}', currentDate)
         .replaceAll('{{OCR_TEXT}}', ocrText)
+        .replaceAll('{{SOURCE_PLATFORM_HINT}}', _buildSourceHint(context))
         .replaceAll('{{CATEGORIES}}',
             _buildCategoryHint(context, flat: useCustom))
         .replaceAll('{{ACCOUNTS}}', _buildAccountHint(context))
         .replaceAll('{{CURRENCIES}}', _buildCurrencyHint(context));
+  }
+
+  /// 来源 App 提示（v46 支付链路）。仅当调用方给出 sourcePackage/sourceChannelHint
+  /// 时输出；普通文本/相册选图路径无来源 → 空串（prompt 与之前逐字兼容）。
+  String _buildSourceHint(AiExtractionContext ctx) {
+    final pkg = ctx.sourcePackage?.trim();
+    var key = ctx.sourceChannelHint?.trim();
+    if (key == null || key.isEmpty) {
+      key = PaymentChannels.channelFromSourcePackage(pkg);
+    }
+    if (key == null || key.isEmpty) return '';
+    const zhNames = {
+      'wechat': '微信支付',
+      'alipay': '支付宝',
+      'unionpay': '云闪付',
+      'meituan': '美团支付',
+      'jd': '京东支付',
+    };
+    final name = zhNames[key] ?? key;
+    final from = (pkg == null || pkg.isEmpty) ? '' : '（来源包名 $pkg）';
+    return '来源 App：$name$from。截图里没有任何渠道文字时，channel 填「$name」；'
+        '不要凭来源编造 account。\n';
   }
 
   String _buildCategoryHint(AiExtractionContext ctx, {required bool flat}) {

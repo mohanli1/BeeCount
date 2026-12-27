@@ -51,6 +51,9 @@ class ShareProcessService : Service() {
     companion object {
         private const val TAG = "BgShare"
         const val EXTRA_IMAGE_PATH = "image_path"
+
+        /** v46 支付链路：来源 App 包名（快记账增强等调用方通过该 extra 传入；可缺省）。 */
+        const val EXTRA_SOURCE_PACKAGE = "beecount_source_package"
         const val ARG_BACKGROUND = "--background-share"
 
         private const val CHANNEL_ID = "bg_share_progress"
@@ -69,11 +72,16 @@ class ShareProcessService : Service() {
         private const val LIVE_UPDATE_PROMOTION_CHECK_MS = 450L
     }
 
+    private data class ShareTask(val path: String, val sourcePackage: String?)
+
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val pendingPaths = ArrayDeque<String>()
+    private val pendingTasks = ArrayDeque<ShareTask>()
 
     @Volatile
     private var currentPath: String? = null
+
+    @Volatile
+    private var currentSourcePackage: String? = null
     private var engine: FlutterEngine? = null
     private var channel: MethodChannel? = null
     private var timeoutFuture: ScheduledFuture<*>? = null
@@ -122,11 +130,13 @@ class ShareProcessService : Service() {
                 return START_NOT_STICKY
             }
             val path = intent?.getStringExtra(EXTRA_IMAGE_PATH)?.trim()
+            val sourcePackage = intent?.getStringExtra(EXTRA_SOURCE_PACKAGE)?.trim()
             cancelScheduledStop()
             BgShareLog.log(
                 this,
                 "service.onStartCommand",
-                "startId=$startId action=${intent?.action} path=${path ?: "null"}",
+                "startId=$startId action=${intent?.action} path=${path ?: "null"} " +
+                    "sourcePackage=${sourcePackage?.takeIf { it.isNotEmpty() } ?: "-"}",
             )
             ensureForeground()
             if (!foregroundStarted) {
@@ -139,8 +149,10 @@ class ShareProcessService : Service() {
                 return START_NOT_STICKY
             }
             if (!path.isNullOrEmpty()) {
-                if (path != currentPath && !pendingPaths.contains(path)) {
-                    pendingPaths.addLast(path)
+                if (path != currentPath && pendingTasks.none { it.path == path }) {
+                    pendingTasks.addLast(
+                        ShareTask(path, sourcePackage?.takeIf { it.isNotEmpty() }),
+                    )
                 }
                 if (currentPath == null) {
                     startNext()
@@ -148,10 +160,10 @@ class ShareProcessService : Service() {
                     BgShareLog.log(
                         this,
                         "service.queued",
-                        "current=$currentPath pending=${pendingPaths.size} new=$path",
+                        "current=$currentPath pending=${pendingTasks.size} new=$path",
                     )
                 }
-            } else if (currentPath == null && pendingPaths.isEmpty()) {
+            } else if (currentPath == null && pendingTasks.isEmpty()) {
                 BgShareLog.log(this, "service.emptyStart", "no path and no pending tasks; stop")
                 stopEverything()
             }
@@ -174,7 +186,7 @@ class ShareProcessService : Service() {
             BgShareLog.log(this, "service.onDestroy", "ShareProcessService destroying")
             serviceDestroyed = true
             cancelScheduledStop()
-            pendingPaths.clear()
+            pendingTasks.clear()
             currentPath = null
             cleanupEngine()
             try {
@@ -311,9 +323,11 @@ class ShareProcessService : Service() {
     }
 
     private fun startNext() {
-        if (serviceDestroyed || currentPath != null || pendingPaths.isEmpty()) return
-        currentPath = pendingPaths.removeFirst()
-        startProcessing(currentPath!!)
+        if (serviceDestroyed || currentPath != null || pendingTasks.isEmpty()) return
+        val next = pendingTasks.removeFirst()
+        currentPath = next.path
+        currentSourcePackage = next.sourcePackage
+        startProcessing(next.path)
     }
 
     private fun startProcessing(path: String) {
@@ -321,7 +335,7 @@ class ShareProcessService : Service() {
         dartResultHandled = false
         liveUpdateResultShown = false
         fallbackNotificationShown.set(false)
-        BgShareLog.log(this, "service.taskStart", "gen=$gen path=$path pending=${pendingPaths.size}")
+        BgShareLog.log(this, "service.taskStart", "gen=$gen path=$path pending=${pendingTasks.size}")
         updateProgressNotification(getString(R.string.bg_share_stage_starting))
 
         // v0.9.3：独立 watchdog 线程的 90s 兜底。即使主线程阻塞/Dart 卡死，
@@ -353,7 +367,7 @@ class ShareProcessService : Service() {
                         if (!serviceDestroyed && currentPath == path && generation == gen) {
                             cleanupEngine()
                             currentPath = null
-                            pendingPaths.clear()
+                            pendingTasks.clear()
                             stopEverything()
                         }
                     } catch (t: Throwable) {
@@ -421,7 +435,8 @@ class ShareProcessService : Service() {
             )
             cleanupEngine()
             currentPath = null
-            pendingPaths.clear()
+            currentSourcePackage = null
+            pendingTasks.clear()
             stopEverything()
         }
     }
@@ -651,11 +666,15 @@ class ShareProcessService : Service() {
             finishCurrent(path, gen, ok = false)
             return
         }
-        BgShareLog.log(this, "process.invoke", "invoke Dart process path=$path")
+        BgShareLog.log(
+            this,
+            "process.invoke",
+            "invoke Dart process path=$path sourcePackage=${currentSourcePackage ?: "-"}",
+        )
         try {
             methodChannel.invokeMethod(
                 "process",
-                mapOf("path" to path),
+                mapOf("path" to path, "sourcePackage" to currentSourcePackage),
                 object : MethodChannel.Result {
                     override fun success(result: Any?) {
                         val ok = result == true
@@ -701,7 +720,7 @@ class ShareProcessService : Service() {
             BgShareLog.log(
                 this,
                 "service.taskDone",
-                "path=$path ok=$ok dartResultHandled=$dartResultHandled pending=${pendingPaths.size}",
+                "path=$path ok=$ok dartResultHandled=$dartResultHandled pending=${pendingTasks.size}",
             )
             if (!ok && !dartResultHandled) {
                 showFallbackResultNotification(
@@ -711,8 +730,9 @@ class ShareProcessService : Service() {
             }
             cleanupEngine()
             currentPath = null
-            if (pendingPaths.isNotEmpty()) {
-                BgShareLog.log(this, "service.nextQueued", "remaining=${pendingPaths.size}")
+            currentSourcePackage = null
+            if (pendingTasks.isNotEmpty()) {
+                BgShareLog.log(this, "service.nextQueued", "remaining=${pendingTasks.size}")
                 startNext()
             } else if (ok && liveUpdateResultShown) {
                 // v0.9.6：成功结果已作为 Live Update 显示，停留 5 秒让用户看到岛上状态。
@@ -849,8 +869,9 @@ class ShareProcessService : Service() {
             if (serviceDestroyed) return
             cancelScheduledStop()
             cleanupEngine()
-            pendingPaths.clear()
+            pendingTasks.clear()
             currentPath = null
+            currentSourcePackage = null
             try {
                 if (foregroundStarted) {
                     stopForegroundCompat()

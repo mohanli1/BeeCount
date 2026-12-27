@@ -106,6 +106,9 @@ class ImportTransaction {
   final int? reimbursementStatus;
   final double? reimbursedAmount;
 
+  /// v46 支付渠道稳定 key（见 PaymentChannels）。null = 未记录。
+  final String? paymentChannel;
+
   const ImportTransaction({
     required this.type,
     required this.amount,
@@ -123,6 +126,7 @@ class ImportTransaction {
     this.syncId,
     this.reimbursementStatus,
     this.reimbursedAmount,
+    this.paymentChannel,
   });
 }
 
@@ -607,6 +611,7 @@ class DataImportService {
         nativeAmount: d.Value(txNative),
         reimbursementStatus: d.Value(tx.reimbursementStatus ?? 0),
         reimbursedAmount: d.Value(tx.reimbursedAmount ?? 0),
+        paymentChannel: d.Value(tx.paymentChannel),
       );
 
       final indexInBatch = batchTx.length;

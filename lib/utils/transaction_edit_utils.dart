@@ -212,6 +212,8 @@ class TransactionEditUtils {
                   // v30 多币种:编辑外币交易时汇率行按隐含汇率回显
                   initialCurrencyCode: transaction.currencyCode,
                   initialNativeAmount: transaction.nativeAmount,
+                  // v46 支付渠道回显
+                  initialPaymentChannel: transaction.paymentChannel,
                 );
           return editor;
         },

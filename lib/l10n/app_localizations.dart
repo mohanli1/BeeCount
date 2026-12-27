@@ -21927,6 +21927,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Original expense no longer exists'**
   String get refundOriginalMissing;
+
+  /// No description provided for @paymentChannelLabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment channel'**
+  String get paymentChannelLabelTitle;
+
+  /// No description provided for @paymentChannelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-detect'**
+  String get paymentChannelAuto;
+
+  /// No description provided for @paymentChannelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not record'**
+  String get paymentChannelNone;
+
+  /// No description provided for @paymentChannelDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment route'**
+  String get paymentChannelDetailTitle;
+
+  /// No description provided for @paymentChannelDistributionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment channel breakdown'**
+  String get paymentChannelDistributionTitle;
+
+  /// No description provided for @paymentChannelWechat.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat Pay'**
+  String get paymentChannelWechat;
+
+  /// No description provided for @paymentChannelAlipay.
+  ///
+  /// In en, this message translates to:
+  /// **'Alipay'**
+  String get paymentChannelAlipay;
+
+  /// No description provided for @paymentChannelUnionpay.
+  ///
+  /// In en, this message translates to:
+  /// **'UnionPay'**
+  String get paymentChannelUnionpay;
+
+  /// No description provided for @paymentChannelMeituan.
+  ///
+  /// In en, this message translates to:
+  /// **'Meituan Pay'**
+  String get paymentChannelMeituan;
+
+  /// No description provided for @paymentChannelJd.
+  ///
+  /// In en, this message translates to:
+  /// **'JD Pay'**
+  String get paymentChannelJd;
+
+  /// No description provided for @paymentChannelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get paymentChannelOther;
+
+  /// No description provided for @paymentChannelShortWechat.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat'**
+  String get paymentChannelShortWechat;
+
+  /// No description provided for @paymentChannelShortAlipay.
+  ///
+  /// In en, this message translates to:
+  /// **'Alipay'**
+  String get paymentChannelShortAlipay;
+
+  /// No description provided for @paymentChannelShortUnionpay.
+  ///
+  /// In en, this message translates to:
+  /// **'UnionPay'**
+  String get paymentChannelShortUnionpay;
+
+  /// No description provided for @paymentChannelShortMeituan.
+  ///
+  /// In en, this message translates to:
+  /// **'Meituan'**
+  String get paymentChannelShortMeituan;
+
+  /// No description provided for @paymentChannelShortJd.
+  ///
+  /// In en, this message translates to:
+  /// **'JD'**
+  String get paymentChannelShortJd;
+
+  /// No description provided for @paymentChannelShortOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get paymentChannelShortOther;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

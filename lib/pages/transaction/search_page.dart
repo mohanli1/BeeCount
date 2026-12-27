@@ -18,6 +18,7 @@ import '../shared/selectors/category_selector_dialog.dart';
 import '../tag/widgets/tag_selector.dart';
 import '../../data/repositories/local/local_repository.dart';
 import 'transaction_move.dart';
+import '../../utils/payment_channel_label.dart';
 
 export 'search/bindings/transaction_search.dart' show SearchTransaction;
 
@@ -296,6 +297,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             : f.reimbursementStatus == 2
                 ? l.reimbursementDone
                 : l.reimbursementNone,
+      if (f.paymentChannel != null)
+        'channel': paymentChannelLabel(l, f.paymentChannel) ??
+            f.paymentChannel!,
     };
     return labels.entries
         .map((e) => BeeChoiceChip(
@@ -318,7 +322,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     end: e.key == 'date' ? null : f.end,
                     reimbursementStatus: e.key == 'reimb'
                         ? null
-                        : f.reimbursementStatus))))
+                        : f.reimbursementStatus,
+                    paymentChannel: e.key == 'channel'
+                        ? null
+                        : f.paymentChannel))))
         .toList();
   }
 

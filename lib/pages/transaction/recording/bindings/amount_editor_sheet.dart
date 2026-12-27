@@ -13,7 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:beecount/pages/shared/pickers/wheel_date_picker.dart';
 import 'recording_category_section.dart';
 import '../../../../data/db.dart';
+import '../../../../data/payment_channels.dart';
 import '../../../../data/recording_category_usage.dart';
+import '../../../../utils/payment_channel_label.dart';
 import '../../../../providers/recording_category_sort_provider.dart';
 import '../../../../providers/shared_ledger_providers.dart';
 import '../../../../styles/tokens.dart';
@@ -272,6 +274,8 @@ typedef AmountEditorResult = ({
   int? reimbursementAccountId,
   // v45 报销到账日期（默认今天；可补记历史报销）。
   DateTime? reimbursementDate,
+  // v46 支付渠道稳定 key（见 PaymentChannels）；null = 未记录/不记录。
+  String? paymentChannel,
 });
 
 /// v47 支出侧「已报销」链路（已落库的报销单 / 旧报销到账收入）。
@@ -355,6 +359,8 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
   // 折算基准不漂移,.docs/multi-currency-ledger 01 §4.2)。
   final String? initialCurrencyCode;
   final double? initialNativeAmount;
+  /// v46 支付渠道回显（null = 未记录/自动识别）。
+  final String? initialPaymentChannel;
   // Controlled transfer currency. Changing it preserves all draft fields while
   // invalidating only the previous currency's rate / conversion snapshot.
   final String? fixedCurrencyCode;
@@ -391,6 +397,7 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
     this.initialReimbursedCurrency,
     this.initialCurrencyCode,
     this.initialNativeAmount,
+    this.initialPaymentChannel,
     this.fixedCurrencyCode,
     this.blockedSubmitLabel,
   });
@@ -404,6 +411,11 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
   late DateTime _date;
   int? _selectedAccountId;
   bool _accountChoiceTouched = false;
+
+  // v46 支付渠道：null + !_channelTouched = 自动识别；_channelTouched 后 null = 不记录。
+  String? _paymentChannel;
+  bool _channelTouched = false;
+  String? _selectedAccountName;
 
   bool get hasDraftChanges => _hasCardDraft;
 
@@ -489,6 +501,13 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     _reimbursementStatus = widget.initialReimbursementStatus;
     _reimbursedAmount = widget.initialReimbursedAmount;
     _selectedAccountId = widget.initialAccountId;
+    _paymentChannel = PaymentChannels.normalize(widget.initialPaymentChannel);
+    // 编辑态回显已选账户名（仅用于链路预览，不自动补渠道——旧数据不回填）。
+    if (widget.initialAccountId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadAccountName(widget.initialAccountId, autoFillChannel: false);
+      });
+    }
     _selectedTagIds = List.from(widget.initialTagIds ?? []);
     _pickedCurrency = widget.initialCurrencyCode?.toUpperCase();
     // 编辑外币交易:汇率行初值 = 该笔隐含汇率(nativeAmount / amount),
@@ -1146,6 +1165,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                 _reimbursementStatus == 2
             ? _reimbursementDate
             : null,
+        // 转账不写渠道；其余按用户选择（自动识别时由选钱包账户时补全）。
+        paymentChannel:
+            widget.transactionKind == 'transfer' ? null : _paymentChannel,
       ));
     } catch (e) {
       if (mounted) {
@@ -1379,6 +1401,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                           if (accountId != null) {
                             _loadAccountCurrency(accountId);
                           }
+                          _loadAccountName(accountId,
+                              autoFillChannel: true);
                         },
                       );
                     },
@@ -1387,6 +1411,12 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                   );
                 },
               ),
+            ],
+            // v46 支付渠道（转账不写渠道，不显示该行）
+            if (widget.showAccountPicker &&
+                widget.transactionKind != 'transfer') ...[
+              const SizedBox(height: 8),
+              _buildPaymentChannelRow(context),
             ],
             // 标签和附件选择区域（一行）
             const SizedBox(height: 8),
@@ -1440,12 +1470,99 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     );
   }
 
+  /// 读取账户名用于链路预览；[autoFillChannel]=true 表示用户主动选择账户，
+  /// 此时若渠道仍为「自动识别」且账户是钱包账户（微信/支付宝/云闪付），自动补渠道。
+  /// 绝不新建账户、不动余额；初始加载 autoFillChannel=false（旧数据不回填）。
+  Future<void> _loadAccountName(int? accountId,
+      {required bool autoFillChannel}) async {
+    if (accountId == null) {
+      if (mounted) setState(() => _selectedAccountName = null);
+      return;
+    }
+    try {
+      final acc = await ref.read(repositoryProvider).getAccount(accountId);
+      if (!mounted) return;
+      setState(() => _selectedAccountName = acc?.name);
+      if (autoFillChannel && !_channelTouched) {
+        final auto = PaymentChannels.fromWalletAccountName(acc?.name);
+        if (auto != null && mounted) {
+          setState(() => _paymentChannel = auto);
+        }
+      }
+    } catch (_) {}
+  }
+
+  Widget _buildPaymentChannelRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final value =
+        _paymentChannel ?? (_channelTouched ? '__none__' : '__auto__');
+    final route = paymentChannelRouteText(l10n,
+        channel: _paymentChannel, accountName: _selectedAccountName);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          Text(l10n.paymentChannelLabelTitle,
+              style: theme.textTheme.bodyMedium),
+          const SizedBox(width: 12),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const ValueKey('recording-payment-channel'),
+                value: value,
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem(
+                      value: '__auto__',
+                      child: Text(l10n.paymentChannelAuto)),
+                  for (final k in PaymentChannels.selectable)
+                    DropdownMenuItem(
+                        value: k,
+                        child: Text(paymentChannelLabel(l10n, k) ?? k)),
+                  DropdownMenuItem(
+                      value: '__none__',
+                      child: Text(l10n.paymentChannelNone)),
+                ],
+                onChanged: (v) {
+                  setState(() {
+                    if (v == '__auto__') {
+                      _channelTouched = false;
+                      _paymentChannel = PaymentChannels
+                          .fromWalletAccountName(_selectedAccountName);
+                    } else if (v == '__none__') {
+                      _channelTouched = true;
+                      _paymentChannel = null;
+                    } else {
+                      _channelTouched = true;
+                      _paymentChannel = v;
+                    }
+                  });
+                },
+              ),
+            ),
+          ),
+        ]),
+        if (route.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(route,
+                textAlign: TextAlign.right,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.primary)),
+          ),
+      ],
+    );
+  }
+
   bool get _hasCardDraft =>
       widget.externalDraftChanged ||
       _op != null ||
       (double.tryParse(_amountStr) ?? 0) != (widget.initialAmount ?? 0) ||
       _noteCtrl.text != (widget.initialNote ?? '') ||
       _selectedAccountId != widget.initialAccountId ||
+      _paymentChannel !=
+          PaymentChannels.normalize(widget.initialPaymentChannel) ||
       _pickedCurrency != widget.initialCurrencyCode?.toUpperCase() ||
       _date != widget.initialDate ||
       _pendingAttachments.isNotEmpty ||
