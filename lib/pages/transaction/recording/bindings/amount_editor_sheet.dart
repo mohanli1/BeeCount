@@ -1922,26 +1922,42 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       key: const ValueKey('recording-date'),
       icon: 'CalendarDays',
       label: dateLabel,
+      maxWidth: narrow ? 90 : 120,
       onTap: _pickDate,
     );
-    final tagsCapsule = RecordingCapsule(
-      key: const ValueKey('recording-tags'),
-      icon: tags.isEmpty ? 'Tag' : null,
-      label: tags.isEmpty ? l10n.tagSelectTitle : null,
-      maxWidth: narrow ? 150 : 190,
-      onTap: _pickCardTags,
-      child: tags.isEmpty
-          ? null
-          : RecordingTagSummary(
-              count: tags.length,
-              first: BeeTag(tag: _tagPresentation(tags.first), compact: true)),
-    );
+    // v46.2 标签区：全部已选标签按顺序展示为紧凑 chip，单行横向滚动，不再
+    // 折叠成 +N；[fill] 为 true 时占满行内剩余宽度（日期/附件/币种固定），
+    // 极端矮屏合并单行胶囊时保持收缩胶囊。
+    Widget tagsCapsule({required bool fill}) => RecordingCapsule(
+          key: const ValueKey('recording-tags'),
+          icon: tags.isEmpty ? 'Tag' : null,
+          label: tags.isEmpty ? l10n.tagSelectTitle : null,
+          maxWidth: fill ? double.infinity : (narrow ? 150 : 190),
+          onTap: _pickCardTags,
+          child: tags.isEmpty
+              ? null
+              : SingleChildScrollView(
+                  key: const ValueKey('recording-tags-scroll'),
+                  scrollDirection: Axis.horizontal,
+                  physics: const ClampingScrollPhysics(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < tags.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        BeeTag(tag: _tagPresentation(tags[i]), compact: true),
+                      ],
+                    ],
+                  ),
+                ),
+        );
     final attachmentCapsule = RecordingCapsule(
       key: const ValueKey('recording-attachments'),
       icon: 'ImagePlus',
       label: attachmentCount == 0
           ? l10n.recordingAttachmentLabel
           : '${l10n.recordingAttachmentLabel} · $attachmentCount',
+      maxWidth: narrow ? 62 : 84,
       onTap: () => _handleAttachmentTap(savedAttachments),
     );
     final ledgerCapsule = RecordingCapsule(
@@ -1988,22 +2004,18 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     // 账单标记（不计入收支/预算）仅支出/收入展示；转账/借贷沿用旧布局不暴露。
     final showFlags = widget.transactionKind == 'expense' ||
         widget.transactionKind == 'income';
-    // v46.1 支付渠道：仅支出/收入且账户功能启用时，放在胶囊行下方单独一行
-    // （不挤进底部胶囊行；转账/借贷不写渠道，不显示）。
-    final channelSlot = showFlags && accountsEnabled
-        ? Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: RecordingAccountControl(
-                key: const ValueKey('recording-payment-channel'),
-                label: '${l10n.paymentChannelLabelTitle} · '
-                    '${_paymentChannelDisplay(l10n)}',
-                onTap: _pickCardPaymentChannel,
-                fontSize: 12,
-                icon: const BeeLineIcon('Wallet', size: 18),
-              ),
-            ),
+    // v46.1 支付渠道：仅支出/收入且账户功能启用时显示（转账/借贷不写渠道）。
+    // v46.2 做成与账本/账户同款胶囊，放进胶囊行「默认账本」之后、账户之前，
+    // 随该行横向滚动，不再单独占一行。
+    final channelCapsule = showFlags && accountsEnabled
+        ? RecordingCapsule(
+            key: const ValueKey('recording-payment-channel'),
+            icon: 'CreditCard',
+            label: '${l10n.paymentChannelLabelTitle} · '
+                '${_paymentChannelDisplay(l10n)}',
+            active: _paymentChannel != null,
+            maxWidth: narrow ? 150 : 220,
+            onTap: _pickCardPaymentChannel,
           )
         : null;
     final excludeStatsCapsule = showFlags
@@ -2034,14 +2046,31 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
             icon: 'Coins',
             label: _txCurrency(),
           );
-    final row1 = <Widget>[
+    // v46.2 第一行：日期 / 附件 / 币种固定在原位，标签区占中间剩余宽度并在
+    // 自身内部横向滚动；极端矮屏（ultra）合并单行胶囊时整行横向滚动。
+    // 币种控件本身不收缩，极窄屏/大字号时整体等比缩小，避免溢出。
+    final fixedCurrency = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: narrow ? 74 : 96),
+      child: FittedBox(fit: BoxFit.scaleDown, child: currencyControl),
+    );
+    final fixedRow1 = Row(children: [
       dateCapsule,
-      tagsCapsule,
+      const SizedBox(width: 6),
+      Expanded(child: tagsCapsule(fill: true)),
+      const SizedBox(width: 6),
+      attachmentCapsule,
+      const SizedBox(width: 6),
+      fixedCurrency,
+    ]);
+    final ultraRow1 = <Widget>[
+      dateCapsule,
+      tagsCapsule(fill: false),
       attachmentCapsule,
       currencyControl,
     ];
     final row2 = <Widget>[
       ledgerCapsule,
+      if (channelCapsule != null) channelCapsule,
       if (accountCapsule != null) accountCapsule,
       if (reimbursementCapsule != null) reimbursementCapsule,
       if (excludeStatsCapsule != null) excludeStatsCapsule,
@@ -2121,13 +2150,12 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                   ),
           ),
         if (ultra)
-          RecordingCapsuleRow(children: [...row1, ...row2])
+          RecordingCapsuleRow(children: [...ultraRow1, ...row2])
         else ...[
-          RecordingCapsuleRow(children: row1),
+          fixedRow1,
           const SizedBox(height: 6),
           RecordingCapsuleRow(children: row2),
         ],
-        if (channelSlot != null) channelSlot,
         if (reimbursementSlot != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),

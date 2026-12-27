@@ -771,6 +771,7 @@ void main() {
           reimbursedAmount: 0,
           reimbursementAccountId: null,
           reimbursementDate: null,
+          paymentChannel: null,
         );
 
     // 非法分类（非 kind=transfer）回退 legacy。

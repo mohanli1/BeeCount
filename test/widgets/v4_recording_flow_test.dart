@@ -1260,6 +1260,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  recordingTest('胶囊行：已选标签全部展开横滑，支付渠道胶囊位于账本后账户前', (tester) async {
+    final ids = <int>[];
+    for (final name in ['工作日', '出差报销专用', '家庭', '一个特别长的标签名称']) {
+      ids.add(await repo.createTag(name: name));
+    }
+    await open(tester,
+        page: TransactionEditorPage(
+            initialKind: 'expense', quickAdd: true, initialTagIds: ids),
+        accountsEnabled: true);
+    final tags = find.byKey(const ValueKey('recording-tags'));
+    expect(find.descendant(of: tags, matching: find.byType(BeeTag)),
+        findsNWidgets(4));
+    // 不再折叠为「+N」摘要。
+    expect(
+        find.descendant(
+            of: tags, matching: find.byType(RecordingTagSummary)),
+        findsNothing);
+    for (final name in ['工作日', '出差报销专用', '家庭', '一个特别长的标签名称']) {
+      expect(find.descendant(of: tags, matching: find.byTooltip(name)),
+          findsOneWidget);
+    }
+
+    // 仅标签区横滑；日期 / 附件 / 币种位置不动。
+    final dateBefore = tester.getTopLeft(find.byKey(const ValueKey('recording-date')));
+    final attBefore =
+        tester.getTopLeft(find.byKey(const ValueKey('recording-attachments')));
+    final firstChip = find.descendant(of: tags, matching: find.byType(BeeTag)).first;
+    final chipBefore = tester.getTopLeft(firstChip).dx;
+    await tester.drag(
+        find.byKey(const ValueKey('recording-tags-scroll')),
+        const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(firstChip).dx, lessThan(chipBefore));
+    expect(tester.getTopLeft(find.byKey(const ValueKey('recording-date'))),
+        dateBefore);
+    expect(
+        tester.getTopLeft(find.byKey(const ValueKey('recording-attachments'))),
+        attBefore);
+
+    // 第二行：默认账本 → 支付渠道 → 账户，同一行横向排列。
+    final ledger = find.byKey(const ValueKey('recording-ledger'));
+    final channel = find.byKey(const ValueKey('recording-payment-channel'));
+    final account = find.byKey(const ValueKey('recording-account'));
+    expect(channel, findsOneWidget);
+    expect(tester.getCenter(channel).dy,
+        closeTo(tester.getCenter(ledger).dy, .01));
+    expect(tester.getCenter(account).dy,
+        closeTo(tester.getCenter(ledger).dy, .01));
+    expect(tester.getTopLeft(ledger).dx,
+        lessThan(tester.getTopLeft(channel).dx));
+    expect(tester.getTopLeft(channel).dx,
+        lessThan(tester.getTopLeft(account).dx));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final color in <String?>['#CC6600', '80336699', null, 'not-hex']) {
     recordingTest('表单紧凑BeeTag保留真实标签全名及颜色回退 $color', (tester) async {
       const name = '一个需要保留完整语义的很长标签名称';

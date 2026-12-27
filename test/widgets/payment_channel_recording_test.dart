@@ -1,5 +1,5 @@
 // v46.1 卡片布局（参考稿 `_buildReplicaLayout`）支付渠道入口：
-// - 新建/编辑支出显示「支付渠道」行，可手动选择并随保存结果提交；
+// - 新建/编辑支出在胶囊行（默认账本之后、账户之前）显示「支付渠道」胶囊，可手动选择并随保存结果提交；
 // - 选钱包账户自动补渠道（仅「自动识别」且用户未手改时），手改后不被覆盖；
 // - 编辑旧数据（无渠道 + 钱包账户）不自动回填；
 // - 转账/借贷不显示。
@@ -115,7 +115,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('新建支出卡片布局显示支付渠道行，可手动选渠道并保存', (t) async {
+  testWidgets('新建支出卡片布局在胶囊行显示支付渠道，可手动选渠道并保存', (t) async {
     AmountEditorResult? result;
     await t.pumpWidget(host(onSubmit: (r) => result = r));
     await t.pumpAndSettle();
@@ -208,7 +208,7 @@ void main() {
     await flushTimers(t);
   });
 
-  testWidgets('转账/借贷卡片布局不显示支付渠道行', (t) async {
+  testWidgets('转账/借贷卡片布局不显示支付渠道胶囊', (t) async {
     for (final kind in ['transfer', 'loan']) {
       await t.pumpWidget(host(kind: kind, accountsEnabled: true));
       await t.pumpAndSettle();
