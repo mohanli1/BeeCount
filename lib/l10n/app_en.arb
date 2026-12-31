@@ -2495,7 +2495,9 @@
       }
     }
   },
+  "logShareCopyLatest": "Copy latest entry",
   "logShareCopy": "Copy compact diagnostics",
+  "logShareLatestCopied": "Latest entry copied",
   "logShareCopied": "Copied",
   "logShareTitle": "Share logs",
   "logShareScope": "All {count} log entries will be shared as recorded.",

@@ -10114,11 +10114,23 @@ abstract class AppLocalizations {
   /// **'Compact diagnostics: {count} key entries from recent runs.'**
   String logShareCompactScope(int count);
 
+  /// No description provided for @logShareCopyLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy latest entry'**
+  String get logShareCopyLatest;
+
   /// No description provided for @logShareCopy.
   ///
   /// In en, this message translates to:
   /// **'Copy compact diagnostics'**
   String get logShareCopy;
+
+  /// No description provided for @logShareLatestCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest entry copied'**
+  String get logShareLatestCopied;
 
   /// No description provided for @logShareCopied.
   ///

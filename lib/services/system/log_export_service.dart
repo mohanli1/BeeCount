@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -51,6 +52,26 @@ class LogExportSnapshot {
       mode,
     );
   }
+
+  /// 仅导出最近一次后台识别（含来源、提示词长度、模型返回、解析与落库），
+  /// 给用户直接复制粘贴反馈用：单次约 10KB，避免三次合在一起过长被截断。
+  static Future<LogExportFile> captureLatestBookkeeping(
+    LoggerService logger, {
+    @visibleForTesting Future<List<String>> Function()? readBgLog,
+  }) async {
+    final entries = await logger.snapshotForExport();
+    final capturedAt = DateTime.now();
+    final stamp = capturedAt.toUtc().toIso8601String().replaceAll(':', '-');
+    final bgLines = await (readBgLog ?? _readBgShareLogLines)();
+    final latest = _buildCompactDiagnostics(
+      entries,
+      bgLines,
+      capturedAt,
+      maxTasks: 1,
+      latestOnly: true,
+    );
+    return LogExportFile._('BeeCount-last-$stamp.txt', latest.text);
+  }
 }
 
 class _CompactDiagnostics {
@@ -89,8 +110,10 @@ List<List<int>> _findBgTaskRanges(List<String> lines, String marker) {
 _CompactDiagnostics _buildCompactDiagnostics(
   List<LogEntry> entries,
   List<String> bgLines,
-  DateTime exportedAt,
-) {
+  DateTime exportedAt, {
+  int maxTasks = _compactMaxTasks,
+  bool latestOnly = false,
+}) {
   // 1. 在 bg_share.log 里定位最近 3 次后台识别，每次单独截取、各自限长。
   var ranges = _findBgTaskRanges(bgLines, '[SilentShare.received]');
   if (ranges.isEmpty) {
@@ -114,8 +137,8 @@ _CompactDiagnostics _buildCompactDiagnostics(
       ];
     }
   }
-  if (ranges.length > _compactMaxTasks) {
-    ranges = ranges.sublist(ranges.length - _compactMaxTasks);
+  if (ranges.length > maxTasks) {
+    ranges = ranges.sublist(ranges.length - maxTasks);
   }
 
   final tasks = <_BgTask>[];
@@ -167,15 +190,19 @@ _CompactDiagnostics _buildCompactDiagnostics(
     }
     extra = extra.reversed.toList();
   }
-  if (extra.length > 80) {
-    extra = extra.sublist(extra.length - 80);
+  final extraLimit = latestOnly ? 40 : 80;
+  if (extra.length > extraLimit) {
+    extra = extra.sublist(extra.length - extraLimit);
   }
 
+  final title = latestOnly ? '最近一次记账' : '精简诊断';
   final buffer = StringBuffer()
-    ..writeln('=== BeeCount 精简诊断 ===')
+    ..writeln('=== BeeCount $title ===')
     ..writeln('导出时间: ${exportedAt.toString().split('.').first}')
-    ..writeln('说明: 仅保留最近 $_compactMaxTasks 次识别的关键步骤、通知与错误，'
-        '完整日志请切换「完整日志」。')
+    ..writeln(latestOnly
+        ? '说明: 仅保留最近 1 次识别的关键步骤、通知与错误，可直接复制粘贴反馈。'
+        : '说明: 仅保留最近 $_compactMaxTasks 次识别的关键步骤、通知与错误，'
+            '完整日志请切换「完整日志」。')
     ..writeln('=' * 50)
     ..writeln();
   if (tasks.isNotEmpty) {

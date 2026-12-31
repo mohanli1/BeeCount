@@ -1558,7 +1558,9 @@
       }
     }
   },
+  "logShareCopyLatest": "複製最近一次記帳",
   "logShareCopy": "複製精簡診斷",
+  "logShareLatestCopied": "已複製最近一次記帳",
   "logShareCopied": "已複製",
   "logShareTitle": "分享日誌",
   "logShareScope": "將分享全部 {count} 筆日誌原文。",

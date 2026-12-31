@@ -5322,7 +5322,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get logShareCopyLatest => '复制最近一次记账';
+
+  @override
   String get logShareCopy => '复制精简诊断';
+
+  @override
+  String get logShareLatestCopied => '已复制最近一次记账';
 
   @override
   String get logShareCopied => '已复制';
@@ -17109,7 +17115,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get logShareCopyLatest => '複製最近一次記帳';
+
+  @override
   String get logShareCopy => '複製精簡診斷';
+
+  @override
+  String get logShareLatestCopied => '已複製最近一次記帳';
 
   @override
   String get logShareCopied => '已複製';

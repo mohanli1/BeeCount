@@ -259,4 +259,42 @@ void main() {
     expect(picker.fileType, FileType.custom);
     expect(picker.extensions, ['txt']);
   });
+
+  test(
+      'latest entry export keeps only the newest background recognition',
+      () async {
+    final now = DateTime.now();
+    await prefs.setString(
+        'app_logs',
+        jsonEncode([
+          _entry(now, '首页刷新完成', tag: 'ImageShare'),
+        ]));
+    final service = logger();
+    final bg = <String>[
+      '2026-12-31 19:28:12.092 [main] [SilentShare.received] sourcePackage=com.svjiu.beecount',
+      '2026-12-31 19:28:16.242 [main] [dart.glm.parse.done] content="old-run"',
+      '2026-12-31 19:28:16.265 [main] [dart.bookkeeper.persist.done] saved=1 failed=0 ids=[3827]',
+      '2026-12-31 20:25:39.530 [main] [SilentShare.received] sourcePackage=com.eg.android.AlipayGphone',
+      '2026-12-31 20:25:43.752 [main] [dart.glm.parse.done] content="channel:alipay"',
+      '2026-12-31 20:25:43.773 [main] [dart.bookkeeper.persist.done] saved=1 failed=0 ids=[3829]',
+    ];
+    final file = await LogExportSnapshot.captureLatestBookkeeping(
+      service,
+      readBgLog: () async => bg,
+    );
+    final text = utf8.decode(file.bytes);
+    expect(file.fileName, startsWith('BeeCount-last-'));
+    expect(file.fileName, endsWith('.txt'));
+    expect(text, startsWith('=== BeeCount 最近一次记账 ==='));
+    expect(text, contains('仅保留最近 1 次识别'));
+    expect(text, contains('sourcePackage=com.eg.android.AlipayGphone'));
+    expect(text, contains('channel:alipay'));
+    expect(text, contains('ids=[3829]'));
+    expect(text, contains('首页刷新完成'));
+    expect(text, isNot(contains('ids=[3827]')));
+    expect(text, isNot(contains('old-run')));
+    expect(text, isNot(contains('sourcePackage=com.svjiu.beecount')));
+    expect(text, contains('识别 1/1'));
+  });
+
 }

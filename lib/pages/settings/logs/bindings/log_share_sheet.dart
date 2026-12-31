@@ -57,6 +57,20 @@ class _LogShareContentState extends State<_LogShareContent> {
     showBeeToast(context, l.logShareCopied, tone: BeeTone.success);
   }
 
+  Future<void> _copyLatest() async {
+    final l = AppLocalizations.of(context);
+    try {
+      final file =
+          await LogExportSnapshot.captureLatestBookkeeping(widget.logger);
+      await Clipboard.setData(ClipboardData(text: file.text));
+      if (!mounted) return;
+      showBeeToast(context, l.logShareLatestCopied, tone: BeeTone.success);
+    } catch (_) {
+      if (!mounted) return;
+      showBeeToast(context, l.logShareLoadFailed, tone: BeeTone.error);
+    }
+  }
+
   Rect _anchor(BuildContext buttonContext) {
     final button = buttonContext.findRenderObject() as RenderBox;
     final overlay = Navigator.of(buttonContext, rootNavigator: true)
@@ -215,6 +229,14 @@ class _LogShareContentState extends State<_LogShareContent> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                BeeButton(
+                  key: const ValueKey('log-share-copy-latest'),
+                  label: l.logShareCopyLatest,
+                  kind: BeeButtonKind.secondary,
+                  icon: const BeeLineIcon('ClipboardCopy', size: 17),
+                  onPressed: _busy ? null : _copyLatest,
+                ),
+                const SizedBox(height: 8),
                 BeeButton(
                   key: const ValueKey('log-share-copy'),
                   label: l.logShareCopy,

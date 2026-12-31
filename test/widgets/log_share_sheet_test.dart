@@ -9,6 +9,7 @@ import 'package:beecount/services/system/log_export_service.dart';
 import 'package:beecount/services/system/logger_service.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
@@ -407,4 +408,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l.logShareTitle), findsNothing);
   });
+
+  testWidgets('copies only the latest entry from the share sheet',
+      (tester) async {
+    final copied = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await mount(tester);
+    await open(tester);
+    final button = find.byKey(const ValueKey('log-share-copy-latest'));
+    await revealSheetControl(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(copied, hasLength(1));
+    expect(copied.single, startsWith('=== BeeCount 最近一次记账 ==='));
+    expect(copied.single, contains(privateNote));
+    expect(copied.single, contains('仅保留最近 1 次识别'));
+    await tester.pump(const Duration(seconds: 3));
+  });
+
 }

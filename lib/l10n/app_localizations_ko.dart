@@ -5322,7 +5322,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get logShareCopyLatest => 'Copy latest entry';
+
+  @override
   String get logShareCopy => 'Copy compact diagnostics';
+
+  @override
+  String get logShareLatestCopied => 'Latest entry copied';
 
   @override
   String get logShareCopied => 'Copied';
