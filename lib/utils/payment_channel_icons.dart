@@ -24,7 +24,8 @@ class PaymentChannelIcons {
   }
 
   /// 账户名关键词表（(关键词, 资产)，按关键词长度降序，长词优先）。
-  /// 支付渠道的账户别名（微信零钱/支付宝/美团月付…）+ 34 家银行。
+  /// 支付渠道的账户别名（微信零钱/支付宝/美团月付…）+ 34 家银行
+  /// + 江苏银行 / 掌上生活（指向 assets/account_icons 主题版）。
   static const List<(String, String)> accountMatchers = <(String, String)>[
     ('UnionPay', 'assets/icons/payment/unionpay.png'),
     ('邮政储蓄银行', 'assets/icons/bank/psbc.png'),
@@ -75,6 +76,8 @@ class PaymentChannelIcons {
     ('广发银行', 'assets/icons/bank/cgb.png'),
     ('华夏银行', 'assets/icons/bank/hxb.png'),
     ('上海银行', 'assets/icons/bank/shbank.png'),
+    ('江苏银行', 'assets/account_icons/jsbank.png'),
+    ('掌上生活', 'assets/account_icons/palm_life.png'),
     ('北京银行', 'assets/icons/bank/bob.png'),
     ('浙商银行', 'assets/icons/bank/czbank.png'),
     ('渤海银行', 'assets/icons/bank/cbhb.png'),

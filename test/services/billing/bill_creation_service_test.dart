@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:beecount/ai/core/bill_info.dart';
+import 'package:beecount/cloud/sync/custom_sync_types.dart';
 import 'package:beecount/data/db.dart';
 import 'package:beecount/data/repositories/local/local_repository.dart';
 import 'package:beecount/services/billing/bill_creation_service.dart';
@@ -1179,4 +1180,112 @@ void main() {
       );
       expect((await repo.getTransactionById(txId!))?.categoryId, traffic);
     });
-  });}
+  });
+
+  // ============================================================
+  // 优惠 discountAmount（v49 AI 自动识别优惠）
+  // ============================================================
+
+  group('优惠 discountAmount(v49 保守方案)', () {
+    Future<List<dynamic>> relationChanges() => (db.select(db.localChanges)
+          ..where((c) => c.entityType.equals(kTxRelationSyncEntity)))
+        .get();
+
+    test('支出带优惠 → amount 仍为实付、discountAmount 入库并登记同步', () async {
+      await repo.createCategory(name: '餐饮', kind: 'expense');
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -12.5,
+          time: DateTime(2026, 1, 15, 12, 20),
+          category: '餐饮',
+          note: '热干面馆',
+          type: BillType.expense,
+          discountAmount: 2.5,
+        ),
+        ledgerId: ledgerId,
+      );
+      final tx = (await repo.getTransactionById(txId!))!;
+      expect(tx.amount, 12.5);
+      expect(tx.discountAmount, 2.5);
+      expect(tx.type, 'expense');
+
+      final changes = await relationChanges();
+      expect(changes, hasLength(1));
+      expect(changes.single.entityId, txId);
+      expect(changes.single.entitySyncId, tx.syncId);
+      expect(changes.single.action, 'upsert');
+    });
+
+    test('支出 discount 为 0 / 负数 / null → 落库 null 且不登记关系', () async {
+      await repo.createCategory(name: '餐饮', kind: 'expense');
+      for (final d in [0.0, -2.5, null]) {
+        final txId = await service.createFromBill(
+          bill: BillInfo(
+            amount: -12.5,
+            time: DateTime(2026, 1, 15, 12, 20),
+            category: '餐饮',
+            type: BillType.expense,
+            discountAmount: d,
+          ),
+          ledgerId: ledgerId,
+        );
+        final tx = (await repo.getTransactionById(txId!))!;
+        expect(tx.amount, 12.5, reason: '$d');
+        expect(tx.discountAmount, isNull, reason: '$d');
+      }
+      expect(await relationChanges(), isEmpty);
+    });
+
+    test('收入 / 转账即使 bill 带 discount → 落库 null', () async {
+      await repo.createCategory(name: '工资', kind: 'income');
+      await repo.createCategory(name: '转账', kind: 'expense');
+      final incomeId = await service.createFromBill(
+        bill: BillInfo(
+          amount: 5000,
+          time: DateTime(2026, 1, 15, 12),
+          category: '工资',
+          type: BillType.income,
+          discountAmount: 5,
+        ),
+        ledgerId: ledgerId,
+      );
+      final income = (await repo.getTransactionById(incomeId!))!;
+      expect(income.type, 'income');
+      expect(income.discountAmount, isNull);
+
+      final transferId = await service.createFromBill(
+        bill: BillInfo(
+          amount: 800,
+          time: DateTime(2026, 1, 15, 12),
+          category: '转账',
+          type: BillType.transfer,
+          discountAmount: 5,
+        ),
+        ledgerId: ledgerId,
+      );
+      final transfer = (await repo.getTransactionById(transferId!))!;
+      expect(transfer.type, 'transfer');
+      expect(transfer.discountAmount, isNull);
+      expect(await relationChanges(), isEmpty);
+    });
+
+    test('type 缺失但最终按支出落库 → 优惠仍写入并登记同步', () async {
+      await repo.createCategory(name: '外卖', kind: 'expense');
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -19,
+          time: DateTime(2026, 1, 15, 12, 10),
+          category: '外卖',
+          note: '外卖',
+          discountAmount: 1,
+        ),
+        ledgerId: ledgerId,
+      );
+      final tx = (await repo.getTransactionById(txId!))!;
+      expect(tx.type, 'expense');
+      expect(tx.amount, 19);
+      expect(tx.discountAmount, 1);
+      expect(await relationChanges(), hasLength(1));
+    });
+  });
+}

@@ -96,7 +96,7 @@ void main() {
         inputSource: 'X',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('12. currency:'));
+      expect(out, contains('13. currency:'));
       // 多币种示例要覆盖多个币种:只给 JPY 一个样例时,实测「美元」会漏填
       expect(out, contains('"currency":"JPY"'));
       expect(out, contains('"currency":"USD"'));
@@ -322,6 +322,34 @@ void main() {
         now: DateTime(2026, 5, 26),
       );
       expect(out, contains('JSON数组'));
+    });
+  });
+
+  group('优惠 discount(v49 保守方案)', () {
+    const builder = PromptBuilder();
+
+    test('默认模板含 discount 字段说明与「禁止用原价减实付」规则', () {
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      expect(out, contains('11. discount:'));
+      expect(out, contains('禁止用「原价−实付」自行计算'));
+      expect(out, contains('积分/余额/储值卡抵扣不算'));
+    });
+
+    test('热干面馆示例输出 discount:2.5，amount 仍为实付 -12.5', () {
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      expect(out, contains('"amount":-12.5'));
+      expect(out, contains('"discount":2.5'));
+      // 平台补贴示例
+      expect(out, contains('"amount":-19'));
+      expect(out, contains('"discount":1'));
     });
   });
 }

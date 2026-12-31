@@ -202,4 +202,55 @@ void main() {
       expect(bills.first.category, '餐饮');
     });
   });
+
+  group('优惠 discount(v49 保守方案)', () {
+    const parser = JsonResponseParser();
+
+    test('支出带优惠 → 保留正数，amount 仍是实付', () {
+      final bills =
+          parser.parse('[{"amount":-12.5,"type":"expense","discount":2.5}]');
+      expect(bills, hasLength(1));
+      expect(bills.single.amount, -12.5);
+      expect(bills.single.discountAmount, 2.5);
+    });
+
+    test('支出优惠 -2.5 → 归一化成 2.5', () {
+      final bills =
+          parser.parse('[{"amount":-12.5,"type":"expense","discount":-2.5}]');
+      expect(bills.single.amount, -12.5);
+      expect(bills.single.discountAmount, 2.5);
+    });
+
+    test('优惠 0 / 非数字 / NaN / 缺失 → null，但账单仍保留', () {
+      for (final raw in [
+        '[{"amount":-12.5,"type":"expense","discount":0}]',
+        '[{"amount":-12.5,"type":"expense","discount":"无"}]',
+        '[{"amount":-12.5,"type":"expense","discount":"NaN"}]',
+        '[{"amount":-12.5,"type":"expense"}]',
+      ]) {
+        final bills = parser.parse(raw);
+        expect(bills, hasLength(1), reason: raw);
+        expect(bills.single.amount, -12.5, reason: raw);
+        expect(bills.single.discountAmount, isNull, reason: raw);
+      }
+    });
+
+    test('收入 / 转账即使带 discount → discount 为 null', () {
+      final income =
+          parser.parse('[{"amount":45,"type":"income","discount":3}]');
+      expect(income.single.discountAmount, isNull);
+      expect(income.single.amount, 45);
+      final transfer =
+          parser.parse('[{"amount":100,"type":"transfer","discount":3}]');
+      expect(transfer.single.discountAmount, isNull);
+      expect(transfer.single.amount, 100);
+    });
+
+    test('缺 type 的支出带 discount → 保留（落库阶段再判断）', () {
+      final bills = parser.parse('[{"amount":-12.5,"discount":1.88}]');
+      expect(bills.single.type, isNull);
+      expect(bills.single.amount, -12.5);
+      expect(bills.single.discountAmount, 1.88);
+    });
+  });
 }

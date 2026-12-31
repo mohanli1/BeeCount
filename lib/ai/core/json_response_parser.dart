@@ -107,10 +107,27 @@ class JsonResponseParser {
   BillInfo? _sanitize(BillInfo bill) {
     final amt = bill.amount;
     if (amt == null || amt.abs() <= 0) return null;
-    if (bill.time == null) {
-      return bill.copyWith(time: DateTime.now());
+    // v49 优惠归一化（只动 discountAmount，绝不影响 amount 的符号/数值）：
+    // - 非数字 / NaN / infinity / 0 → null（模型吐 "无"/"NaN"/0 都按无优惠）；
+    // - 负数（模型把「立减 -2.50」原样吐出）→ 取绝对值作为正数优惠；
+    // - 显式 income / transfer → 强制清空；type==null 先保留，
+    //   由 BillCreationService 按最终 transactionType 决定是否入库。
+    var discount = bill.discountAmount;
+    if (discount != null) {
+      if (!discount.isFinite || discount == 0) {
+        discount = null;
+      } else {
+        discount = discount.abs();
+        if (bill.type == BillType.income || bill.type == BillType.transfer) {
+          discount = null;
+        }
+      }
     }
-    return bill;
+    return bill.copyWith(
+      time: bill.time ?? DateTime.now(),
+      discountAmount: discount,
+      clearDiscountAmount: discount == null,
+    );
   }
 
   /// JSON5 容错清理 —— 去除引号外的 trailing comma(如 `{,}` / `[,]`)。

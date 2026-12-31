@@ -282,4 +282,43 @@ void main() {
       expect(bill.isComplete, isFalse);
     });
   });
+
+  group('BillInfo.discountAmount(v49 AI 自动识别优惠)', () {
+    test('fromJson 解析 discount / 字符串 / 兼容别名 / 无法解析 → null', () {
+      expect(BillInfo.fromJson({'amount': -12.5, 'discount': 1.88}).discountAmount,
+          1.88);
+      expect(BillInfo.fromJson({'amount': -12.5, 'discount': '1.88'}).discountAmount,
+          1.88);
+      expect(
+          BillInfo.fromJson({'amount': -12.5, 'discountAmount': 2.5}).discountAmount,
+          2.5);
+      expect(
+          BillInfo.fromJson({'amount': -12.5, 'discount_amount': 3}).discountAmount,
+          3.0);
+      expect(BillInfo.fromJson({'amount': -12.5, 'discount': '无'}).discountAmount,
+          isNull);
+      expect(BillInfo.fromJson({'amount': -12.5}).discountAmount, isNull);
+    });
+
+    test('toJson 回环保留 discountAmount', () {
+      const bill = BillInfo(amount: -12.5, discountAmount: 2.5);
+      final json = bill.toJson();
+      expect(json['discountAmount'], 2.5);
+      expect(json['discount'], 2.5);
+      final restored = BillInfo.fromJson(Map<String, dynamic>.from(json));
+      expect(restored.discountAmount, 2.5);
+      expect(restored.amount, -12.5);
+    });
+
+    test('copyWith 能设置和清空 discountAmount', () {
+      const bill = BillInfo(amount: -12.5);
+      final set = bill.copyWith(discountAmount: 1.88);
+      expect(set.discountAmount, 1.88);
+      // 不传 discount 相关参数 → 沿用原值
+      expect(set.copyWith(note: 'x').discountAmount, 1.88);
+      final cleared = set.copyWith(clearDiscountAmount: true);
+      expect(cleared.discountAmount, isNull);
+      expect(cleared.amount, -12.5);
+    });
+  });
 }

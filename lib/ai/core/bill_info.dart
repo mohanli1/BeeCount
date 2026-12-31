@@ -57,6 +57,10 @@ class BillInfo {
   /// (.docs/multi-currency-ai A1)。解析/兜底见 [_parseCurrency]。
   final String? currency;
 
+  /// v49 优惠金额（原价 − 实付，正数；仅支出有效）。null = 未识别/无优惠。
+  /// AI 只在截图/文字明确写出优惠金额时填；不做「原价−实付」推算。
+  final double? discountAmount;
+
   /// 账本 ID(由应用层注入,AI 不感知)
   final int? ledgerId;
 
@@ -75,6 +79,7 @@ class BillInfo {
     this.tags,
     this.paymentChannel,
     this.currency,
+    this.discountAmount,
     this.ledgerId,
     this.confidence = 0.0,
   });
@@ -99,6 +104,8 @@ class BillInfo {
     List<String>? tags,
     String? paymentChannel,
     String? currency,
+    double? discountAmount,
+    bool clearDiscountAmount = false,
     int? ledgerId,
     double? confidence,
   }) {
@@ -114,6 +121,9 @@ class BillInfo {
       tags: tags ?? this.tags,
       paymentChannel: paymentChannel ?? this.paymentChannel,
       currency: currency ?? this.currency,
+      discountAmount: clearDiscountAmount
+          ? null
+          : (discountAmount ?? this.discountAmount),
       ledgerId: ledgerId ?? this.ledgerId,
       confidence: confidence ?? this.confidence,
     );
@@ -148,6 +158,10 @@ class BillInfo {
           (json['channel'] ?? json['paymentChannel'])?.toString()),
       currency: _parseCurrency(
           json['currency'] ?? json['currency_code'] ?? json['currencyCode']),
+      // AI 输出字段名 discount（v49）；兼容 normalize 后的 discountAmount /
+      // discount_amount（回环/测试）。解析失败按缺失处理。
+      discountAmount: _parseDouble(
+          json['discount'] ?? json['discountAmount'] ?? json['discount_amount']),
       ledgerId: json['ledgerId'] as int?,
       confidence: _parseDouble(json['confidence']) ?? 0.8,
     );
@@ -166,6 +180,8 @@ class BillInfo {
         'paymentChannel': paymentChannel,
         'channel': paymentChannel,
         'currency': currency,
+        'discountAmount': discountAmount,
+        'discount': discountAmount,
         'ledgerId': ledgerId,
         'confidence': confidence,
       };
@@ -274,6 +290,7 @@ class BillInfo {
   String toString() {
     return 'BillInfo(amount: $amount, time: $time, note: $note, category: $category, '
         'type: $type, account: $account, fromAccount: $fromAccount, '
-        'toAccount: $toAccount, tags: $tags, currency: $currency)';
+        'toAccount: $toAccount, tags: $tags, currency: $currency, '
+        'discountAmount: $discountAmount)';
   }
 }

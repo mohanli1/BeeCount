@@ -2,8 +2,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:collection/collection.dart';
 
 import '../../ai/core/bill_info.dart';
+import '../../cloud/sync/local_settings_sync.dart';
 import '../../data/db.dart';
 import '../../data/repositories/base_repository.dart';
+import '../../data/repositories/local/local_repository.dart';
 import '../../data/category_node.dart';
 import '../../data/payment_channels.dart';
 import '../../l10n/app_localizations.dart';
@@ -58,6 +60,16 @@ class BillCreationService {
     final transactionType = _resolveType(bill);
     logger.debug(_tag,
         '[类型判断] type=${bill.type?.name} amount=$amount → $transactionType');
+
+    // 1.5 v49 优惠：仅支出且为正的有限数才入库；收入/退款/转账一律不写。
+    //     amount 仍是实付，绝不从 amount 里减优惠。
+    final discountAmount = transactionType == 'expense'
+        ? (bill.discountAmount != null &&
+                bill.discountAmount!.isFinite &&
+                bill.discountAmount! > 0
+            ? bill.discountAmount
+            : null)
+        : null;
 
     // 2. 查询对应类型的所有可用分类
     final ledger = await repo.getLedgerById(ledgerId);
@@ -176,7 +188,19 @@ class BillCreationService {
       note: bill.note,
       currencyCode: txCurrency,
       paymentChannel: paymentChannel,
+      discountAmount: discountAmount,
     );
+
+    // 5.1 v49 云同步登记：优惠走 v45 的 transaction_relation 实体。直接
+    //     addTransaction 不会登记关系，必须在落库后取最新交易调用
+    //     markTxRelationChanged，否则优惠在后续同步中可能被遗漏。
+    if (discountAmount != null && repo is LocalRepository) {
+      final localRepo = repo as LocalRepository;
+      final fresh = await localRepo.getTransactionById(transactionId);
+      if (fresh != null) {
+        await markTxRelationChanged(localRepo.db, fresh);
+      }
+    }
 
     // 6. 自动标签:受「智能记账自动关联标签」开关控制(默认开启,关闭后不挂任何标签)。
     //    与账户功能开关一致直接读 prefs;入参 autoAddTags 作为代码级强制开关,二者取「与」。
@@ -212,7 +236,8 @@ class BillCreationService {
       '分类:${categoryName ?? '未设置'} | 账户:${accountName ?? '未设置'} | '
       '时间:${_formatDateTime(happenedAt)} | 备注:${bill.note ?? '无'} | '
       '标签:${tagSources.isNotEmpty ? tagSources.join(',') : '无'} | '
-      '渠道:${paymentChannel ?? '无'}',
+      '渠道:${paymentChannel ?? '无'} | '
+      '优惠:${discountAmount ?? '无'}',
     );
 
     return transactionId;
