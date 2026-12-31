@@ -62,19 +62,20 @@ class PromptBuilder {
 6. 特殊类型：信用卡/花呗/白条还款、本人互转、提现充值、余额宝/零钱通转入转出 → type:"transfer"，amount正数，category:"转账"；退款成功 → type:"income"，amount正数，category:"退款返现"。
 字段（严格按以下顺序输出，先写 time 和 reason 再定 category，最后写 note）：
 1. amount: 实付金额数字
-2. time: 24小时制 YYYY-MM-DDTHH:mm:ss（优先读正文支付/交易时间，勿读手机顶部状态栏时钟；无时间则用当前时间）
-3. reason: ≤12字简短判断依据（仅纯文字不含引号；餐饮必须先核对小时数，如"12点属午餐时段"）
-4. category: 按 reason 结论从上方分类列表原样选一个词
-5. note: ≤15字核心店名/商品/业务简称（去"有限公司/收钱码收款/订单号"；只有"订单扣款/消费"这类业务描述时可直接用它；无则省略；严禁输出"未知/无/空/未知商户"等占位词）
-6. type: expense / income / transfer
-7. account: 收入/支出账户原名（转账改用 from_account / to_account）
-8. from_account: 转出账户（仅转账可用）
-9. to_account: 转入账户（仅转账可用）
-10. channel: 支付渠道，只填：微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付；转账/借贷/无渠道时省略
-11. discount: 优惠金额数字（正数，与 amount 同币种；仅支出且截图/文字明确出现「优惠/立减/满减/平台补贴/商家优惠/优惠券抵扣/红包抵扣」等金额时填写；无、为 0、不确定或只有原价与实付时省略，不要自己用原价减实付计算；积分/余额/储值卡抵扣不算）
+2. discount: 优惠金额数字（正数，与 amount 同币种）。截图/文字出现「优惠」「立减」「满减」「平台补贴」「商家优惠」「优惠券抵扣」「红包抵扣」并带金额时**必须**输出本字段，按原文照抄该金额（如"立减-1.88"→"discount":1.88、"优惠-2.50"→"discount":2.5、"平台补贴￥1.00"→"discount":1）；没有这些字样、金额为 0、不确定或只有原价与实付时省略，禁止用「原价−实付」自行计算；积分/余额/储值卡抵扣不算
+3. time: 24小时制 YYYY-MM-DDTHH:mm:ss（优先读正文支付/交易时间，勿读手机顶部状态栏时钟；无时间则用当前时间）
+4. reason: ≤12字简短判断依据（仅纯文字不含引号；餐饮必须先核对小时数，如"12点属午餐时段"）
+5. category: 按 reason 结论从上方分类列表原样选一个词
+6. note: ≤15字核心店名/商品/业务简称（去"有限公司/收钱码收款/订单号"；只有"订单扣款/消费"这类业务描述时可直接用它；无则省略；严禁输出"未知/无/空/未知商户"等占位词）
+7. type: expense / income / transfer
+8. account: 收入/支出账户原名（转账改用 from_account / to_account）
+9. from_account: 转出账户（仅转账可用）
+10. to_account: 转入账户（仅转账可用）
+11. channel: 支付渠道，只填：微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付；转账/借贷/无渠道时省略
 12. tag/tags: 可选，无明确场景则省略
 $_currencyFieldSpec
 示例：
+截图"烧烤店 -74.12 交易成功 订单金额76.00 平安银行立减-1.88 实付74.12 支付时间2026-12-31 12:20:50 付款方式:平安银行信用卡" → [{"amount":-74.12,"discount":1.88,"time":"2026-12-31T12:20:50","reason":"12点属10:30-15:59午餐","category":"午餐","note":"烧烤店","type":"expense","account":"平安银行信用卡"}]
 截图"热干面馆 -12.50 交易成功 订单金额15.00 立减-2.50 支付时间2026-01-15 12:20:00 付款方式:花呗 账单分类:餐饮美食" → [{"amount":-12.5,"time":"2026-01-15T12:20:00","reason":"12点属10:30-15:59午餐","category":"午餐","note":"热干面馆","type":"expense","account":"花呗","discount":2.5}]
 截图"外卖订单 实付￥19.00 平台补贴￥1.00 支付时间2026-01-15 12:10" → [{"amount":-19,"time":"2026-01-15T12:10:00","reason":"平台补贴午餐","category":"外卖","note":"外卖","type":"expense","discount":1}]
 截图"美团外卖 实付￥26.8 支付方式:建设银行信用卡(1234) 支付时间:2026-01-15 18:20" → [{"amount":-26.8,"time":"2026-01-15T18:20:00","reason":"外卖平台选外卖","category":"外卖","note":"美团外卖","type":"expense","account":"建行","channel":"美团支付"}]
@@ -90,7 +91,7 @@ $_currencyFieldSpec
 外币"东京吃拉面1200日元" → [{"amount":-1200,"time":"{{CURRENT_DATE}}T12:00:00","reason":"日本餐饮消费","category":"午餐","note":"拉面","type":"expense","currency":"JPY"}]
 外币"房租 1200 欧" → [{"amount":-1200,"time":"{{CURRENT_DATE}}T09:00:00","reason":"欧元房租支出","category":"房租","note":"房租","type":"expense","currency":"EUR"}]
 多笔"早上地铁5元，晚上买水果35元" → [{"amount":-5,"time":"{{CURRENT_DATE}}T09:00:00","reason":"地铁出行","category":"地铁","note":"地铁","type":"expense"},{"amount":-35,"time":"{{CURRENT_DATE}}T19:00:00","reason":"购买水果","category":"水果","note":"水果","type":"expense"}]
-再次确认：只输出纯 JSON 数组，按 amount→time→reason→category→note 顺序输出，餐饮必须先用 reason 核对 24 小时制时段再选 category。''';
+再次确认：只输出纯 JSON 数组，按 amount→discount→time→reason→category→note 顺序输出；截图/文字出现「立减/优惠/满减/平台补贴」金额时必须带 discount 字段；餐饮必须先用 reason 核对 24 小时制时段再选 category。''';
 
   /// 币种字段说明。**默认模板与「插入币种段落」补丁共用同一份**,避免两处漂移。
   ///

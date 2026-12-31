@@ -48,7 +48,7 @@ void main() {
       );
       expect(out.contains('{{SOURCE_PLATFORM_HINT}}'), isFalse);
       expect(out.contains('来源 App：'), isFalse);
-      expect(out, contains('10. channel:'));
+      expect(out, contains('11. channel:'));
     });
 
     test('有 sourcePackage（微信）时注入来源 App 提示；未知包名不注入', () {

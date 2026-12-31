@@ -334,9 +334,28 @@ void main() {
         inputSource: 'X',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('11. discount:'));
+      expect(out, contains('2. discount:'));
       expect(out, contains('禁止用「原价−实付」自行计算'));
       expect(out, contains('积分/余额/储值卡抵扣不算'));
+    });
+
+    test('discount 紧跟 amount（flash 模型易漏后段字段），银行立减示例与再次确认都点名', () {
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      // 字段表第 2 位：amount 之后紧跟 discount
+      expect(out.indexOf('1. amount:'), greaterThan(-1));
+      expect(out.indexOf('2. discount:'), greaterThan(out.indexOf('1. amount:')));
+      expect(out.indexOf('2. discount:'), lessThan(out.indexOf('3. time:')));
+      // 银行信用卡账单的「立减」示例（原图为"订单金额76.00 平安银行立减-1.88 实付74.12"）
+      expect(out, contains('平安银行立减-1.88'));
+      expect(out, contains('"discount":1.88'));
+      expect(out, contains('"discount":2.5'));
+      // 再次确认句也要点 discount
+      expect(out, contains('按 amount→discount→time→reason→category→note 顺序输出'));
+      expect(out, contains('必须带 discount 字段'));
     });
 
     test('热干面馆示例输出 discount:2.5，amount 仍为实付 -12.5', () {
