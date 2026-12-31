@@ -6,13 +6,13 @@
 > (BeeCount Software License v1.0); original copyright belongs to sunxiao (TNT-Likely).
 > Official repository: https://github.com/TNT-Likely/BeeCount
 >
-> The project introduction, badges and ecosystem links below are kept from the upstream README. The Release / Downloads / Last commit badges and the "Download APK" button point to this repository; other links (website, docs, donations, Telegram, etc.) point to the official project. **Modified APKs are published in [this repository's Releases](https://github.com/mohanli1/beecount-fork/releases/latest).** See [Changes from upstream](#changes-from-upstream) below.
+> The project introduction, feature descriptions and screenshots below are kept from the upstream README; downloads, updates and feedback are handled by this repository. **Modified APKs are published in [this repository's Releases](https://github.com/mohanli1/beecount-fork/releases/latest).** See [Changes from upstream](#changes-from-upstream) below.
 
 # BeeCount &nbsp; [中文](README.md)
 
 <div align="center">
 
-![GitHub stars](https://img.shields.io/github/stars/TNT-Likely/BeeCount?style=social)
+![GitHub stars](https://img.shields.io/github/stars/mohanli1/beecount-fork?style=social)
 ![License](https://img.shields.io/badge/license-Business%20Source%20License-orange.svg)
 ![Release](https://img.shields.io/github/v/release/mohanli1/beecount-fork?label=release&color=green)
 ![Downloads](https://img.shields.io/github/downloads/mohanli1/beecount-fork/total?color=blue)
@@ -28,14 +28,11 @@ Sync via BeeCount Cloud (self-hosted) / iCloud / Supabase / WebDAV / S3
 <a href="https://github.com/mohanli1/beecount-fork/releases/latest">
   <img src="https://img.shields.io/badge/Download%20APK-Releases-2E8B57?style=for-the-badge&logo=android&logoColor=white" alt="Download modified APK" height="64"/>
 </a>
-<a href="https://github.com/TNT-Likely/BeeCount-Cloud/blob/main/README.en.md">
-  <img src="https://img.shields.io/badge/Web%20(Self--Hosted)-4A90E2?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host Web" height="64"/>
-</a>
 
 <br/>
 <br/>
 
-[🌐 Website](https://count.beejz.com/en/) · [📖 Docs](https://count.beejz.com/en/docs/intro) · [Logo Design Challenge](https://github.com/TNT-Likely/BeeCount/issues/608) · [💝 Donate](#-donate) · [🤝 Business](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry) · [💬 Telegram](https://t.me/beecount) · [📦 APK](https://github.com/mohanli1/beecount-fork/releases/latest) · [🚀 TestFlight](https://testflight.apple.com/join/Eaw2rWxa)
+[📦 APK](https://github.com/mohanli1/beecount-fork/releases/latest) · [🐛 Issues](https://github.com/mohanli1/beecount-fork/issues) · [📝 Releases](https://github.com/mohanli1/beecount-fork/releases)
 
 </div>
 
@@ -53,32 +50,6 @@ Sync via BeeCount Cloud (self-hosted) / iCloud / Supabase / WebDAV / S3
 
 ---
 
-
-> 🤖 **New: [MCP](https://count.beejz.com/en/docs/mcp) support** — pair with [BeeCount Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) to drive your ledger from any MCP client.
-
----
-
-## ❤️ Sponsor
-
-<table>
-  <tr>
-    <td width="240" align="center">
-      <a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW"><img src="docs/sponsor/crazytoken/banner2-en.png" width="220" alt="CrazyToken"/></a>
-    </td>
-    <td>
-      <a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW"><b>CrazyToken</b></a> provides APIs for Claude, GPT, Gemini, Kimi, GLM, DeepSeek, Qwen, Grok, and other leading models to power conversational bookkeeping, receipt image recognition, and income &amp; expense organization.<br/>
-      💰 <b>As low as 0.05×</b>: save up to 99% with transparent token-level billing.<br/>
-      ✨ <b>Official native access</b>: no quality loss, no model substitution, no context compression—preserving the native model experience.<br/>
-      ⚡ <b>Fast &amp; stable, no concurrency caps</b>: smoother bookkeeping conversations and receipt recognition.<br/>
-      🎁 <b>$20 signup gift for new users</b>: register via the <a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW">exclusive link</a> to receive trial credits, plus top-up bonuses and <b>1-on-1 remote setup assistance</b> to help connect your model API.
-    </td>
-  </tr>
-</table>
-
-> 🤝 Want your project here? [Business inquiry](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry)
-
----
-
 ## 💡 Why BeeCount
 
 A lightweight, open-source, privacy-first **personal finance** and **expense tracking** app.
@@ -91,9 +62,7 @@ A lightweight, open-source, privacy-first **personal finance** and **expense tra
 | ❌ Premium features behind paywalls | ✅ **Completely free** (including AI / OCR / voice input) |
 | ❌ Ads / financial product recommendations | ✅ **Zero ads / zero tracking / zero data collection** |
 
-> **Platform support**: 🤖 Android 6.0+ (GitHub APK) / Android 7.0+ (Google Play) · 🍎 iOS 15.5+ · 🌐 Web (built into BeeCount Cloud, see below)
->
-> ~~📱 HarmonyOS — [Discontinued](https://github.com/TNT-Likely/beecount-openharmony)~~
+> **Platform support**: 🤖 Android 6.0+ (APK from this repository)
 
 ---
 
@@ -255,67 +224,6 @@ BeeCount offers 5 sync options. Your data, your control. **See [docs/cloud-setup
 
 ---
 
-## 🆕 BeeCount Cloud (Self-hosted)
-
-> **Sub-second multi-device sync + Web admin + multi-user isolation + AES-256 encrypted backup** — Recommended for users with NAS / VPS / Docker.
-
-### Highlights
-
-- 📱 **Real-time multi-device** — Phone A makes a change, Phone B and Web see it within seconds (WebSocket)
-- 🌐 **Built-in Web admin** — One Docker image = server + web; open server URL to use
-- 👥 **Multi-user isolation** — One server, many user accounts, each only sees their own data
-- 🤝 **Shared ledgers** — Owner generates an invite code; family / team join the same book. Owner / Editor roles, realtime sync, every transaction tagged with creator + last editor, plus member balance stats. iOS / Android / Web all supported.
-- 🔐 **AES-256 encrypted backup** — Multi-remote fan-out (R2 / S3 / WebDAV / B2), AES zip encryption — recoverable with standard tools even without the service
-
-### Deploy + Full Documentation
-
-Full Docker Compose deployment, backup system, PWA, and ops details live in the Cloud repo:
-
-**[👉 BeeCount-Cloud repo — One-click Docker deploy + full docs](https://github.com/TNT-Likely/BeeCount-Cloud)**
-
-### Web Admin Preview
-
-<div align="center">
-  <img src="preview/web/en-01-home.png" alt="Complete Web dashboard" width="800" />
-  <br/>
-  <sub>💰 Complete dashboard: income/expense, asset breakdown, category heatmap, trends and rankings (light mode)</sub>
-</div>
-
-<details>
-<summary>More Web screenshots</summary>
-
-<div align="center">
-  <img src="preview/web/en-02-transactions.png" alt="Web transactions with complete pagination" width="800" />
-  <br/>
-  <sub>📒 Transactions: keyword / category / account / date / tag multi-filter</sub>
-</div>
-
-<br/>
-
-<div align="center">
-  <img src="preview/web/en-05-assets.png" alt="Complete Web assets page" width="800" />
-  <br/>
-  <sub>💳 Account balances, asset composition and liabilities</sub>
-</div>
-
-<div align="center">
-  <img src="preview/web/en-04-attachments.png" alt="Full receipt, related transaction and preview controls" width="800" />
-  <br/>
-  <sub>🧾 Complete receipt preview, related transactions, zoom and original file download</sub>
-</div>
-
-<div align="center">
-  <img src="preview/web/en-03-devices.png" alt="Web device and session management" width="800" />
-</div>
-
-<div align="center">
-  <img src="preview/web/en-01-home-dark.png" alt="Complete Web dashboard in dark mode" width="800" />
-</div>
-
-</details>
-
----
-
 ## 🛠️ Development
 
 <details>
@@ -353,15 +261,11 @@ See [docs/contributing/CONTRIBUTING.md](docs/contributing/CONTRIBUTING.md) for d
 ## 🤝 Contributing
 
 <details>
-<summary>All contributions welcome</summary>
+<summary>Issues and suggestions are welcome</summary>
 
-BeeCount 4.0 is officially released! Whether you use the app, write code, design interfaces, or translate content, you're welcome to help make BeeCount better.
-
-- 🐛 **Bug reports**: Search existing [Issues](https://github.com/TNT-Likely/BeeCount/issues) first, then [open a report](https://github.com/TNT-Likely/BeeCount/issues/new) with the app version, device details, and reproduction steps.
-- 💡 **Feature ideas**: Share use cases and proposals in [Discussions · Ideas](https://github.com/TNT-Likely/BeeCount/discussions/new?category=ideas). For larger changes, please discuss the approach before implementation.
-- 💻 **Code**: Fork the [BeeCount repository](https://github.com/TNT-Likely/BeeCount), create a focused branch, implement and test your change, then open a Pull Request.
-- 🌍 **Translations and docs**: Help add languages, improve user guides, or clarify development documentation.
-- 🎨 **Design and UX**: Help improve UI/UX, components, and the overall visual experience. Design resources and interactive prototypes live in [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design), with the [Figma source file available here](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount). We're also inviting the community to join the [Logo Design Challenge](https://github.com/TNT-Likely/BeeCount/issues/608); see the [design brief and submission guide](https://github.com/TNT-Likely/BeeCount/blob/main/docs/branding/LOGO_DESIGN_CHALLENGE.md).
+- 🐛 **Bug reports**: Search existing [Issues](https://github.com/mohanli1/beecount-fork/issues) first, then [open a report](https://github.com/mohanli1/beecount-fork/issues/new) with the app version, device details, and reproduction steps.
+- 💡 **Feature ideas**: Share use cases and proposals in [Issues](https://github.com/mohanli1/beecount-fork/issues).
+- 💻 **Code**: Fork [this repository](https://github.com/mohanli1/beecount-fork), create a focused branch, implement and test your change, then open a Pull Request.
 
 **Before opening a PR:**
 - Keep each PR focused on one issue or improvement, and explain its motivation and scope.
@@ -373,6 +277,7 @@ BeeCount 4.0 is officially released! Whether you use the app, write code, design
 
 See the [contributing guide](docs/contributing/CONTRIBUTING.md) for the full workflow, development setup, coding conventions, and PR template.
 
+> For upstream features and issues, please use the upstream repository ([TNT-Likely/BeeCount](https://github.com/TNT-Likely/BeeCount)); this repository only maintains the fork's changes.
 
 </details>
 
@@ -394,76 +299,9 @@ A:
 **Q: How is data security ensured?**
 A: Use your own server / Storage / Bucket. WebDAV and S3 should use HTTPS. BeeCount Cloud backups are AES-256 encrypted by default.
 
-For more details, see [docs/cloud-setup_EN.md](docs/cloud-setup_EN.md) or [Issues](https://github.com/TNT-Likely/BeeCount/issues).
+For more details, see [docs/cloud-setup_EN.md](docs/cloud-setup_EN.md) or [Issues](https://github.com/mohanli1/beecount-fork/issues).
 
 </details>
-
----
-
-## 💝 Donate
-
-BeeCount and BeeCount Cloud are maintained by the same developer. If these projects help you, consider buying the developer a coffee ☕ to support continued development.
-
-### How to Donate
-
-[![PayPal](https://img.shields.io/badge/PayPal-Donate-0070BA?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/sunxiaoyes)
-[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sunxiao)
-
-<details><summary>Alipay / WeChat QR codes</summary>
-
-| Alipay | WeChat Pay |
-|:---:|:---:|
-| <img src="docs/donate/alipay.png" width="160" alt="Alipay"/> | <img src="docs/donate/wechat.png" width="160" alt="WeChat"/> |
-
-</details>
-
-<details>
-<summary>USDT</summary>
-
-**Binance Pay** — scan with the Binance app:
-
-<img src="docs/donate/binance.png" width="220" alt="Binance Pay QR code"/>
-
-**On-chain USDT (TRC20)** — scan with any TRON wallet:
-
-Address: `TKBV69B2AoU67p3vDhnJUbMJtZ1DxuUF5C`
-
-<img src="docs/donate/trc20.png" width="220" alt="USDT TRC20 address QR code"/>
-
-</details>
-
-### Supporters
-
-<div>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/rui.svg" width="44" height="44" alt="*Rui" /><br/>¥720</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/fishdivinity"><img src="assets/avatars/fishdivinity.png" width="44" height="44" alt="fishdivinity" /></a><br/>¥150</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/ttxinn"><img src="https://github.com/ttxinn.png" width="44" height="44" alt="Nwalker" /></a><br/>¥100</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/HowcanoeWang"><img src="https://github.com/HowcanoeWang.png" width="44" height="44" alt="HowcanoeWang" /></a><br/>¥98</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/542474846"><img src="https://github.com/542474846.png" width="44" height="44" alt="542474846" /></a><br/>¥66</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/shd1ve"><img src="https://github.com/shd1ve.png" width="44" height="44" alt="wyhhhh" /></a><br/>¥66</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/wen.svg" width="44" height="44" alt="*Wen" /><br/>¥50</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/JOHN-2025"><img src="https://github.com/JOHN-2025.png" width="44" height="44" alt="JOHN-2025" /></a><br/>¥30</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/idedele"><img src="https://github.com/idedele.png" width="44" height="44" alt="LiuYuan" /></a><br/>¥28.88</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/shao.svg" width="44" height="44" alt="*Shao" /><br/>¥15</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/te.svg" width="44" height="44" alt="*Te" /><br/>¥15</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/qiao.svg" width="44" height="44" alt="*Qiao" /><br/>¥12</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/birdnofoots"><img src="https://github.com/birdnofoots.png" width="44" height="44" alt="birdnofoots" /></a><br/>¥10</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/charieswang72-pro"><img src="https://github.com/charieswang72-pro.png" width="44" height="44" alt="Charies" /></a><br/>¥10</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/SeanHuang413"><img src="https://github.com/SeanHuang413.png" width="44" height="44" alt="Chunfengting" /></a><br/>¥9.99</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/ge.svg" width="44" height="44" alt="*Ge" /><br/>¥6</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/zifengfanzhuo"><img src="https://github.com/zifengfanzhuo.png" width="44" height="44" alt="Zifeng" /></a><br/>¥5</td></tr></table>
-  <br clear="all"/>
-</div>
-
-> 💡 Already donated? [Submit info](https://github.com/TNT-Likely/BeeCount/issues/new?template=donation_info.yml) to appear in the supporter list.
-
----
-
-## 🤝 Business Inquiries
-
-For commercial licensing, deployment assistance, custom development, or partnerships, email us with a brief description of your needs and use case.
-
-**[📧 sunxiaoyes@outlook.com](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry)**
 
 ---
 
@@ -490,24 +328,10 @@ For commercial licensing pricing and process, see [COMMERCIAL_LICENSE.md](COMMER
 
 ---
 
-## 📦 Related Projects
-
-| Project | Description |
-|---|---|
-| [BeeCount-Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) | Self-hosted sync server + Web admin (FastAPI + React) |
-| [BeeCount-Website](https://github.com/TNT-Likely/BeeCount-Website) | Website / docs repo |
-| [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design) | v4 design source: screens, interactive HTML prototypes, component specs, review boards, and the [Figma source file](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount) |
-| [beecount-openharmony](https://github.com/TNT-Likely/beecount-openharmony) | HarmonyOS version (discontinued) |
-| [honeycomb](https://github.com/TNT-Likely/honeycomb) | Claude Code plugin marketplace (skills/agents used for developing this project) |
-
----
-
 ## 🙏 Acknowledgments
 
-Thanks to [Guhe Bake (Internet Pure Land)](https://www.ghxi.com/) and [Star Mochen](https://mp.weixin.qq.com/s/HieVbKzpdUvnoaCa_9xjkA) for promoting this project.
+Thanks to the original author sunxiao ([TNT-Likely/BeeCount](https://github.com/TNT-Likely/BeeCount)) and everyone who has contributed code, suggestions, or feedback to the upstream project.
 
-Thanks to everyone who has contributed code, suggestions, or feedback to BeeCount!
-
-For questions or suggestions, please raise an [Issue](https://github.com/TNT-Likely/BeeCount/issues) or join the [Discussions](https://github.com/TNT-Likely/BeeCount/discussions).
+This repository is an unofficial personal fork. For questions or suggestions, please raise an [Issue](https://github.com/mohanli1/beecount-fork/issues) in this repository.
 
 **BeeCount 🐝 — Making accounting simple and secure**

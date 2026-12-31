@@ -5,13 +5,13 @@
 > 应用内「检查更新」与 Release 下载指向本仓库；源代码遵循 [LICENSE](LICENSE)（BeeCount 软件许可协议 v1.0），
 > 原始版权归 sunxiao（TNT-Likely）所有。官方仓库：https://github.com/TNT-Likely/BeeCount
 >
-> 下方项目介绍、徽章与生态链接沿用上游 README：Release / Downloads / Last commit 徽章与「下载修改版 APK」按钮已改指本仓库，其余（官网、文档、捐赠、Telegram 等）仍指官方项目。**修改版 APK 请到[本仓库 Releases](https://github.com/mohanli1/beecount-fork/releases/latest) 下载**；本修改版相对上游的改动见下方「本修改版相对上游的改动」一节。
+> 下方项目介绍、功能介绍与截图沿用上游 README（文案与图片来自上游项目）；下载、更新与反馈均以本仓库为准：**修改版 APK 请到[本仓库 Releases](https://github.com/mohanli1/beecount-fork/releases/latest) 下载**；本修改版相对上游的改动见下方「本修改版相对上游的改动」一节。
 
 # 蜜蜂记账(BeeCount) &nbsp; [English](README_EN.md)
 
 <div align="center">
 
-![GitHub stars](https://img.shields.io/github/stars/TNT-Likely/BeeCount?style=social)
+![GitHub stars](https://img.shields.io/github/stars/mohanli1/beecount-fork?style=social)
 ![License](https://img.shields.io/badge/license-Business%20Source%20License-orange.svg)
 ![Release](https://img.shields.io/github/v/release/mohanli1/beecount-fork?label=release&color=green)
 ![Downloads](https://img.shields.io/github/downloads/mohanli1/beecount-fork/total?color=blue)
@@ -27,14 +27,11 @@
 <a href="https://github.com/mohanli1/beecount-fork/releases/latest">
   <img src="https://img.shields.io/badge/Download%20APK-Releases-2E8B57?style=for-the-badge&logo=android&logoColor=white" alt="Download modified APK" height="64"/>
 </a>
-<a href="https://github.com/TNT-Likely/BeeCount-Cloud">
-  <img src="https://img.shields.io/badge/Web%20(Self--Hosted)-4A90E2?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host Web" height="64"/>
-</a>
 
 <br/>
 <br/>
 
-[🌐 官网](https://count.beejz.com) · [📖 文档](https://count.beejz.com/docs/intro) · [Logo 设计共创](https://github.com/TNT-Likely/BeeCount/issues/608) · [💝 捐赠](#-捐赠支持) · [🤝 商务合作](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry) · [💬 Telegram](https://t.me/beecount) · [📦 APK](https://github.com/mohanli1/beecount-fork/releases/latest) · [🚀 TestFlight](https://testflight.apple.com/join/Eaw2rWxa)
+[📦 APK](https://github.com/mohanli1/beecount-fork/releases/latest) · [🐛 Issues](https://github.com/mohanli1/beecount-fork/issues) · [📝 更新日志](https://github.com/mohanli1/beecount-fork/releases)
 
 </div>
 
@@ -52,31 +49,6 @@
 
 ---
 
-> 🤖 **新:[MCP](https://count.beejz.com/docs/mcp) 支持** — 搭配 [BeeCount Cloud](https://github.com/TNT-Likely/BeeCount-Cloud),用 LLM 直接管账本。
-
----
-
-## ❤️ 赞助商
-
-<table>
-  <tr>
-    <td width="240" align="center">
-      <a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW"><img src="docs/sponsor/crazytoken/banner2-cn.png" width="220" alt="CrazyToken"/></a>
-    </td>
-    <td>
-      <a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW"><b>CrazyToken</b></a> 提供 Claude、GPT、Gemini、Kimi、GLM、DeepSeek、Qwen、Grok 等主流模型 API，为 AI 对话记账、票据图片识别与收支信息整理提供模型支持。<br/>
-      💰 <b>低至 0.05×</b>：最高省 99%，Token 级账单透明可查。<br/>
-      ✨ <b>官方原生通道</b>：不掺水、不混模、不压缩长上下文，保持模型原生输出体验。<br/>
-      ⚡ <b>稳定高速，高并发不限流</b>：让记账对话与票据识别响应更顺畅。<br/>
-      🎁 <b>新用户注册赠送 $20</b>：通过<a href="https://www.aiyoyoo.com/register?aff=QEE6VZQ5X6BW">专属链接</a>注册即领体验额度，充值额外加赠；提供 <b>1 对 1 真人远程配置服务</b>，协助完成模型 API 接入。
-    </td>
-  </tr>
-</table>
-
-> 🤝 想在这里展示你的项目？[商务合作](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry)
-
----
-
 ## 💡 为什么选择蜜蜂记账
 
 一款轻量、开源、隐私可控的**个人财务管理**和**支出追踪** App。
@@ -89,9 +61,7 @@
 | ❌ 高级功能付费墙 | ✅ **完全免费**(包括 AI / OCR / 语音记账) |
 | ❌ 广告 / 理财推荐 | ✅ **零广告 / 零追踪 / 零数据收集** |
 
-> **平台支持**:🤖 Android 6.0+(GitHub APK)/Android 7.0+(Google Play) · 🍎 iOS 15.5+ · 🌐 Web(BeeCount Cloud 自带,见下文)
->
-> ~~📱 HarmonyOS — [已停止更新](https://github.com/TNT-Likely/beecount-openharmony)~~
+> **平台支持**:🤖 Android 6.0+（本仓库 APK）
 
 ---
 
@@ -253,67 +223,6 @@ v4 真实 App 界面与操作演示，使用独立模拟器和合成示例数据
 
 ---
 
-## 🆕 BeeCount Cloud 自建云
-
-> **多端实时秒级同步 + Web 管理端 + 多用户独立 + AES-256 加密备份** — 推荐有 NAS / VPS / Docker 环境的用户。
-
-### 核心能力
-
-- 📱 **多设备实时协同** — 手机 A 改一笔,手机 B 和 Web 几秒内看到(WebSocket 推送)
-- 🌐 **自带 Web 管理端** — 一个 Docker 镜像 = server + web,浏览器直接打开服务器地址即用
-- 👥 **多用户独立** — 一个服务器多人注册,数据互相隔离
-- 🤝 **共享账本** — Owner 一键生成邀请码,家人 / 团队加入同一本,Owner / Editor 双角色,实时同步 + 每笔交易标记"谁记的 / 谁编辑的" + 成员收支统计(三端等价)
-- 🔐 **AES-256 加密备份** — 多远端 fan-out(R2 / S3 / WebDAV / B2),备份用 AES zip 加密,丢失服务也能用标准解压工具自助恢复
-
-### 部署 + 完整文档
-
-完整 Docker Compose 部署教程、备份系统、PWA、运维细节都在 Cloud 仓库:
-
-**[👉 BeeCount-Cloud 仓库 — 一键 Docker 部署 + 完整文档](https://github.com/TNT-Likely/BeeCount-Cloud)**
-
-### Web 管理端预览
-
-<div align="center">
-  <img src="preview/web/zh-01-home.png" alt="Web 首页完整页面" width="800" />
-  <br/>
-  <sub>💰 首页：收支、资产构成、分类热力、趋势与排行榜完整展示（浅色模式）</sub>
-</div>
-
-<details>
-<summary>更多 Web 截图</summary>
-
-<div align="center">
-  <img src="preview/web/zh-02-transactions.png" alt="Web 交易列表与完整分页" width="800" />
-  <br/>
-  <sub>📒 交易列表:关键字 / 分类 / 账户 / 日期 / 标签多维筛选</sub>
-</div>
-
-<br/>
-
-<div align="center">
-  <img src="preview/web/zh-05-assets.png" alt="Web 资产管理完整页面" width="800" />
-  <br/>
-  <sub>💳 账户余额、资产构成与负债总览</sub>
-</div>
-
-<div align="center">
-  <img src="preview/web/zh-04-attachments.png" alt="Web 小票原图、关联流水与预览工具" width="800" />
-  <br/>
-  <sub>🧾 完整小票预览、关联流水、缩放与原件下载</sub>
-</div>
-
-<div align="center">
-  <img src="preview/web/zh-03-devices.png" alt="Web 设备与会话管理" width="800" />
-</div>
-
-<div align="center">
-  <img src="preview/web/zh-01-home-dark.png" alt="Web 首页完整页面（暗黑模式）" width="800" />
-</div>
-
-</details>
-
----
-
 ## 🛠️ 开发指南
 
 <details>
@@ -351,15 +260,11 @@ flutter build apk --flavor prod --release
 ## 🤝 参与贡献
 
 <details>
-<summary>欢迎所有形式的贡献</summary>
+<summary>欢迎提交问题反馈与改进建议</summary>
 
-BeeCount 4.0 已正式上线。无论你是日常用户、开发者、设计师还是译者，都欢迎参与，让蜜蜂记账变得更好。
-
-- 🐛 **问题反馈**：发现 Bug？请先搜索已有 [Issues](https://github.com/TNT-Likely/BeeCount/issues)，再[提交问题](https://github.com/TNT-Likely/BeeCount/issues/new)，尽量附上版本、设备信息和复现步骤。
-- 💡 **功能建议**：欢迎在 [Discussions · Ideas](https://github.com/TNT-Likely/BeeCount/discussions/new?category=ideas) 交流使用场景与想法；较大的改动建议先讨论，再开始实现。
-- 💻 **代码贡献**：从 [BeeCount 仓库](https://github.com/TNT-Likely/BeeCount) Fork，创建独立分支，完成修改与测试后提交 Pull Request。
-- 🌍 **翻译与文档**：欢迎补充语言、完善使用文档和开发说明。
-- 🎨 **设计与体验**：欢迎参与 UI/UX、组件和整体视觉体验改进；设计资源与交互原型见 [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design)，也可以直接查看 [Figma 设计源文件](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount)。同时欢迎参与 [Logo 社区共创](https://github.com/TNT-Likely/BeeCount/issues/608)，详见[设计需求与投稿规范](https://github.com/TNT-Likely/BeeCount/blob/main/docs/branding/LOGO_DESIGN_CHALLENGE.md)。
+- 🐛 **问题反馈**：发现 Bug？请先搜索已有 [Issues](https://github.com/mohanli1/beecount-fork/issues)，再[提交问题](https://github.com/mohanli1/beecount-fork/issues/new)，尽量附上版本、设备信息和复现步骤。
+- 💡 **功能建议**：欢迎在 [Issues](https://github.com/mohanli1/beecount-fork/issues) 中交流使用场景与想法。
+- 💻 **代码贡献**：Fork [本仓库](https://github.com/mohanli1/beecount-fork)，创建 `feature/*` 或 `fix/*` 分支，完成修改与测试后提交 Pull Request。
 
 **提交 PR 前请留意：**
 - 一个 PR 尽量聚焦一个问题或一项改进，并说明修改动机与影响范围。
@@ -371,6 +276,7 @@ BeeCount 4.0 已正式上线。无论你是日常用户、开发者、设计师�
 
 详细流程、开发环境、代码规范和 PR 模板请查看[贡献指南](docs/contributing/CONTRIBUTING_ZH.md)。
 
+> 上游项目（[TNT-Likely/BeeCount](https://github.com/TNT-Likely/BeeCount)）的功能建议与问题请提交至上游仓库；本仓库只维护修改版相关改动。
 
 </details>
 
@@ -392,76 +298,9 @@ A:
 **Q: 如何确保数据安全?**
 A: 使用自己的服务器 / Storage / Bucket,WebDAV 和 S3 建议 HTTPS 加密传输。BeeCount Cloud 备份默认 AES-256 加密。
 
-更多详情见 [docs/cloud-setup.md](docs/cloud-setup.md) 或 [Issues](https://github.com/TNT-Likely/BeeCount/issues)。
+更多详情见 [docs/cloud-setup.md](docs/cloud-setup.md) 或 [Issues](https://github.com/mohanli1/beecount-fork/issues)。
 
 </details>
-
----
-
-## 💝 捐赠支持
-
-BeeCount 和 BeeCount Cloud 由同一作者维护。如果这些项目对你有帮助，欢迎请作者喝杯咖啡 ☕，支持持续开发。
-
-### 捐赠方式
-
-[![PayPal](https://img.shields.io/badge/PayPal-Donate-0070BA?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/sunxiaoyes)
-[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sunxiao)
-
-<details><summary>支付宝 / 微信二维码</summary>
-
-| 支付宝 | 微信支付 |
-|:---:|:---:|
-| <img src="docs/donate/alipay.png" width="160" alt="支付宝"/> | <img src="docs/donate/wechat.png" width="160" alt="微信支付"/> |
-
-</details>
-
-<details>
-<summary>USDT</summary>
-
-**币安 Pay**（币安 App 内扫码转账）：
-
-<img src="docs/donate/binance.png" width="220" alt="币安 Pay 收款码"/>
-
-**链上 USDT（TRC20）**——任意 TRON 钱包扫码：
-
-地址：`TKBV69B2AoU67p3vDhnJUbMJtZ1DxuUF5C`
-
-<img src="docs/donate/trc20.png" width="220" alt="USDT TRC20 地址二维码"/>
-
-</details>
-
-### 感谢支持者
-
-<div>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/rui.svg" width="44" height="44" alt="*睿" /><br/>¥720</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/fishdivinity"><img src="assets/avatars/fishdivinity.png" width="44" height="44" alt="fishdivinity" /></a><br/>¥150</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/ttxinn"><img src="https://github.com/ttxinn.png" width="44" height="44" alt="Nwalker" /></a><br/>¥100</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/HowcanoeWang"><img src="https://github.com/HowcanoeWang.png" width="44" height="44" alt="浩瀚猫" /></a><br/>¥98</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/542474846"><img src="https://github.com/542474846.png" width="44" height="44" alt="542474846" /></a><br/>¥66</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/shd1ve"><img src="https://github.com/shd1ve.png" width="44" height="44" alt="wyhhhh" /></a><br/>¥66</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/wen.svg" width="44" height="44" alt="*文" /><br/>¥50</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/JOHN-2025"><img src="https://github.com/JOHN-2025.png" width="44" height="44" alt="JOHN-2025" /></a><br/>¥30</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/idedele"><img src="https://github.com/idedele.png" width="44" height="44" alt="刘源" /></a><br/>¥28.88</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/shao.svg" width="44" height="44" alt="*邵" /><br/>¥15</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/te.svg" width="44" height="44" alt="*特" /><br/>¥15</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/qiao.svg" width="44" height="44" alt="*桥" /><br/>¥12</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/birdnofoots"><img src="https://github.com/birdnofoots.png" width="44" height="44" alt="birdnofoots" /></a><br/>¥10</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/charieswang72-pro"><img src="https://github.com/charieswang72-pro.png" width="44" height="44" alt="Charies" /></a><br/>¥10</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/SeanHuang413"><img src="https://github.com/SeanHuang413.png" width="44" height="44" alt="春风亭" /></a><br/>¥9.99</td></tr></table>
-  <table align="left"><tr><td align="center"><img src="assets/avatars/ge.svg" width="44" height="44" alt="*哥" /><br/>¥6</td></tr></table>
-  <table align="left"><tr><td align="center"><a href="https://github.com/zifengfanzhuo"><img src="https://github.com/zifengfanzhuo.png" width="44" height="44" alt="紫风" /></a><br/>¥5</td></tr></table>
-  <br clear="all"/>
-</div>
-
-> 💡 已捐赠?[提交信息](https://github.com/TNT-Likely/BeeCount/issues/new?template=donation_info.yml) 展示在支持者列表中。
-
----
-
-## 🤝 商务合作
-
-欢迎商业授权、部署协助、定制开发与合作咨询。请邮件联系，并简要说明你的需求与使用场景。
-
-**[📧 sunxiaoyes@outlook.com](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry)**
 
 ---
 
@@ -488,24 +327,10 @@ BeeCount 和 BeeCount Cloud 由同一作者维护。如果这些项目对你有�
 
 ---
 
-## 📦 相关项目
-
-| 项目 | 说明 |
-|---|---|
-| [BeeCount-Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) | 自建云同步服务端 + Web 管理端(FastAPI + React) |
-| [BeeCount-Website](https://github.com/TNT-Likely/BeeCount-Website) | 官网 / 文档仓库 |
-| [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design) | 4.0 设计源：页面设计、可交互 HTML 原型、组件规范与评审看板；[Figma 设计源文件](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount) |
-| [beecount-openharmony](https://github.com/TNT-Likely/beecount-openharmony) | 鸿蒙版本(已停止更新) |
-| [honeycomb](https://github.com/TNT-Likely/honeycomb) | Claude Code 开发脚手架插件市场(本项目开发用的 skills/agents 集合) |
-
----
-
 ## 🙏 致谢
 
-感谢 [果核剥壳 - 互联网的净土](https://www.ghxi.com/)、[星之墨辰](https://mp.weixin.qq.com/s/HieVbKzpdUvnoaCa_9xjkA) 对本项目的宣传。
+感谢 [TNT-Likely/BeeCount](https://github.com/TNT-Likely/BeeCount) 原作者 sunxiao 及所有为上游项目贡献代码、提出建议和反馈问题的朋友们。
 
-感谢所有为蜜蜂记账项目贡献代码、提出建议和反馈问题的朋友们!
-
-如有问题或建议,欢迎在 [Issues](https://github.com/TNT-Likely/BeeCount/issues) 中提出,或在 [Discussions](https://github.com/TNT-Likely/BeeCount/discussions) 中参与讨论。
+本仓库是个人非官方修改版，问题与建议欢迎在[本仓库 Issues](https://github.com/mohanli1/beecount-fork/issues) 中提出。
 
 **蜜蜂记账 🐝 — 让记账变得简单而安全**
