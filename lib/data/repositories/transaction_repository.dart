@@ -233,6 +233,8 @@ abstract class TransactionRepository {
     int? reimbursementOfTxId,
     // v46 支付渠道：稳定 key（see PaymentChannels），null = 未记录。
     String? paymentChannel,
+    // v49 优惠金额（原价 − 实付，> 0 才写）；仅支出有效，null = 无优惠。
+    double? discountAmount,
   });
 
   /// 批量新增交易，单事务内插入，返回插入条数。
@@ -296,6 +298,9 @@ abstract class TransactionRepository {
     // v46 支付渠道：null=不改动既有值；clearPaymentChannel=true 显式清空为 NULL。
     String? paymentChannel,
     bool clearPaymentChannel = false,
+    // v49 优惠金额：null=不改动既有值；clearDiscountAmount=true 显式清空为 NULL。
+    double? discountAmount,
+    bool clearDiscountAmount = false,
   });
 
   /// 删除交易

@@ -11843,4 +11843,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String paymentChannelTxCount(int count) {
     return '$count건';
   }
+
+  @override
+  String transactionDiscountBadge(String amount) {
+    return '할인 $amount';
+  }
+
+  @override
+  String get recordingDiscountLabel => '할인';
+
+  @override
+  String get recordingDiscountHint => '할인 금액';
+
+  @override
+  String get recordingDiscountInvalid => '할인 금액 형식이 올바르지 않습니다';
 }

@@ -115,6 +115,9 @@ class CalendarTransactions extends ConsumerWidget {
                             paymentChannel: item.t.type == 'transfer'
                                 ? null
                                 : item.t.paymentChannel,
+                            discountAmount: item.t.type == 'expense'
+                                ? item.t.discountAmount
+                                : null,
                             tags: item.tags.isEmpty
                                 ? null
                                 : item.tags

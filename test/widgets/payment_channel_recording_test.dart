@@ -1,5 +1,6 @@
-// v46.1 卡片布局（参考稿 `_buildReplicaLayout`）支付渠道入口：
-// - 新建/编辑支出在胶囊行（默认账本之后、账户之前）显示「支付渠道」胶囊，可手动选择并随保存结果提交；
+// v49 卡片布局（参考稿 `_buildReplicaLayout`）支付渠道 + 账户合并胶囊：
+// - 新建/编辑支出在胶囊行（默认账本之后）显示「渠道 logo · 账户 logo」紧凑胶囊（不显示文字），
+//   左侧点开渠道弹层、右侧点开账户弹层，可手动选择并随保存结果提交；
 // - 选钱包账户自动补渠道（仅「自动识别」且用户未手改时），手改后不被覆盖；
 // - 编辑旧数据（无渠道 + 钱包账户）不自动回填；
 // - 转账/借贷不显示。
@@ -15,6 +16,7 @@ import 'package:beecount/l10n/app_localizations.dart';
 import 'package:beecount/pages/transaction/recording/bindings/amount_editor_sheet.dart';
 import 'package:beecount/providers/database_providers.dart';
 import 'package:beecount/providers/ui_state_providers.dart';
+import 'package:beecount/widgets/payment_route_logos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -96,6 +98,19 @@ void main() {
   Finder channelRow() => find.byKey(const ValueKey('recording-payment-channel'));
   Finder accountCapsule() => find.byKey(const ValueKey('recording-account'));
 
+  /// v49：第二行改为「渠道 logo · 账户 logo」合并胶囊，不显示文字；
+  /// 断言路由组件状态与 Tooltip 完整文案（支付渠道 · 链路预览）。
+  PaymentRouteLogos route(WidgetTester t) =>
+      t.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+
+  void expectRoute(WidgetTester t, String? channel, String? accountName,
+      String tooltip) {
+    final r = route(t);
+    expect(r.channel, channel);
+    expect(r.accountName, accountName);
+    expect(find.byTooltip(tooltip), findsOneWidget);
+  }
+
   Future<void> tapKey(WidgetTester t, String value) async {
     await t.tap(find.byKey(ValueKey('recording-key-$value')));
     await t.pump();
@@ -121,7 +136,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(channelRow(), findsOneWidget);
-    expect(find.text('支付渠道 · 自动识别'), findsOneWidget);
+    expectRoute(t, null, null, '支付渠道 · 自动识别');
 
     await tapKey(t, '1');
     await tapKey(t, '2');
@@ -135,7 +150,7 @@ void main() {
     await t.tap(find.byKey(
         const ValueKey('recording-payment-channel-option-alipay')));
     await t.pumpAndSettle();
-    expect(find.text('支付渠道 · 支付宝'), findsOneWidget);
+    expectRoute(t, 'alipay', null, '支付渠道 · 支付宝');
 
     await t.tap(find.byKey(const ValueKey('recording-save')));
     await t.pumpAndSettle();
@@ -155,19 +170,19 @@ void main() {
     await tapKey(t, '5');
     // 选「微信零钱」→ 自动补 微信支付，并显示链路预览
     await pickAccount(t, '微信零钱');
-    expect(find.text('支付渠道 · 微信支付 → 微信零钱'), findsOneWidget);
+    expectRoute(t, 'wechat', '微信零钱', '支付渠道 · 微信支付 → 微信零钱');
 
     // 手改成京东支付，再换回同一钱包账户：不再自动覆盖
     await pickChannel(t, 'jd');
-    expect(find.text('支付渠道 · 京东支付 → 微信零钱'), findsOneWidget);
+    expectRoute(t, 'jd', '微信零钱', '支付渠道 · 京东支付 → 微信零钱');
     await pickAccount(t, '微信零钱');
-    expect(find.text('支付渠道 · 京东支付 → 微信零钱'), findsOneWidget);
+    expectRoute(t, 'jd', '微信零钱', '支付渠道 · 京东支付 → 微信零钱');
 
     // 选非钱包账户不影响渠道；「自动识别」按当前钱包账户补渠道
     await pickAccount(t, '招行信用卡');
-    expect(find.text('支付渠道 · 京东支付 → 招行信用卡'), findsOneWidget);
+    expectRoute(t, 'jd', '招行信用卡', '支付渠道 · 京东支付 → 招行信用卡');
     await pickChannel(t, '__auto__');
-    expect(find.text('支付渠道 · 自动识别'), findsOneWidget);
+    expectRoute(t, null, '招行信用卡', '支付渠道 · 自动识别');
 
     await pickChannel(t, 'wechat');
     await pickAccount(t, '微信零钱');
@@ -183,7 +198,7 @@ void main() {
     await t.pumpAndSettle();
     await tapKey(t, '3');
     await pickAccount(t, '招行信用卡');
-    expect(find.text('支付渠道 · 自动识别'), findsOneWidget);
+    expectRoute(t, null, '招行信用卡', '支付渠道 · 自动识别');
     expect(t.takeException(), isNull);
     await flushTimers(t);
   });
@@ -195,7 +210,7 @@ void main() {
     ));
     await t.pumpAndSettle();
     // 旧数据：accountId 有值、paymentChannel 为空 → 显示自动识别，不偷偷补
-    expect(find.text('支付渠道 · 自动识别'), findsOneWidget);
+    expectRoute(t, null, '微信零钱', '支付渠道 · 自动识别');
 
     await t.pumpWidget(host(
       initialAccountId: cardId,
@@ -203,7 +218,7 @@ void main() {
       initialAmount: 20,
     ));
     await t.pumpAndSettle();
-    expect(find.text('支付渠道 · 微信支付 → 招行信用卡'), findsOneWidget);
+    expectRoute(t, 'wechat', '招行信用卡', '支付渠道 · 微信支付 → 招行信用卡');
     expect(t.takeException(), isNull);
     await flushTimers(t);
   });

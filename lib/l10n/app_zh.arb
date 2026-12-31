@@ -5318,5 +5318,9 @@
   "paymentChannelAccountUnrecognizedAction": "账户未识别 · 点击补选",
   "paymentChannelDistributionHint": "点渠道看账户分布",
   "paymentChannelAccountBreakdown": "付款账户分布",
-  "paymentChannelTxCount": "{count} 笔"
+  "paymentChannelTxCount": "{count} 笔",
+  "transactionDiscountBadge": "已优惠 {amount}",
+  "recordingDiscountLabel": "优惠",
+  "recordingDiscountHint": "优惠金额",
+  "recordingDiscountInvalid": "优惠金额格式不正确"
 }

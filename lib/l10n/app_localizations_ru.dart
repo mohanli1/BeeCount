@@ -12297,4 +12297,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String paymentChannelTxCount(int count) {
     return '$count операций';
   }
+
+  @override
+  String transactionDiscountBadge(String amount) {
+    return 'Скидка $amount';
+  }
+
+  @override
+  String get recordingDiscountLabel => 'Скидка';
+
+  @override
+  String get recordingDiscountHint => 'Сумма скидки';
+
+  @override
+  String get recordingDiscountInvalid => 'Неверная сумма скидки';
 }

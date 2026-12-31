@@ -22059,6 +22059,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} entries'**
   String paymentChannelTxCount(int count);
+
+  /// No description provided for @transactionDiscountBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {amount}'**
+  String transactionDiscountBadge(String amount);
+
+  /// No description provided for @recordingDiscountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get recordingDiscountLabel;
+
+  /// No description provided for @recordingDiscountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount amount'**
+  String get recordingDiscountHint;
+
+  /// No description provided for @recordingDiscountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid discount amount'**
+  String get recordingDiscountInvalid;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

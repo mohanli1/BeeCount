@@ -631,6 +631,7 @@ void main() {
           reimbursementAccountId: null,
           reimbursementDate: null,
           paymentChannel: null,
+          discountAmount: 0,
         );
     for (final bad in [
       (to: cnyFrom, result: draft()),

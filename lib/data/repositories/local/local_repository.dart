@@ -422,6 +422,7 @@ class LocalRepository extends BaseRepository {
     int? refundOfTxId,
     int? reimbursementOfTxId,
     String? paymentChannel,
+    double? discountAmount,
   }) async {
     // v30 带折算兜底(02 §六):任何调用方(单币种记账/AI/周期模板)未传两字段
     // 时在此补齐 —— 外币先查有效汇率,取不到才 =amount(命中 L11 检测可捞回)。
@@ -456,6 +457,7 @@ class LocalRepository extends BaseRepository {
         refundOfTxId: refundOfTxId,
         reimbursementOfTxId: reimbursementOfTxId,
         paymentChannel: paymentChannel,
+        discountAmount: discountAmount,
       );
       if (changeTracker != null) {
         final tx = await _transactionRepo.getTransactionById(id);
@@ -542,6 +544,8 @@ class LocalRepository extends BaseRepository {
     double? reimbursedAmount,
     String? paymentChannel,
     bool clearPaymentChannel = false,
+    double? discountAmount,
+    bool clearDiscountAmount = false,
     bool allowLoanLinked = false,
     bool allowReimbursementLinked = false,
   }) async {
@@ -666,6 +670,8 @@ class LocalRepository extends BaseRepository {
         reimbursedAmount: reimbursedAmount,
         paymentChannel: paymentChannel,
         clearPaymentChannel: clearPaymentChannel,
+        discountAmount: discountAmount,
+        clearDiscountAmount: clearDiscountAmount,
       );
       if (changeTracker != null && old?.syncId != null) {
         final updated = await _transactionRepo.getTransactionById(id);

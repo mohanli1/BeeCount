@@ -25,6 +25,9 @@ class BeeTransactionRow extends StatelessWidget {
       this.incomeIsRed = true,
       this.showFullDate = false,
       this.accountName,
+      this.accountLogo,
+      this.accountLogoWidth = 46,
+      this.discountLabel,
       this.categoryLabel,
       this.categoryActionLabel,
       this.ledgerName,
@@ -60,6 +63,14 @@ class BeeTransactionRow extends StatelessWidget {
       ledgerName;
   final DateTime? happenedAt;
   final Color? amountColor;
+
+  /// 自定义账户徽标（如支付渠道/银行图标链）。非空时账户槽渲染它而不是
+  /// [accountName] 文本；[accountName] 仍用于字段弹层与无障碍文案。
+  final Widget? accountLogo;
+  final double accountLogoWidth;
+
+  /// 金额左侧的优惠小标签（如「已优惠 ¥1」）。为 null 或 [hidden] 时不显示。
+  final String? discountLabel;
 
   /// Containers that already provide list gutters can align rows to headers.
   final double? horizontalInset;
@@ -193,6 +204,10 @@ class BeeTransactionRow extends StatelessWidget {
         style(14, color: theme.colorScheme.onSurface, weight: FontWeight.w500);
     final secondaryStyle = style(10.5);
     final smallStyle = style(10, height: 1.2);
+    final discountStyle = style(10,
+        color: theme.colorScheme.primary, weight: FontWeight.w500, height: 1.1);
+    final hasDiscount =
+        discountLabel != null && discountLabel!.isNotEmpty && !hidden;
     final timestampStyle = style(9.5);
     final moneyStyle = style(16,
             color: amountColor ??
@@ -219,6 +234,8 @@ class BeeTransactionRow extends StatelessWidget {
 
     double measure(String text, TextStyle textStyle) =>
         spanWidth(TextSpan(text: text, style: textStyle));
+    final discountWidth =
+        hasDiscount ? measure(discountLabel!, discountStyle) + 10 + 4 : 0.0;
     final time = formatBeeTransactionTimestamp(happenedAt,
         showTime: showTime, showFullDate: showFullDate);
     final account = _account?.isNotEmpty == true ? _account : null;
@@ -239,9 +256,11 @@ class BeeTransactionRow extends StatelessWidget {
     }
 
     final metrics = TransactionRowMetrics(
-      amount: spanWidth(moneySpan),
+      amount: spanWidth(moneySpan) + discountWidth,
       minimumTitle: scaler.scale(45),
-      account: account == null ? 0 : measure(account, secondaryStyle) + 15,
+      account: accountLogo != null
+          ? accountLogoWidth
+          : (account == null ? 0 : measure(account, secondaryStyle) + 15),
       attachment: !_hasAttachment
           ? 0
           : 12 +
@@ -323,6 +342,11 @@ class BeeTransactionRow extends StatelessWidget {
 
       Widget token(String id) {
         final width = plan.widths[id];
+        Widget amountText() => Text.rich(moneySpan,
+            key: const ValueKey('transaction-amount'),
+            maxLines: 1,
+            softWrap: false,
+            textDirection: TextDirection.ltr);
         return switch (id) {
           'title' => Text.rich(titleSpan(plan.wide),
               key: const ValueKey('transaction-title'),
@@ -331,28 +355,41 @@ class BeeTransactionRow extends StatelessWidget {
               style: plan.wide
                   ? primaryStyle.copyWith(fontSize: 13)
                   : primaryStyle),
-          'amount' => Text.rich(moneySpan,
-              key: const ValueKey('transaction-amount'),
-              maxLines: 1,
-              softWrap: false,
-              textDirection: TextDirection.ltr),
+          'amount' => hasDiscount
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    key: const ValueKey('transaction-discount'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(discountLabel!,
+                        maxLines: 1, softWrap: false, style: discountStyle),
+                  ),
+                  const SizedBox(width: 4),
+                  amountText(),
+                ])
+              : amountText(),
           'account' => SizedBox(
               width: width,
               child: tap(
-                  Row(children: [
-                    BeeLineIcon(
-                        kind == BeeTransactionKind.transfer
-                            ? 'ArrowLeftRight'
-                            : 'Wallet',
-                        size: 12,
-                        color: theme.hintColor),
-                    const SizedBox(width: 3),
-                    Expanded(
-                        child: Text(account!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: secondaryStyle))
-                  ]),
+                  accountLogo ??
+                      Row(children: [
+                        BeeLineIcon(
+                            kind == BeeTransactionKind.transfer
+                                ? 'ArrowLeftRight'
+                                : 'Wallet',
+                            size: 12,
+                            color: theme.hintColor),
+                        const SizedBox(width: 3),
+                        Expanded(
+                            child: Text(account ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: secondaryStyle))
+                      ]),
                   () => _showFields(context),
                   tooltip: account)),
           'attachment' => tap(

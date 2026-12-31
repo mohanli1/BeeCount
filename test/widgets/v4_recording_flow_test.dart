@@ -18,6 +18,7 @@ import 'package:beecount/services/transaction/relation_service.dart';
 import 'package:beecount/providers/recording_category_sort_provider.dart';
 import 'package:beecount/utils/shared_ledger_picker_filter.dart';
 import 'package:beecount/pages/transaction/recording/bindings/amount_editor_sheet.dart';
+import 'package:beecount/widgets/payment_route_logos.dart';
 import 'package:beecount/pages/shared/selectors/account_selector.dart';
 import 'package:beecount/pages/transaction/recording/bindings/note_picker_dialog.dart';
 import 'package:drift/native.dart';
@@ -1012,19 +1013,23 @@ void main() {
     await prefs.setInt('default_expense_account_id', expenseAccount);
     await prefs.setInt('default_income_account_id', incomeAccount);
     await open(tester, accountsEnabled: true);
-    // v0.4：「账户」胶囊展示当前选中账户名。
-    expect(find.text('支出默认'), findsOneWidget);
+    // v49：支出/收入第二行改为「渠道 logo · 账户 logo」合并胶囊，不显示账户文字，
+    // 当前选中账户以路由组件状态/Tooltip 为断言依据。
+    PaymentRouteLogos route() =>
+        tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+    expect(route().accountName, '支出默认');
+    expect(find.byTooltip('选择账户 · 支出默认'), findsOneWidget);
     await tester.tap(find.text('收入'));
     await tester.pumpAndSettle();
-    expect(find.text('收入默认'), findsOneWidget);
+    expect(route().accountName, '收入默认');
     expect(find.byType(BeeDialog), findsNothing);
     await tester.tap(find.text('支出'));
     await tester.pumpAndSettle();
-    expect(find.text('支出默认'), findsOneWidget);
+    expect(route().accountName, '支出默认');
     await key(tester, '7');
     await tester.tap(find.text('收入'));
     await tester.pumpAndSettle();
-    expect(find.text('支出默认'), findsOneWidget);
+    expect(route().accountName, '支出默认');
     expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('recording-amount')))
@@ -1042,18 +1047,23 @@ void main() {
     await open(tester, accountsEnabled: true);
     final l10n =
         AppLocalizations.of(tester.element(find.byType(TransactionEditorPage)));
-    // 点「账户」胶囊 → 账户弹层 → 选「不选择账户」。
+    // 点「账户」图标 → 账户弹层 → 选「不选择账户」。
+    PaymentRouteLogos route() =>
+        tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+    final noneTip = '${l10n.accountSelectTitle} · ${l10n.accountNone}';
     expect(find.text(l10n.accountNone), findsNothing);
     await tester.tap(find.byKey(const ValueKey('recording-account')));
     await tester.pumpAndSettle();
     expect(find.byType(BeeAccountPicker), findsOneWidget);
     await tester.tap(find.text(l10n.accountNone).last);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.accountNone), findsOneWidget);
+    // v49：选了「不选择账户」后账户槽为占位图标（无文字），Tooltip 说明当前选择。
+    expect(route().accountName, isNull);
+    expect(find.byTooltip(noneTip), findsOneWidget);
     await tester.tap(find.text('收入'));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.accountNone), findsOneWidget);
-    expect(find.text('收入默认'), findsNothing);
+    expect(find.byTooltip(noneTip), findsOneWidget);
+    expect(route().accountName, isNot('收入默认'));
     expect(await db.select(db.transactions).get(), isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -1222,8 +1232,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('(USD)'));
     await tester.pumpAndSettle();
-    // 币种切换后：账户胶囊回到「选择账户」占位；账户弹层只提供 USD 账户。
-    expect(find.text('选择账户'), findsOneWidget);
+    // 币种切换后：账户槽回到占位；账户弹层只提供 USD 账户。
+    final l10n =
+        AppLocalizations.of(tester.element(find.byType(TransactionEditorPage)));
+    PaymentRouteLogos route() =>
+        tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+    expect(route().accountName, isNull);
+    expect(
+        find.byTooltip(
+            '${l10n.accountSelectTitle} · ${l10n.transferSelectAccount}'),
+        findsOneWidget);
     expect(find.textContaining('≈ ¥72.00'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('recording-account')));
     await tester.pumpAndSettle();
@@ -1234,7 +1252,8 @@ void main() {
     expect(find.text('美元现金'), findsOneWidget);
     await tester.tap(find.text('美元现金'));
     await tester.pumpAndSettle();
-    expect(find.text('美元现金'), findsOneWidget);
+    expect(route().accountName, '美元现金');
+    expect(find.byTooltip('${l10n.accountSelectTitle} · 美元现金'), findsOneWidget);
     await category(tester, foodId);
     await category(tester, lunchId);
     await tester.ensureVisible(find.text('选择标签'));
@@ -1260,7 +1279,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  recordingTest('胶囊行：已选标签全部展开横滑，支付渠道胶囊位于账本后账户前', (tester) async {
+  recordingTest('胶囊行：标签+附件+币种同一滚动区、日期固定，第二行渠道账户合并胶囊', (tester) async {
     final ids = <int>[];
     for (final name in ['工作日', '出差报销专用', '家庭', '一个特别长的标签名称']) {
       ids.add(await repo.createTag(name: name));
@@ -1268,7 +1287,8 @@ void main() {
     await open(tester,
         page: TransactionEditorPage(
             initialKind: 'expense', quickAdd: true, initialTagIds: ids),
-        accountsEnabled: true);
+        accountsEnabled: true,
+        size: const Size(390, 844));
     final tags = find.byKey(const ValueKey('recording-tags'));
     expect(find.descendant(of: tags, matching: find.byType(BeeTag)),
         findsNWidgets(4));
@@ -1282,28 +1302,44 @@ void main() {
           findsOneWidget);
     }
 
-    // 仅标签区横滑；日期 / 附件 / 币种位置不动。
-    final dateBefore = tester.getTopLeft(find.byKey(const ValueKey('recording-date')));
-    final attBefore =
-        tester.getTopLeft(find.byKey(const ValueKey('recording-attachments')));
-    final firstChip = find.descendant(of: tags, matching: find.byType(BeeTag)).first;
+    // v49 第一行：日期固定；标签… → 附件 → CNY 在同一个横向滚动容器里。
+    final scroll = find.byKey(const ValueKey('recording-tags-scroll'));
+    final date = find.byKey(const ValueKey('recording-date'));
+    final attachment = find.byKey(const ValueKey('recording-attachments'));
+    final currency = find.descendant(
+        of: scroll, matching: find.byType(RecordingCurrencyControl));
+    expect(find.descendant(of: scroll, matching: tags), findsOneWidget);
+    expect(find.descendant(of: scroll, matching: attachment), findsOneWidget);
+    expect(currency, findsOneWidget);
+    // 标签按自然宽度完整展示：4 个标签的 tooltip 都在滚动区内。
+    for (final name in ['工作日', '出差报销专用', '家庭', '一个特别长的标签名称']) {
+      expect(find.descendant(of: scroll, matching: find.byTooltip(name)),
+          findsOneWidget);
+    }
+    final dateBefore = tester.getTopLeft(date);
+    final attBefore = tester.getTopLeft(attachment).dx;
+    final ccyBefore = tester.getTopLeft(currency).dx;
+    final firstChip =
+        find.descendant(of: tags, matching: find.byType(BeeTag)).first;
     final chipBefore = tester.getTopLeft(firstChip).dx;
-    await tester.drag(
-        find.byKey(const ValueKey('recording-tags-scroll')),
-        const Offset(-160, 0));
+    // 横向拖动整块：标签、附件、CNY 一起左移；日期不动。
+    await tester.drag(scroll, const Offset(-900, 0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(firstChip).dx, lessThan(chipBefore));
-    expect(tester.getTopLeft(find.byKey(const ValueKey('recording-date'))),
-        dateBefore);
-    expect(
-        tester.getTopLeft(find.byKey(const ValueKey('recording-attachments'))),
-        attBefore);
+    expect(tester.getTopLeft(attachment).dx, lessThan(attBefore));
+    expect(tester.getTopLeft(currency).dx, lessThan(ccyBefore));
+    expect(tester.getTopLeft(date), dateBefore);
+    // 滑到末尾后 CNY 完整露出，不溢出。
+    expect(tester.getTopRight(currency).dx, lessThanOrEqualTo(390.0));
+    expect(tester.takeException(), isNull);
 
-    // 第二行：默认账本 → 支付渠道 → 账户，同一行横向排列。
+    // 第二行：默认账本 → 渠道触区 → 账户触区（合并胶囊内），同一行横向排列。
     final ledger = find.byKey(const ValueKey('recording-ledger'));
     final channel = find.byKey(const ValueKey('recording-payment-channel'));
     final account = find.byKey(const ValueKey('recording-account'));
     expect(channel, findsOneWidget);
+    expect(account, findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-payment-route')), findsOneWidget);
     expect(tester.getCenter(channel).dy,
         closeTo(tester.getCenter(ledger).dy, .01));
     expect(tester.getCenter(account).dy,
@@ -1312,6 +1348,8 @@ void main() {
         lessThan(tester.getTopLeft(channel).dx));
     expect(tester.getTopLeft(channel).dx,
         lessThan(tester.getTopLeft(account).dx));
+    // 合并胶囊内不出现「支付渠道」/账户全名文字。
+    expect(find.textContaining('支付渠道'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

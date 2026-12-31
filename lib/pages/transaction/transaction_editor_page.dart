@@ -50,6 +50,9 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
   /// v46 支付渠道回显（稳定 key；null = 未记录/自动识别）。
   final String? initialPaymentChannel;
 
+  /// v49 优惠金额回显（编辑支出时回填；null/0 = 无优惠）。
+  final double? initialDiscountAmount;
+
   const TransactionEditorPage({
     super.key,
     this.isCopy = false,
@@ -71,6 +74,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
     this.initialCurrencyCode,
     this.initialNativeAmount,
     this.initialPaymentChannel,
+    this.initialDiscountAmount,
   });
 
   /// Reuse business fields only; saving takes the normal creation path.
@@ -102,6 +106,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
         initialCurrencyCode: source.currencyCode,
         initialNativeAmount: source.nativeAmount,
         initialPaymentChannel: source.paymentChannel,
+        initialDiscountAmount: source.discountAmount,
       );
 
   @override
@@ -369,6 +374,9 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage> {
                                 initialPaymentChannel: _cardReset
                                     ? null
                                     : widget.initialPaymentChannel,
+                                initialDiscountAmount: _cardReset
+                                    ? null
+                                    : widget.initialDiscountAmount,
                                 fixedCurrencyCode: isLoan
                                     ? ref.watch(currentLedgerCurrencyProvider)
                                     : null,

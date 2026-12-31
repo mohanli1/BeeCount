@@ -3003,5 +3003,9 @@
   "paymentChannelAccountUnrecognizedAction": "Счёт не распознан · Нажмите, чтобы выбрать",
   "paymentChannelDistributionHint": "Нажмите на канал, чтобы увидеть счета",
   "paymentChannelAccountBreakdown": "Счета по каналу",
-  "paymentChannelTxCount": "{count} операций"
+  "paymentChannelTxCount": "{count} операций",
+  "transactionDiscountBadge": "Скидка {amount}",
+  "recordingDiscountLabel": "Скидка",
+  "recordingDiscountHint": "Сумма скидки",
+  "recordingDiscountInvalid": "Неверная сумма скидки"
 }

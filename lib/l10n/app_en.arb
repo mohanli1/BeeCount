@@ -6323,5 +6323,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "transactionDiscountBadge": "Saved {amount}",
+  "@transactionDiscountBadge": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingDiscountLabel": "Discount",
+  "recordingDiscountHint": "Discount amount",
+  "recordingDiscountInvalid": "Invalid discount amount"
 }

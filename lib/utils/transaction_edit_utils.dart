@@ -214,6 +214,8 @@ class TransactionEditUtils {
                   initialNativeAmount: transaction.nativeAmount,
                   // v46 支付渠道回显
                   initialPaymentChannel: transaction.paymentChannel,
+                  // v49 优惠金额回显
+                  initialDiscountAmount: transaction.discountAmount,
                 );
           return editor;
         },

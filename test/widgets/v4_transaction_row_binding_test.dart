@@ -3,6 +3,7 @@ import 'package:beecount/data/repositories/local/local_repository.dart';
 import 'package:beecount/l10n/app_localizations.dart';
 import 'package:beecount/providers.dart';
 import 'package:beecount/pages/shared/transactions/transaction_list_item.dart';
+import 'package:beecount/widgets/payment_route_logos.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/native.dart';
@@ -116,7 +117,12 @@ void main() {
     expect(money.style!.color, const Color(0xffbd5d50));
     expect(find.text('一杯拿铁', findRichText: true), findsOneWidget);
     expect(find.text('12:34:56'), findsOneWidget);
-    expect(find.text('美元账户'), findsOneWidget);
+    // v49：列表项副标题行改为图标链，不再平铺账户文字；完整文案进语义/Tooltip。
+    final route =
+        tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+    expect(route.accountName, '美元账户');
+    expect(route.semanticsLabel, '美元账户');
+    expect(find.text('美元账户'), findsNothing);
     expect(find.text('咖啡'), findsNothing, reason: '备注有值，下方不重复分类');
     expect(tester.takeException(), isNull);
     await close(tester);

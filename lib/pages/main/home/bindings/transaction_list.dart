@@ -785,6 +785,8 @@ class TransactionListState extends ConsumerState<TransactionList> {
                             : accountName,
                         paymentChannel:
                             isTransfer ? null : it.t.paymentChannel,
+                        discountAmount:
+                            isTransfer ? null : it.t.discountAmount,
                         tags: tagsList.isNotEmpty ? tagsList : null,
                         attachmentCount: attachmentCount,
                         excludeFromStats: it.t.excludeFromStats,

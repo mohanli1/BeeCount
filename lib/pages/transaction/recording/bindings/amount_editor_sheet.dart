@@ -27,6 +27,7 @@ import '../../../../providers.dart';
 import '../../../../utils/ui_scale_extensions.dart';
 import '../../../../utils/currencies.dart';
 import '../../../../utils/format_money.dart';
+import '../../../../widgets/payment_route_logos.dart';
 import '../../../../utils/account_type_utils.dart';
 import '../../../tag/widgets/tag_selector.dart';
 import 'note_picker_dialog.dart';
@@ -276,6 +277,8 @@ typedef AmountEditorResult = ({
   DateTime? reimbursementDate,
   // v46 支付渠道稳定 key（见 PaymentChannels）；null = 未记录/不记录。
   String? paymentChannel,
+  // v49 优惠金额（原价 − 实付；仅支出；0 = 无优惠）。
+  double discountAmount,
 });
 
 /// v47 支出侧「已报销」链路（已落库的报销单 / 旧报销到账收入）。
@@ -361,6 +364,9 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
   final double? initialNativeAmount;
   /// v46 支付渠道回显（null = 未记录/自动识别）。
   final String? initialPaymentChannel;
+
+  /// v49 优惠金额回显（编辑支出时回填原 discountAmount；null/0 = 无优惠）。
+  final double? initialDiscountAmount;
   // Controlled transfer currency. Changing it preserves all draft fields while
   // invalidating only the previous currency's rate / conversion snapshot.
   final String? fixedCurrencyCode;
@@ -398,6 +404,7 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
     this.initialCurrencyCode,
     this.initialNativeAmount,
     this.initialPaymentChannel,
+    this.initialDiscountAmount,
     this.fixedCurrencyCode,
     this.blockedSubmitLabel,
   });
@@ -416,6 +423,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
   String? _paymentChannel;
   bool _channelTouched = false;
   String? _selectedAccountName;
+
+  // v49 支出优惠金额（原价 − 实付；0 = 未填）。金额输入框始终是实付净额。
+  double _discountAmount = 0;
 
   bool get hasDraftChanges => _hasCardDraft;
 
@@ -437,7 +447,13 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       _selectedAccountId = accountId;
       _selectedAccountCurrency = null;
     });
-    if (accountId != null) _loadAccountCurrency(accountId);
+    if (accountId != null) {
+      _loadAccountCurrency(accountId);
+      // v49：切换支出/收入默认账户时同步刷新账户名（链路胶囊/渠道提示用）。
+      _loadAccountName(accountId, autoFillChannel: false);
+    } else {
+      setState(() => _selectedAccountName = null);
+    }
     return true;
   }
 
@@ -502,6 +518,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     _reimbursedAmount = widget.initialReimbursedAmount;
     _selectedAccountId = widget.initialAccountId;
     _paymentChannel = PaymentChannels.normalize(widget.initialPaymentChannel);
+    final initDiscount = widget.initialDiscountAmount ?? 0;
+    _discountAmount =
+        initDiscount.isFinite && initDiscount > 0 ? initDiscount : 0;
     // 编辑态回显已选账户名（仅用于链路预览，不自动补渠道——旧数据不回填）。
     if (widget.initialAccountId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -585,6 +604,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
           (_selectedAccountCurrency ?? '').toUpperCase() != expected) {
         _selectedAccountId = null;
         _selectedAccountCurrency = null;
+        _selectedAccountName = null;
       }
     }
   }
@@ -887,6 +907,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       // (AccountSelector.filterCurrency 变化触发重载)
       _selectedAccountId = null;
       _selectedAccountCurrency = null;
+      _selectedAccountName = null;
     });
   }
 
@@ -1168,6 +1189,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
         // 转账不写渠道；其余按用户选择（自动识别时由选钱包账户时补全）。
         paymentChannel:
             widget.transactionKind == 'transfer' ? null : _paymentChannel,
+        // v49 优惠：仅支出可填；收入/转账恒 0。
+        discountAmount:
+            widget.transactionKind == 'expense' ? _discountAmount : 0,
       ));
     } catch (e) {
       if (mounted) {
@@ -1558,6 +1582,66 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     );
   }
 
+  /// v49 支出优惠输入弹层：填的是**优惠额**（原价 = 实付 + 优惠）；
+  /// 清空输入再确定 = 不优惠(0)；取消不改动；非法输入不允许确认。
+  Future<void> _pickDiscount() async {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final l10n = AppLocalizations.of(context);
+    final result = await showDialog<double>(
+      context: context,
+      builder: (_) => _DiscountInputDialog(
+        initialText: _discountAmount > 0 ? _fmtNumber(_discountAmount) : '',
+        currencySymbol: getCurrencySymbol(_txCurrency()),
+        l10n: l10n,
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() => _discountAmount = result <= 0 ? 0 : result);
+    }
+  }
+
+  /// v49 金额卡片右下角优惠小胶囊：未填「优惠」，已填「已优惠 ¥X」。
+  /// 仅支出显示（收入/转账返回 null）。
+  Widget? _buildDiscountChip(BuildContext context, AppLocalizations l10n) {
+    if (widget.transactionKind != 'expense') return null;
+    final theme = Theme.of(context);
+    final has = _discountAmount > 0;
+    final text = has
+        ? l10n.transactionDiscountBadge(
+            '${getCurrencySymbol(_txCurrency())}${_fmtNumber(_discountAmount)}')
+        : l10n.recordingDiscountLabel;
+    return Semantics(
+      button: true,
+      label: text,
+      child: InkWell(
+        key: const ValueKey('recording-discount'),
+        borderRadius: BorderRadius.circular(9),
+        onTap: _pickDiscount,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(
+            color: (has ? theme.colorScheme.primary : theme.hintColor)
+                .withValues(alpha: has ? .14 : .08),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.0,
+              fontWeight: has ? FontWeight.w600 : FontWeight.w500,
+              color: has
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: .6),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPaymentChannelRow(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final value =
@@ -1615,6 +1699,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       _selectedAccountId != widget.initialAccountId ||
       _paymentChannel !=
           PaymentChannels.normalize(widget.initialPaymentChannel) ||
+      _discountAmount != (widget.initialDiscountAmount ?? 0) ||
       _pickedCurrency != widget.initialCurrencyCode?.toUpperCase() ||
       _date != widget.initialDate ||
       _pendingAttachments.isNotEmpty ||
@@ -1915,6 +2000,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
               maxLines: 1, overflow: TextOverflow.ellipsis),
       equals: equalsChip,
       conversion: conversion,
+      discount: _buildDiscountChip(context, l10n),
     );
 
     // ---- 两行「记一笔胶囊」 ---------------------------------------------
@@ -1925,30 +2011,24 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       maxWidth: narrow ? 90 : 120,
       onTap: _pickDate,
     );
-    // v46.2 标签区：全部已选标签按顺序展示为紧凑 chip，单行横向滚动，不再
-    // 折叠成 +N；[fill] 为 true 时占满行内剩余宽度（日期/附件/币种固定），
-    // 极端矮屏合并单行胶囊时保持收缩胶囊。
-    Widget tagsCapsule({required bool fill}) => RecordingCapsule(
+    // v46.2 标签区：全部已选标签按顺序展示为紧凑 chip，不再折叠成 +N。
+    // v49 标签行改为「日期固定在最左，右侧整块横向滚动（标签 → 附件 → 币种）」，
+    // 标签以自然宽度完整展示，不再挤在中间的小滚动窗口里。
+    Widget tagsCapsule() => RecordingCapsule(
           key: const ValueKey('recording-tags'),
           icon: tags.isEmpty ? 'Tag' : null,
           label: tags.isEmpty ? l10n.tagSelectTitle : null,
-          maxWidth: fill ? double.infinity : (narrow ? 150 : 190),
           onTap: _pickCardTags,
           child: tags.isEmpty
               ? null
-              : SingleChildScrollView(
-                  key: const ValueKey('recording-tags-scroll'),
-                  scrollDirection: Axis.horizontal,
-                  physics: const ClampingScrollPhysics(),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < tags.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 4),
-                        BeeTag(tag: _tagPresentation(tags[i]), compact: true),
-                      ],
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < tags.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 4),
+                      BeeTag(tag: _tagPresentation(tags[i]), compact: true),
                     ],
-                  ),
+                  ],
                 ),
         );
     final attachmentCapsule = RecordingCapsule(
@@ -1967,11 +2047,16 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       maxWidth: narrow ? 130 : 190,
       onTap: widget.onLedgerChanged == null ? null : _pickCardLedger,
     );
+    // 账单标记（不计入收支/预算）与渠道/账户链路仅支出/收入展示；
+    // 转账/借贷沿用原账户胶囊（图标+文字），不显示渠道。
+    final showFlags = widget.transactionKind == 'expense' ||
+        widget.transactionKind == 'income';
     final accountLabel = selectedAccount?.name ??
         (_selectedAccountId == null && _accountChoiceTouched
             ? l10n.accountNone
             : l10n.transferSelectAccount);
-    final accountCapsule = accountsEnabled
+    // v46.2 转账/借贷的账户胶囊（支出/收入改用下面的「渠道 logo · 账户 logo」合并胶囊）。
+    final accountCapsule = accountsEnabled && !showFlags
         ? RecordingCapsule(
             key: const ValueKey('recording-account'),
             leading: selectedAccount == null
@@ -2001,21 +2086,46 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
             onTap: _pickCardReimbursement,
           )
         : null;
-    // 账单标记（不计入收支/预算）仅支出/收入展示；转账/借贷沿用旧布局不暴露。
-    final showFlags = widget.transactionKind == 'expense' ||
-        widget.transactionKind == 'income';
-    // v46.1 支付渠道：仅支出/收入且账户功能启用时显示（转账/借贷不写渠道）。
-    // v46.2 做成与账本/账户同款胶囊，放进胶囊行「默认账本」之后、账户之前，
-    // 随该行横向滚动，不再单独占一行。
-    final channelCapsule = showFlags && accountsEnabled
-        ? RecordingCapsule(
-            key: const ValueKey('recording-payment-channel'),
-            icon: 'CreditCard',
-            label: '${l10n.paymentChannelLabelTitle} · '
-                '${_paymentChannelDisplay(l10n)}',
-            active: _paymentChannel != null,
-            maxWidth: narrow ? 150 : 220,
-            onTap: _pickCardPaymentChannel,
+    // v49 支付渠道 + 账户合并胶囊：仅支出/收入且账户功能启用时显示（转账/借贷
+    // 不显示渠道，仍用上面的账户胶囊）。胶囊内只显示 `[渠道图标] · [账户图标]`，
+    // 不显示「支付渠道」/渠道文字/账户全名；左侧渠道可点开渠道弹层，右侧账户
+    // 可点开账户弹层，中间圆点不响应点击；两区各 40×40dp 点击区。
+    final routeAccountName = _selectedAccountId == null
+        ? null
+        : (selectedAccount?.name ?? _selectedAccountName);
+    final routeCapsule = showFlags && accountsEnabled
+        ? Material(
+            key: const ValueKey('recording-payment-route'),
+            color: colors.soft,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: PaymentRouteLogos(
+              channel: _paymentChannel,
+              accountName: routeAccountName,
+              iconSize: 20,
+              showChannelPlaceholder: true,
+              showAccountPlaceholder: true,
+              accountFallbackIcon: selectedAccount == null
+                  ? null
+                  : AccountTypeIcon(
+                      type: selectedAccount.type,
+                      icon: selectedAccount.icon,
+                      size: 20),
+              onChannelTap: _pickCardPaymentChannel,
+              onAccountTap: _pickCardAccount,
+              // v49 触区 40×36（≥36×36），胶囊总高 36 与同排其它胶囊一致，
+              // 不改变参考稿几何（行高不变）。
+              tapTargetWidth: 40,
+              tapTargetHeight: 36,
+              channelTooltip: '${l10n.paymentChannelLabelTitle} · '
+                  '${_paymentChannelDisplay(l10n)}',
+              accountTooltip: '${l10n.accountSelectTitle} · $accountLabel',
+              channelTapKey: const ValueKey('recording-payment-channel'),
+              accountTapKey: const ValueKey('recording-account'),
+              channelLogoKey: const ValueKey('recording-payment-channel-logo'),
+              accountLogoKey: const ValueKey('recording-account-logo'),
+              dotKey: const ValueKey('recording-payment-route-dot'),
+            ),
           )
         : null;
     final excludeStatsCapsule = showFlags
@@ -2046,9 +2156,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
             icon: 'Coins',
             label: _txCurrency(),
           );
-    // v46.2 第一行：日期 / 附件 / 币种固定在原位，标签区占中间剩余宽度并在
-    // 自身内部横向滚动；极端矮屏（ultra）合并单行胶囊时整行横向滚动。
-    // 币种控件本身不收缩，极窄屏/大字号时整体等比缩小，避免溢出。
+    // v49 第一行：日期固定在最左侧，右侧整块一个横向滚动区，顺序固定为
+    // 标签… → 附件 → 币种；标签以自然宽度完整展示，超出时整块一起滑动。
+    // 币种在极窄屏/大字号时整体等比缩小（限宽 74/96），末尾留 6px 右侧呼吸位。
     final fixedCurrency = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: narrow ? 74 : 96),
       child: FittedBox(fit: BoxFit.scaleDown, child: currencyControl),
@@ -2056,21 +2166,32 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     final fixedRow1 = Row(children: [
       dateCapsule,
       const SizedBox(width: 6),
-      Expanded(child: tagsCapsule(fill: true)),
-      const SizedBox(width: 6),
-      attachmentCapsule,
-      const SizedBox(width: 6),
-      fixedCurrency,
+      Expanded(
+        child: SingleChildScrollView(
+          key: const ValueKey('recording-tags-scroll'),
+          scrollDirection: Axis.horizontal,
+          physics: const ClampingScrollPhysics(),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            tagsCapsule(),
+            const SizedBox(width: 6),
+            attachmentCapsule,
+            const SizedBox(width: 6),
+            fixedCurrency,
+            const SizedBox(width: 6),
+          ]),
+        ),
+      ),
     ]);
+    // 极端矮屏（ultra）合并单行胶囊时整行横向滚动。
     final ultraRow1 = <Widget>[
       dateCapsule,
-      tagsCapsule(fill: false),
+      tagsCapsule(),
       attachmentCapsule,
       currencyControl,
     ];
     final row2 = <Widget>[
       ledgerCapsule,
-      if (channelCapsule != null) channelCapsule,
+      if (routeCapsule != null) routeCapsule,
       if (accountCapsule != null) accountCapsule,
       if (reimbursementCapsule != null) reimbursementCapsule,
       if (excludeStatsCapsule != null) excludeStatsCapsule,
@@ -3015,5 +3136,85 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                   title: Text(l10n.attachmentChooseFromGallery),
                   onTap: gallery),
             ])));
+  }
+}
+
+
+/// v49 优惠金额输入弹窗。
+/// 控制器由 State 持有并随路由退场后 dispose —— 不能在 showDialog 返回后立刻
+/// dispose，否则退场动画期间 TextField 重建会触发「controller used after dispose」。
+class _DiscountInputDialog extends StatefulWidget {
+  const _DiscountInputDialog({
+    required this.initialText,
+    required this.currencySymbol,
+    required this.l10n,
+  });
+
+  final String initialText;
+  final String currencySymbol;
+  final AppLocalizations l10n;
+
+  @override
+  State<_DiscountInputDialog> createState() => _DiscountInputDialogState();
+}
+
+class _DiscountInputDialogState extends State<_DiscountInputDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialText);
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final raw = _ctrl.text.trim().replaceAll(',', '');
+    if (raw.isEmpty) {
+      Navigator.of(context).pop(0.0);
+      return;
+    }
+    final v = double.tryParse(raw);
+    if (v == null || !v.isFinite || v < 0 || v > 999999999) {
+      setState(() => _error = widget.l10n.recordingDiscountInvalid);
+      return;
+    }
+    Navigator.of(context).pop(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.recordingDiscountLabel),
+      content: TextField(
+        key: const ValueKey('recording-discount-input'),
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          hintText: l10n.recordingDiscountHint,
+          errorText: _error,
+          prefixText: widget.currencySymbol,
+        ),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _confirm(),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('recording-discount-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const ValueKey('recording-discount-confirm'),
+          onPressed: _confirm,
+          child: Text(l10n.commonConfirm),
+        ),
+      ],
+    );
   }
 }

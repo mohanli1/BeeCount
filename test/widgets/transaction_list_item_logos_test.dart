@@ -1,0 +1,278 @@
+// v49：流水列表项「图标链 + 已优惠标签」。
+// - 支出/收入：有渠道或账户就显示 [渠道图标] · [账户图标]，不显示渠道/账户文字；
+//   语义（Tooltip）保留完整链路「支付宝 → 招商银行信用卡」；
+// - 仅账户/仅渠道/两者都无（不占位）分别处理；未知渠道走通用占位不报错；
+// - 转账不显示图标链和优惠；
+// - 仅支出且 discountAmount > 0 时在金额左侧显示「已优惠 ¥X」小胶囊。
+import 'package:beecount/data/db.dart';
+import 'package:beecount/data/repositories/local/local_repository.dart';
+import 'package:beecount/l10n/app_localizations.dart';
+import 'package:beecount/pages/shared/transactions/transaction_list_item.dart';
+import 'package:beecount/providers.dart';
+import 'package:beecount/utils/currencies.dart';
+import 'package:beecount/widgets/payment_route_logos.dart';
+import 'package:beecount_ui/beecount_ui.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late BeeDatabase db;
+  late LocalRepository repo;
+  late ProviderContainer container;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    db = BeeDatabase.forTesting(NativeDatabase.memory());
+    repo = LocalRepository(db);
+    await db.customStatement(
+        "INSERT INTO ledgers(id,name,currency) VALUES(1,'生活','CNY')");
+    container = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      repositoryProvider.overrideWithValue(repo),
+      currentLedgerProvider.overrideWith((ref) => repo.watchLedger(1)),
+    ]);
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    required bool isExpense,
+    bool isTransfer = false,
+    double amount = 20,
+    String? currencyCode,
+    String? accountName,
+    String? paymentChannel,
+    double? discountAmount,
+    double width = 390,
+  }) async {
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: beeTheme(),
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SizedBox(
+            width: width,
+            child: TransactionListItem(
+              icon: Icons.coffee,
+              title: '拿铁',
+              categoryName: '餐饮',
+              amount: amount,
+              currencyCode: currencyCode,
+              isExpense: isExpense,
+              isTransfer: isTransfer,
+              accountName: accountName,
+              paymentChannel: paymentChannel,
+              discountAmount: discountAmount,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  PaymentRouteLogos route(WidgetTester tester) =>
+      tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+
+  const dotKey = ValueKey('payment-route-dot');
+  const discountKey = ValueKey('transaction-discount');
+
+  group('列表项图标链', () {
+    testWidgets('渠道 + 账户：只显示图标链，不显示渠道/账户文字，语义保留完整链路', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester,
+          isExpense: true,
+          paymentChannel: 'alipay',
+          accountName: '招商银行信用卡');
+
+      expect(find.byType(PaymentRouteLogos), findsOneWidget);
+      final r = route(tester);
+      expect(r.channel, 'alipay');
+      expect(r.accountName, '招商银行信用卡');
+      expect(r.semanticsLabel, '支付宝 → 招商银行信用卡');
+      expect(find.byKey(dotKey), findsOneWidget);
+      expect(find.bySemanticsLabel('支付宝 → 招商银行信用卡'), findsOneWidget);
+
+      // 列表项正文不再平铺渠道/账户文字。
+      expect(find.text('支付宝'), findsNothing);
+      expect(find.text('招商银行信用卡'), findsNothing);
+      expect(find.textContaining('支付宝'), findsNothing);
+      expect(find.textContaining('招商银行信用卡'), findsNothing);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('无渠道仅账户：只显示账户图标，不显示分隔圆点', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, isExpense: true, accountName: '微信零钱');
+
+      final r = route(tester);
+      expect(r.channel, isNull);
+      expect(r.accountName, '微信零钱');
+      expect(r.semanticsLabel, '微信零钱');
+      expect(find.bySemanticsLabel('微信零钱'), findsOneWidget);
+      expect(find.byKey(dotKey), findsNothing);
+      // 钱包类账户直接用支付图标。
+      expect(find.byKey(const ValueKey('payment-route-account-logo')),
+          findsOneWidget);
+      expect(find.text('微信零钱'), findsNothing);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('无账户仅渠道：只显示渠道图标，语义兜底「账户未识别」', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, isExpense: true, paymentChannel: 'wechat');
+
+      final r = route(tester);
+      expect(r.channel, 'wechat');
+      expect(r.accountName, isNull);
+      expect(r.semanticsLabel, '微信支付 → 账户未识别');
+      expect(find.byKey(dotKey), findsNothing);
+      expect(find.byKey(const ValueKey('payment-route-channel-logo')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('payment-route-account-logo')),
+          findsNothing);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('渠道与账户都为空：不渲染图标链、不占位', (tester) async {
+      await open(tester, isExpense: true);
+      expect(find.byType(PaymentRouteLogos), findsNothing);
+      expect(find.byKey(dotKey), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('未知渠道 other：通用占位图标兜底，不报错', (tester) async {
+      await open(tester,
+          isExpense: true, paymentChannel: 'other', accountName: '招商银行信用卡');
+      final r = route(tester);
+      expect(r.channel, 'other');
+      expect(r.showChannelPlaceholder, isTrue);
+      expect(find.byKey(const ValueKey('payment-route-channel-logo')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('payment-route-account-logo')),
+          findsOneWidget);
+      expect(find.byKey(dotKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // other + 无账户也不能白屏/抛错。
+      await open(tester, isExpense: true, paymentChannel: 'other');
+      expect(find.byType(PaymentRouteLogos), findsOneWidget);
+      expect(find.byKey(const ValueKey('payment-route-channel-logo')),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('未识别银行账户：保留原账户兜底图标，不抛错', (tester) async {
+      await open(tester,
+          isExpense: true, paymentChannel: 'wechat', accountName: '外星银行储蓄卡');
+      final r = route(tester);
+      expect(r.channel, 'wechat');
+      expect(r.accountName, '外星银行储蓄卡');
+      expect(find.byKey(const ValueKey('payment-route-account-logo')),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('收入同样显示图标链（不带正负号污染）', (tester) async {
+      await open(tester,
+          isExpense: false, paymentChannel: 'wechat', accountName: '微信零钱');
+      final r = route(tester);
+      expect(r.channel, 'wechat');
+      expect(r.accountName, '微信零钱');
+      expect(find.text('微信支付'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('转账即使带渠道/账户/优惠字段：保持原账户文字，不显示图标链和优惠',
+        (tester) async {
+      await open(tester,
+          isExpense: false,
+          isTransfer: true,
+          paymentChannel: 'alipay',
+          accountName: '招商银行信用卡',
+          discountAmount: 1);
+      expect(find.byType(PaymentRouteLogos), findsNothing);
+      expect(find.byKey(discountKey), findsNothing);
+      expect(find.text('已优惠 ¥1'), findsNothing);
+      // 转账保留原有的「钱包图标 + 账户文字」。
+      expect(find.text('招商银行信用卡'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('列表项已优惠标签', () {
+    testWidgets('支出有优惠：金额左侧显示小胶囊，文案整数不带 .00', (tester) async {
+      await open(tester,
+          isExpense: true, amount: 19, discountAmount: 1, accountName: '现金');
+      expect(find.byKey(discountKey), findsOneWidget);
+      expect(find.text('已优惠 ¥1'), findsOneWidget);
+      final badge = tester.getRect(find.byKey(discountKey));
+      final amount = tester.getRect(find.byKey(const ValueKey('transaction-amount')));
+      expect(badge.right, lessThanOrEqualTo(amount.left + .01));
+      expect(amount.left - badge.right, closeTo(4, .5));
+      final text = tester.widget<Text>(find.descendant(
+          of: find.byKey(discountKey), matching: find.byType(Text)));
+      expect(text.style?.fontSize, lessThan(16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('支出优惠 1.5：小数保留有效位', (tester) async {
+      await open(tester, isExpense: true, amount: 8.5, discountAmount: 1.5);
+      expect(find.text('已优惠 ¥1.5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('外币支出：优惠标签跟随交易币种符号', (tester) async {
+      await open(tester,
+          isExpense: true,
+          amount: 18,
+          currencyCode: 'USD',
+          discountAmount: 2);
+      final symbol = getDistinctCurrencySymbol('USD');
+      expect(find.text('已优惠 ${symbol}2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('无优惠 / 优惠为 0 / 收入 / 转账：不显示优惠标签也不占位', (tester) async {
+      await open(tester, isExpense: true, amount: 19, discountAmount: 0);
+      expect(find.byKey(discountKey), findsNothing);
+      expect(find.textContaining('已优惠'), findsNothing);
+
+      await open(tester, isExpense: true, amount: 19, discountAmount: -1);
+      expect(find.byKey(discountKey), findsNothing);
+
+      await open(tester, isExpense: false, amount: 19, discountAmount: 1);
+      expect(find.byKey(discountKey), findsNothing);
+      expect(find.textContaining('已优惠'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('有优惠时金额与标签同一行且金额仍完整显示', (tester) async {
+      await open(tester,
+          isExpense: true, amount: 1234.56, discountAmount: 12, width: 390);
+      expect(find.byKey(discountKey), findsOneWidget);
+      expect(find.text('已优惠 ¥12'), findsOneWidget);
+      final amount = find.byKey(const ValueKey('transaction-amount'));
+      expect(amount, findsOneWidget);
+      final rect = tester.getRect(amount);
+      expect(rect.width, greaterThan(0));
+      expect(rect.bottom, lessThanOrEqualTo(844));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

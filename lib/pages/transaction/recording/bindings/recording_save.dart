@@ -58,6 +58,10 @@ Future<void> persistRecordingDraft(
   final accountOverride = isSyntheticAccount
       ? await _resolveSyncIdByAccountId(ref, res.accountId!, ledgerId)
       : null;
+  // v49 优惠金额：编辑前的旧值（用于判断保存后是否需要登记 transaction_relation 变更）。
+  final previousDiscount = editingId == null
+      ? 0.0
+      : ((await repo.getTransactionById(editingId))?.discountAmount ?? 0);
   if (editingId != null) {
     transactionId = editingId;
     await _editExisting(ref, ledgerId, editingId, () async {
@@ -78,6 +82,11 @@ Future<void> persistRecordingDraft(
         // v46 支付渠道：编辑保存时以编辑器最终选择为准；不记录(null) → 显式清空。
         paymentChannel: res.paymentChannel,
         clearPaymentChannel: res.paymentChannel == null,
+        // v49 优惠：仅支出可写；清空(<=0) 时显式写 NULL。
+        discountAmount: (kind == 'expense' && res.discountAmount > 0)
+            ? res.discountAmount
+            : null,
+        clearDiscountAmount: kind == 'expense' && res.discountAmount <= 0,
       );
       // 共享账本:本地 lastEditedByUserId 立即回填,UI 头像组直接展示
       // 当前 user 为编辑人(否则要等 server 下次 pull 才回来)
@@ -111,6 +120,10 @@ Future<void> persistRecordingDraft(
       currencyCode: res.currencyCode,
       nativeAmount: res.nativeAmount,
       paymentChannel: res.paymentChannel,
+      // v49 优惠：仅支出且 > 0 时写入。
+      discountAmount: (kind == 'expense' && res.discountAmount > 0)
+          ? res.discountAmount
+          : null,
     );
     onCreated(transactionId);
     // 共享账本:新建本地 tx 也回填创建人 + 编辑人(同一个 user)
@@ -127,6 +140,14 @@ Future<void> persistRecordingDraft(
         date: res.reimbursementDate,
       );
     }
+  }
+  // v49 优惠走 v45 的 transaction_relation 同步实体；新建/变更/清空都要登记，
+  // 否则对端拿不到 discount（serializeTxRelationV45 会带当前值）。
+  if (kind == 'expense' &&
+      repo is LocalRepository &&
+      (res.discountAmount > 0 || previousDiscount > 0)) {
+    final fresh = await repo.getTransactionById(transactionId);
+    if (fresh != null) await markTxRelationChanged(repo.db, fresh);
   }
   // 记住用户手动给这个商家选的分类，后续自动记账同商家时优先沿用。
   await _rememberMerchantCategory(

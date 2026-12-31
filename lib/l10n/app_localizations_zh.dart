@@ -11775,6 +11775,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String paymentChannelTxCount(int count) {
     return '$count 笔';
   }
+
+  @override
+  String transactionDiscountBadge(String amount) {
+    return '已优惠 $amount';
+  }
+
+  @override
+  String get recordingDiscountLabel => '优惠';
+
+  @override
+  String get recordingDiscountHint => '优惠金额';
+
+  @override
+  String get recordingDiscountInvalid => '优惠金额格式不正确';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23380,4 +23394,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String paymentChannelTxCount(int count) {
     return '$count 筆';
   }
+
+  @override
+  String transactionDiscountBadge(String amount) {
+    return '已優惠 $amount';
+  }
+
+  @override
+  String get recordingDiscountLabel => '優惠';
+
+  @override
+  String get recordingDiscountHint => '優惠金額';
+
+  @override
+  String get recordingDiscountInvalid => '優惠金額格式不正確';
 }

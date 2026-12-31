@@ -11843,4 +11843,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String paymentChannelTxCount(int count) {
     return '$count entries';
   }
+
+  @override
+  String transactionDiscountBadge(String amount) {
+    return 'Saved $amount';
+  }
+
+  @override
+  String get recordingDiscountLabel => 'Discount';
+
+  @override
+  String get recordingDiscountHint => 'Discount amount';
+
+  @override
+  String get recordingDiscountInvalid => 'Invalid discount amount';
 }

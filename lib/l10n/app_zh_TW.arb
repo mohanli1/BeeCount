@@ -4619,5 +4619,9 @@
   "paymentChannelAccountUnrecognizedAction": "帳戶未識別 · 點擊補選",
   "paymentChannelDistributionHint": "點管道看帳戶分布",
   "paymentChannelAccountBreakdown": "付款帳戶分布",
-  "paymentChannelTxCount": "{count} 筆"
+  "paymentChannelTxCount": "{count} 筆",
+  "transactionDiscountBadge": "已優惠 {amount}",
+  "recordingDiscountLabel": "優惠",
+  "recordingDiscountHint": "優惠金額",
+  "recordingDiscountInvalid": "優惠金額格式不正確"
 }

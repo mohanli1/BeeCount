@@ -2242,5 +2242,9 @@
   "paymentChannelAccountUnrecognizedAction": "계정 미인식 · 눌러서 선택",
   "paymentChannelDistributionHint": "채널을 눌러 계정 분포 보기",
   "paymentChannelAccountBreakdown": "결제 계정 분포",
-  "paymentChannelTxCount": "{count}건"
+  "paymentChannelTxCount": "{count}건",
+  "transactionDiscountBadge": "할인 {amount}",
+  "recordingDiscountLabel": "할인",
+  "recordingDiscountHint": "할인 금액",
+  "recordingDiscountInvalid": "할인 금액 형식이 올바르지 않습니다"
 }

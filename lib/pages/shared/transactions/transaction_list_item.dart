@@ -12,6 +12,7 @@ import '../../../utils/currencies.dart';
 import '../../../providers/database_providers.dart';
 import '../../../providers/theme_providers.dart';
 import '../../../utils/format_money.dart';
+import '../../../widgets/payment_route_logos.dart';
 import 'bindings/transaction_row_labels.dart';
 
 class TransactionListItem extends ConsumerWidget {
@@ -47,6 +48,9 @@ class TransactionListItem extends ConsumerWidget {
   final String? accountName; // 账户名称，用于显示
   /// v46 支付渠道稳定 key（null = 旧数据/未记录，不显示徽标）。
   final String? paymentChannel;
+
+  /// 优惠金额（原价 − 实付）；仅支出且 > 0 时在金额左侧显示「已优惠」标签。
+  final double? discountAmount;
   final DateTime? happenedAt; // 交易时间，用于显示时分
 
   // 批量选择模式相关
@@ -96,6 +100,7 @@ class TransactionListItem extends ConsumerWidget {
     this.onDelete,
     this.accountName,
     this.paymentChannel,
+    this.discountAmount,
     this.happenedAt,
     this.isSelectionMode = false,
     this.isSelected = false,
@@ -123,19 +128,21 @@ class TransactionListItem extends ConsumerWidget {
         : Color(parsed);
   }
 
-  /// v46 账户行文案：有渠道时前缀 `[微信] 微信支付 · 账户名`；
-  /// v46.1 有渠道但账户为空 → `[微信] 微信支付 · 账户未识别`（提示用户补选）；
-  /// 无渠道保持原 accountName（旧数据零回归）。
+  /// v46.2 账户行完整文案（字段弹层、读屏、长按提示用）：
+  /// 有渠道 → `支付宝 → 招商银行信用卡`；有渠道但账户为空 → `支付宝 → 账户未识别`；
+  /// 无渠道保持原 accountName（旧数据零回归）。列表里展示的是图标链
+  /// （`[渠道 logo] · [账户 logo]`），这段文字不直接显示在副标题行。
   String? _displayAccount(AppLocalizations l10n) {
+    // 转账不参与支付渠道链路，保留原账户文字。
+    if (isTransfer) return accountName;
     final ch = paymentChannel;
     if (ch == null || ch.isEmpty) return accountName;
-    final short = paymentChannelShortLabel(l10n, ch);
-    final full = paymentChannelLabel(l10n, ch);
-    final name = accountName?.trim() ?? '';
-    final tail = name.isEmpty
-        ? '$full · ${l10n.paymentChannelAccountUnrecognized}'
-        : (name == full ? full : '$full · $name');
-    return '[$short] $tail';
+    return paymentChannelRouteText(
+      l10n,
+      channel: ch,
+      accountName: accountName,
+      accountFallback: l10n.paymentChannelAccountUnrecognized,
+    );
   }
 
   @override
@@ -164,6 +171,17 @@ class TransactionListItem extends ConsumerWidget {
         '${formatMoneyCompact(value.abs(), trimZeros: false)}';
     final hasConversion =
         foreign && nativeAmount != null && nativeAmount != amount;
+    final routeText = _displayAccount(l10n);
+    final hasChannel = paymentChannel != null && paymentChannel!.isNotEmpty;
+    final hasAccountName = accountName?.trim().isNotEmpty ?? false;
+    // v46.2 支出/收入：有渠道或账户就显示图标链（转账保持原账户文字）。
+    final showRouteLogos = !isTransfer && (hasChannel || hasAccountName);
+    final discount = discountAmount ?? 0;
+    final discountLabel = isExpense && discount > 0
+        ? l10n.transactionDiscountBadge(
+            '${getDistinctCurrencySymbol(currencyCode?.isNotEmpty == true ? currencyCode! : base)}'
+            '${formatMoneyCompact(discount, trimZeros: true)}')
+        : null;
     final row = BeeTransactionRow(
       horizontalInset: horizontalInset,
       title: composed.primary,
@@ -195,7 +213,25 @@ class TransactionListItem extends ConsumerWidget {
           : isExpense
               ? BeeTransactionKind.expense
               : BeeTransactionKind.income,
-      accountName: _displayAccount(l10n),
+      accountName: routeText,
+      accountLogo: showRouteLogos
+          ? PaymentRouteLogos(
+              channel: paymentChannel,
+              accountName: accountName,
+              iconSize: 16,
+              // 已知渠道（含 other/未知 key）走真实图标或通用占位；无渠道时
+              // 只显示账户图标，不补渠道占位。
+              showChannelPlaceholder: hasChannel,
+              // 银行关键词全不命中：沿用原列表的 Wallet 线框图标兜底。
+              accountFallbackIcon: hasAccountName
+                  ? BeeLineIcon('Wallet',
+                      size: 16, color: Theme.of(context).hintColor)
+                  : null,
+              semanticsLabel: routeText,
+            )
+          : null,
+      accountLogoWidth: 46,
+      discountLabel: discountLabel,
       categoryLabel: categoryName,
       categoryActionLabel: categoryName,
       ledgerName: ledgerName,

@@ -136,6 +136,7 @@ class RecordingNoteAmountCard extends StatelessWidget {
     this.hint,
     this.equals,
     this.conversion,
+    this.discount,
     this.compact = false,
   });
 
@@ -145,6 +146,10 @@ class RecordingNoteAmountCard extends StatelessWidget {
   final Widget? hint;
   final Widget? equals;
   final Widget? conversion;
+
+  /// 金额卡片右下角的优惠胶囊（如「优惠」/「已优惠 ¥1」）；与 hint 同行，
+  /// 有 [conversion]/[equals] 时仍显示在最右。
+  final Widget? discount;
   final bool compact;
 
   @override
@@ -203,26 +208,58 @@ class RecordingNoteAmountCard extends StatelessWidget {
               ),
             ],
           ),
+          // 优惠胶囊不额外开行：有折算/等于号时与它们同排（右侧），
+          // 否则与「支持 + - × ÷ 四则运算」提示同排。
           if (conversion != null)
-            Padding(padding: const EdgeInsets.only(top: 2), child: conversion!),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: discount == null
+                  ? conversion!
+                  : Row(children: [
+                      Expanded(child: conversion!),
+                      const SizedBox(width: 6),
+                      discount!,
+                    ]),
+            ),
           if (equals != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Align(alignment: Alignment.centerRight, child: equals!),
+              child: discount == null
+                  ? Align(alignment: Alignment.centerRight, child: equals!)
+                  : Row(children: [
+                      Expanded(
+                        child: Align(
+                            alignment: Alignment.centerRight, child: equals!),
+                      ),
+                      const SizedBox(width: 6),
+                      discount!,
+                    ]),
             ),
-          if (conversion == null && equals == null && hint != null)
+          if (conversion == null &&
+              equals == null &&
+              (discount != null || hint != null))
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(
-                      fontSize: 11, height: 1.2, color: hintColor),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: hint!,
+              child: Row(children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: hint != null
+                        ? DefaultTextStyle.merge(
+                            style: TextStyle(
+                                fontSize: 11, height: 1.2, color: hintColor),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            child: hint!,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
+                if (discount != null) ...[
+                  const SizedBox(width: 6),
+                  discount!,
+                ],
+              ]),
             ),
         ],
       ),

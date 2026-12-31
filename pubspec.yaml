@@ -1,7 +1,7 @@
 name: beecount
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.9.38+48
+version: 0.9.39+49
 
 environment:
   sdk: ^3.6.0
@@ -143,6 +143,8 @@ flutter:
     - assets/logo2.png
     - assets/icons/
     - assets/icons/social/
+    - assets/icons/payment/
+    - assets/icons/bank/
     - assets/account_icons/
     - assets/images/
     - assets/header_skins/
