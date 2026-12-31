@@ -1,25 +1,25 @@
 {
-  "source": "prototype/demo.html?page=flow-account-new; Chrome rendered values, frame border remains outside Flutter canvas",
+  "source": "prototype/demo.html?page=flow-account-new; Chrome rendered values, frame border remains outside Flutter canvas; 2026-12-31 re-baselined after accountTypeOrder daily types grew 6 -> 8 (receivable / payable): picker now holds 8 daily + 6 valuation types",
   "sizes": [
     {
       "width": 398,
       "height": 844,
       "scale": 1,
-      "typeCardHeight": 250.5625,
-      "gridHeight": 154.5625,
+      "typeCardHeight": 317.52,
+      "gridHeight": 155.52,
       "nameHeight": 48,
-      "noteHeight": 69,
-      "currencyHeight": 53
+      "noteHeight": 84,
+      "currencyHeight": 56
     },
     {
       "width": 320,
       "height": 568,
       "scale": 1.4,
-      "typeCardHeight": 254.375,
-      "gridHeight": 158.375,
-      "nameHeight": 51.296875,
-      "noteHeight": 87,
-      "currencyHeight": 53
+      "typeCardHeight": 418.48,
+      "gridHeight": 242.48,
+      "nameHeight": 51,
+      "noteHeight": 105,
+      "currencyHeight": 70
     }
   ]
 }

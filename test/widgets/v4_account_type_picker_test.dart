@@ -42,12 +42,21 @@ void main() {
                     }));
           }))));
       await tester.pumpAndSettle();
-      expect(find.byType(AccountTypeIcon), findsNWidgets(6));
+      // 分组数量按 accountTypeOrder 动态推导，避免新增账户类型后写死数字再漂移。
+      final dailyCount = accountTypeOrder
+          .where((type) => !isValuationOnlyType(type))
+          .length;
+      final valuationCount = accountTypeOrder
+          .where(isValuationOnlyType)
+          .length;
+      expect(dailyCount + valuationCount, accountTypeOrder.length,
+          reason: '日常与估值分组应覆盖 accountTypeOrder 的全部类型');
+      expect(find.byType(AccountTypeIcon), findsNWidgets(dailyCount));
       await tester.tap(find.text('估值账户'));
       await tester.pumpAndSettle();
       expect(value, 'cash');
       expect(selections, isEmpty);
-      expect(find.byType(AccountTypeIcon), findsNWidgets(6));
+      expect(find.byType(AccountTypeIcon), findsNWidgets(valuationCount));
       final context = tester.element(find.byType(BeeAccountTypePicker));
       await tester.tap(find.text(getAccountTypeLabel(context, 'loan')));
       await tester.pumpAndSettle();
