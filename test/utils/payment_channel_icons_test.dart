@@ -109,6 +109,11 @@ void main() {
           'assets/icons/bank/boc.png');
       expect(PaymentChannelIcons.accountAsset('交通银行'),
           'assets/icons/bank/bocom.png');
+      // v49.1：浦发全称（上海浦东发展银行 / 浦东发展银行）同样命中 spdb。
+      expect(PaymentChannelIcons.accountAsset('上海浦东发展银行'),
+          'assets/icons/bank/spdb.png');
+      expect(PaymentChannelIcons.accountAsset('浦东发展银行信用卡'),
+          'assets/icons/bank/spdb.png');
       expect(PaymentChannelIcons.accountAsset('邮政储蓄银行'),
           'assets/icons/bank/psbc.png');
     });

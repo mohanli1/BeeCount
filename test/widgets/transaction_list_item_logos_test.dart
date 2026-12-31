@@ -53,6 +53,7 @@ void main() {
     String? paymentChannel,
     double? discountAmount,
     double width = 390,
+    double textScale = 1,
   }) async {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -61,6 +62,11 @@ void main() {
         locale: const Locale('zh'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: SizedBox(
             width: width,
@@ -188,6 +194,56 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('同图标（微信支付 → 微信零钱）：只显示一个 logo、无圆点，语义保留完整链路',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester,
+          isExpense: true, paymentChannel: 'wechat', accountName: '微信零钱');
+      final r = route(tester);
+      expect(r.channel, 'wechat');
+      expect(r.accountName, '微信零钱');
+      expect(r.semanticsLabel, '微信支付 → 微信零钱');
+      expect(find.bySemanticsLabel('微信支付 → 微信零钱'), findsOneWidget);
+      expect(find.byKey(const ValueKey('payment-route-channel-logo')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('payment-route-account-logo')),
+          findsNothing);
+      expect(find.byKey(dotKey), findsNothing);
+      expect(
+          find.descendant(
+              of: find.byType(PaymentRouteLogos), matching: find.byType(Image)),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('同图标链：支付宝→余额宝、京东→京东白条等同样只显示一个 logo',
+        (tester) async {
+      for (final (ch, account) in [
+        ('alipay', '余额宝'),
+        ('jd', '京东白条'),
+        ('meituan', '美团月付'),
+        ('unionpay', '云闪付'),
+      ]) {
+        await open(tester,
+            isExpense: true, paymentChannel: ch, accountName: account);
+        expect(find.byKey(const ValueKey('payment-route-channel-logo')),
+            findsOneWidget,
+            reason: '$ch → $account');
+        expect(find.byKey(const ValueKey('payment-route-account-logo')),
+            findsNothing,
+            reason: '$ch → $account');
+        expect(find.byKey(dotKey), findsNothing, reason: '$ch → $account');
+        expect(
+            find.descendant(
+                of: find.byType(PaymentRouteLogos),
+                matching: find.byType(Image)),
+            findsOneWidget,
+            reason: '$ch → $account');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('收入同样显示图标链（不带正负号污染）', (tester) async {
       await open(tester,
           isExpense: false, paymentChannel: 'wechat', accountName: '微信零钱');
@@ -272,6 +328,62 @@ void main() {
       final rect = tester.getRect(amount);
       expect(rect.width, greaterThan(0));
       expect(rect.bottom, lessThanOrEqualTo(844));
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('320 宽 + 140% 字号：金额与已优惠标签优先完整保留、不溢出，图标链文案不丢',
+        (tester) async {
+      await open(tester,
+          isExpense: true,
+          amount: 1234.56,
+          discountAmount: 12,
+          paymentChannel: 'wechat',
+          accountName: '微信零钱',
+          width: 320,
+          textScale: 1.4);
+      expect(find.byKey(discountKey), findsOneWidget);
+      expect(find.text('已优惠 ¥12'), findsOneWidget);
+      final amount = find.byKey(const ValueKey('transaction-amount'));
+      expect(amount, findsOneWidget);
+      final a = tester.getRect(amount);
+      final d = tester.getRect(find.byKey(discountKey));
+      expect(d.right, lessThanOrEqualTo(a.left + .01));
+      expect(d.left, greaterThanOrEqualTo(0));
+      expect(a.left, greaterThanOrEqualTo(0));
+      expect(a.right, lessThanOrEqualTo(320 + .01));
+      expect(find.byKey(const ValueKey('transaction-title')), findsOneWidget);
+      // 极窄 + 大字号下图标链若被折叠进「更多」，字段弹层仍保留完整链路文案。
+      if (find.byType(PaymentRouteLogos).evaluate().isEmpty) {
+        final more = find.byKey(const ValueKey('transaction-more-fields'));
+        expect(more, findsOneWidget);
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+        expect(find.text('微信支付 → 微信零钱'), findsOneWidget);
+        await tester.tapAt(const Offset(8, 8));
+        await tester.pumpAndSettle();
+      } else {
+        expect(route(tester).semanticsLabel, '微信支付 → 微信零钱');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('320 宽 + 140% 字号（无优惠）：图标链在行内显示且不溢出', (tester) async {
+      await open(tester,
+          isExpense: true,
+          amount: 19,
+          paymentChannel: 'wechat',
+          accountName: '微信零钱',
+          width: 320,
+          textScale: 1.4);
+      expect(find.byType(PaymentRouteLogos), findsOneWidget);
+      expect(route(tester).semanticsLabel, '微信支付 → 微信零钱');
+      // 同图标合并后只显示一个 logo。
+      expect(
+          find.descendant(
+              of: find.byType(PaymentRouteLogos), matching: find.byType(Image)),
+          findsOneWidget);
+      final a = tester.getRect(find.byKey(const ValueKey('transaction-amount')));
+      expect(a.right, lessThanOrEqualTo(320 + .01));
+      expect(a.left, greaterThanOrEqualTo(0));
       expect(tester.takeException(), isNull);
     });
   });

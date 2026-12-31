@@ -62,6 +62,11 @@ Future<void> persistRecordingDraft(
   final previousDiscount = editingId == null
       ? 0.0
       : ((await repo.getTransactionById(editingId))?.discountAmount ?? 0);
+  // v49.1：不论最终类型，只要旧值或新值有优惠就显式处理 discount 字段：
+  // 非支出或清空（<=0）→ clearDiscountAmount 置 NULL，不能把旧优惠留在库里。
+  final nextDiscount =
+      (kind == 'expense' && res.discountAmount > 0) ? res.discountAmount : null;
+  final touchesDiscount = previousDiscount > 0 || res.discountAmount > 0;
   if (editingId != null) {
     transactionId = editingId;
     await _editExisting(ref, ledgerId, editingId, () async {
@@ -82,11 +87,9 @@ Future<void> persistRecordingDraft(
         // v46 支付渠道：编辑保存时以编辑器最终选择为准；不记录(null) → 显式清空。
         paymentChannel: res.paymentChannel,
         clearPaymentChannel: res.paymentChannel == null,
-        // v49 优惠：仅支出可写；清空(<=0) 时显式写 NULL。
-        discountAmount: (kind == 'expense' && res.discountAmount > 0)
-            ? res.discountAmount
-            : null,
-        clearDiscountAmount: kind == 'expense' && res.discountAmount <= 0,
+        // v49.1 优惠：仅支出可写；编辑前有优惠或清空(<=0)/改类型时显式写 NULL。
+        discountAmount: nextDiscount,
+        clearDiscountAmount: nextDiscount == null && touchesDiscount,
       );
       // 共享账本:本地 lastEditedByUserId 立即回填,UI 头像组直接展示
       // 当前 user 为编辑人(否则要等 server 下次 pull 才回来)
@@ -121,9 +124,7 @@ Future<void> persistRecordingDraft(
       nativeAmount: res.nativeAmount,
       paymentChannel: res.paymentChannel,
       // v49 优惠：仅支出且 > 0 时写入。
-      discountAmount: (kind == 'expense' && res.discountAmount > 0)
-          ? res.discountAmount
-          : null,
+      discountAmount: nextDiscount,
     );
     onCreated(transactionId);
     // 共享账本:新建本地 tx 也回填创建人 + 编辑人(同一个 user)
@@ -141,11 +142,10 @@ Future<void> persistRecordingDraft(
       );
     }
   }
-  // v49 优惠走 v45 的 transaction_relation 同步实体；新建/变更/清空都要登记，
-  // 否则对端拿不到 discount（serializeTxRelationV45 会带当前值）。
-  if (kind == 'expense' &&
-      repo is LocalRepository &&
-      (res.discountAmount > 0 || previousDiscount > 0)) {
+  // v49.1 优惠走 v45 的 transaction_relation 同步实体；新建/变更/清空/改类型
+  // 都要登记，否则对端拿不到 discount 的写入或清除（serializeTxRelationV45
+  // 会带当前值；清空后应同步为 null）。
+  if (repo is LocalRepository && touchesDiscount) {
     final fresh = await repo.getTransactionById(transactionId);
     if (fresh != null) await markTxRelationChanged(repo.db, fresh);
   }
@@ -214,6 +214,10 @@ Future<void> persistTransferDraft(
       : null;
   final fromId = fromAccountId < 0 ? null : fromAccountId;
   final toId = toAccountId < 0 ? null : toAccountId;
+  // v49.1：编辑支出/收入→转账时，旧优惠必须清掉并登记 relation 同步。
+  final previousDiscount = editingId == null
+      ? 0.0
+      : ((await repo.getTransactionById(editingId))?.discountAmount ?? 0);
   late final int transactionId;
   if (editingId == null) {
     transactionId = await repo.addTransaction(
@@ -252,6 +256,7 @@ Future<void> persistTransferDraft(
         excludeFromBudget: result.excludeFromBudget,
         currencyCode: result.currencyCode,
         nativeAmount: result.nativeAmount,
+        clearDiscountAmount: previousDiscount > 0,
       );
       await repo.updateTransactionFields(
         id: transactionId,
@@ -263,6 +268,10 @@ Future<void> persistTransferDraft(
       await _persistRecordingMetadata(ref,
           transactionId: transactionId, result: result, editing: true);
     });
+  }
+  if (repo is LocalRepository && previousDiscount > 0) {
+    final fresh = await repo.getTransactionById(transactionId);
+    if (fresh != null) await markTxRelationChanged(repo.db, fresh);
   }
   await PostProcessor.sync(ref, ledgerId: ledgerId);
   ref.invalidate(countsForLedgerProvider(ledgerId));

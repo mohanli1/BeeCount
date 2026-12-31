@@ -739,6 +739,10 @@ class LocalTransactionRepository implements TransactionRepository {
                 : d.Value(paymentChannel)),
         // v49 优惠金额：clearDiscountAmount 优先（显式清空）；否则非 null 写入；
         // 都为假 = 不改动既有值（其他编辑入口不受影响）。
+        // 约束：此处只写字段，不登记 v45 transaction_relation 同步事件；
+        // 需由上层保存入口（recording_save.dart 的 markTxRelationChanged /
+        // TxRelationService.setDiscount）负责登记，直接调用上层
+        // repo.updateTransaction 不会自动同步优惠。
         discountAmount: clearDiscountAmount
             ? const d.Value(null)
             : (discountAmount == null

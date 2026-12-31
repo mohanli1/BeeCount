@@ -68,6 +68,15 @@ void main() {
     expect(find.byType(BeeTransactionDetail), findsOneWidget);
     expect(find.text('优惠'), findsWidgets);
     expect(find.text('-¥1.00（原价 ¥20.00）'), findsOneWidget);
+
+    // v49.1：详情优惠弹层明确提示「填 0 清空优惠后实付恢复原价」，与编辑页
+    // 「实付不变、只清优惠」的口径差异在 UI 上说明清楚。
+    await tester.tap(find.text('-¥1.00（原价 ¥20.00）'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('填 0 清空优惠后实付恢复原价 20.00'), findsOneWidget);
+    expect(find.text('优惠金额（填 0 清空优惠，实付恢复原价）'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

@@ -66,6 +66,7 @@ class PaymentChannelIcons {
     ('邮储银行', 'assets/icons/bank/psbc.png'),
     ('邮政银行', 'assets/icons/bank/psbc.png'),
     ('浦发银行', 'assets/icons/bank/spdb.png'),
+    ('浦东发展', 'assets/icons/bank/spdb.png'),
     ('中信银行', 'assets/icons/bank/citic.png'),
     ('民生银行', 'assets/icons/bank/cmbc.png'),
     ('兴业银行', 'assets/icons/bank/cib.png'),

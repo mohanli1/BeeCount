@@ -167,7 +167,11 @@ class _DiscountSheetState extends State<_DiscountSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('原价 ${widget.gross.toStringAsFixed(2)}（优惠后实付 = 原价 − 优惠）',
+        Text(
+            widget.current > 0
+                ? '原价 ${widget.gross.toStringAsFixed(2)}（优惠后实付 = 原价 − 优惠）；'
+                    '填 0 清空优惠后实付恢复原价 ${widget.gross.toStringAsFixed(2)}'
+                : '原价 ${widget.gross.toStringAsFixed(2)}（优惠后实付 = 原价 − 优惠）',
             style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
         const SizedBox(height: 8),
         TextField(
@@ -175,7 +179,7 @@ class _DiscountSheetState extends State<_DiscountSheet> {
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-          decoration: InputDecoration(hintText: '优惠金额（填 0 取消优惠）', errorText: _error),
+          decoration: InputDecoration(hintText: '优惠金额（填 0 清空优惠，实付恢复原价）', errorText: _error),
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 12),

@@ -208,12 +208,12 @@ class RecordingNoteAmountCard extends StatelessWidget {
               ),
             ],
           ),
-          // 优惠胶囊不额外开行：有折算/等于号时与它们同排（右侧），
-          // 否则与「支持 + - × ÷ 四则运算」提示同排。
+          // 优惠胶囊不额外开行且只挂一处：有等于号时挂等于号行（最下排），
+          // 否则挂折算行，再否则与「支持 + - × ÷ 四则运算」提示同排。
           if (conversion != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: discount == null
+              child: equals != null || discount == null
                   ? conversion!
                   : Row(children: [
                       Expanded(child: conversion!),

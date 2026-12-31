@@ -452,21 +452,34 @@ class BeeTransactionRow extends StatelessWidget {
             ? ids.indexWhere(
                 (id) => id == 'amount' || id == 'converted' || id == 'time')
             : -1;
-        return Padding(
-            key: ValueKey('transaction-line-${index + 1}'),
-            // The overlaid category target is 20px. A fixed extra gap can
-            // overflow a complete amount that otherwise fits beside it.
-            padding: EdgeInsets.only(left: plan.wide && index == 0 ? 20 : 0),
-            child: Row(children: [
+        // v49.1：宽行首行只有金额（含「已优惠」小胶囊）；超窄屏 + 大字号时
+        // 等比缩小整块，优先完整保留金额与优惠标签，不允许横向溢出。
+        final shrinkToFit = plan.wide && index == 0;
+        final child = Row(
+            mainAxisSize: shrinkToFit ? MainAxisSize.min : MainAxisSize.max,
+            children: [
               for (var i = 0; i < ids.length; i++) ...[
                 if (i > 0) const SizedBox(width: 5),
-                if (i == alignRight) const Spacer(),
+                if (!shrinkToFit && i == alignRight) const Spacer(),
                 if (ids[i] == 'title')
                   Expanded(child: token(ids[i]))
                 else
                   token(ids[i]),
               ]
-            ]));
+            ]);
+        return Padding(
+            key: ValueKey('transaction-line-${index + 1}'),
+            // The overlaid category target is 20px. A fixed extra gap can
+            // overflow a complete amount that otherwise fits beside it.
+            padding: EdgeInsets.only(left: plan.wide && index == 0 ? 20 : 0),
+            child: shrinkToFit
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: child))
+                : child);
       }
 
       Widget categoryTarget() {

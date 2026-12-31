@@ -1353,6 +1353,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  recordingTest('窄屏 320 + 140% 字号：标签+附件+币种合并滚动区与优惠胶囊不溢出',
+      (tester) async {
+    final ids = <int>[];
+    for (final name in ['工作日', '出差报销专用', '家庭', '一个特别长的标签名称']) {
+      ids.add(await repo.createTag(name: name));
+    }
+    await open(tester,
+        page: TransactionEditorPage(
+            initialKind: 'expense',
+            quickAdd: true,
+            initialTagIds: ids,
+            initialAmount: 19,
+            initialDiscountAmount: 1),
+        accountsEnabled: true,
+        size: const Size(320, 568),
+        textScale: 1.4);
+    expect(find.byKey(const ValueKey('recording-tags-scroll')), findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-discount')), findsOneWidget);
+    expect(find.text('已优惠 ¥1'), findsOneWidget);
+    final scroll = find.byKey(const ValueKey('recording-tags-scroll'));
+    expect(
+        find.descendant(
+            of: scroll,
+            matching: find.byKey(const ValueKey('recording-attachments'))),
+        findsOneWidget);
+    final currency = find.descendant(
+        of: scroll, matching: find.byType(RecordingCurrencyControl));
+    expect(currency, findsOneWidget);
+    final date = find.byKey(const ValueKey('recording-date'));
+    final dateBefore = tester.getTopLeft(date);
+    await tester.drag(scroll, const Offset(-1400, 0));
+    await tester.pumpAndSettle();
+    // 日期固定，滚到末尾 CNY 完整露出，不溢出。
+    expect(tester.getTopLeft(date), dateBefore);
+    expect(tester.getTopRight(currency).dx, lessThanOrEqualTo(320.0 + .01));
+    expect(tester.getRect(date).left, greaterThanOrEqualTo(0));
+    expect(find.byKey(const ValueKey('recording-payment-route')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final color in <String?>['#CC6600', '80336699', null, 'not-hex']) {
     recordingTest('表单紧凑BeeTag保留真实标签全名及颜色回退 $color', (tester) async {
       const name = '一个需要保留完整语义的很长标签名称';

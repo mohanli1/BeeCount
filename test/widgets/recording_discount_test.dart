@@ -11,6 +11,8 @@ import 'package:beecount/pages/transaction/recording/bindings/amount_editor_shee
 import 'package:beecount/pages/transaction/transaction_editor_page.dart';
 import 'package:beecount/providers.dart';
 import 'package:beecount/utils/transaction_edit_utils.dart';
+import 'package:beecount_business_ui/beecount_business_ui.dart';
+import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +49,7 @@ void main() {
 
   tearDown(() async => db.close());
 
-  Widget app(Widget home) => ProviderScope(
+  Widget app(Widget home, {bool accountsEnabled = false}) => ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
           repositoryProvider.overrideWithValue(repo),
@@ -57,7 +59,8 @@ void main() {
           currentLedgerProvider.overrideWith(
               (ref) => repo.watchLedger(ref.watch(currentLedgerIdProvider))),
           beecountCloudProviderInstance.overrideWith((ref) async => null),
-          accountFeatureEnabledProvider.overrideWith((ref) async => false),
+          accountFeatureEnabledProvider
+              .overrideWith((ref) async => accountsEnabled),
           currencyPickerRatesProvider
               .overrideWith((ref, base) => Stream.value({'USD': 7.2})),
         ],
@@ -70,12 +73,13 @@ void main() {
         ),
       );
 
-  Future<void> open(WidgetTester tester, Widget page) async {
+  Future<void> open(WidgetTester tester, Widget page,
+      {bool accountsEnabled = false}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(app(Builder(
+    await tester.pumpWidget(app(accountsEnabled: accountsEnabled, Builder(
       builder: (context) => Scaffold(
         body: Center(
           child: FilledButton(
@@ -334,6 +338,174 @@ void main() {
         tester.widget<AmountEditorSheet>(find.byType(AmountEditorSheet));
     expect(copyEditor.initialDiscountAmount, 1);
     expect(find.text('已优惠 ¥1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  discountTest('编辑带优惠支出 → 切收入保存：优惠清空为 NULL 且登记 relation 同步',
+      (tester) async {
+    final salaryId = await repo.createCategory(
+        name: '工资', kind: 'income', icon: 'wallet', sortOrder: 0);
+    final id = await repo.addTransaction(
+      ledgerId: 1,
+      type: 'expense',
+      amount: 19,
+      categoryId: foodId,
+      happenedAt: DateTime(2026, 12, 27, 12),
+      discountAmount: 1,
+    );
+    final before = await (db.select(db.localChanges)
+          ..where((c) => c.entityType.equals('transaction_relation')))
+        .get();
+    expect(before, isEmpty);
+    await open(
+        tester,
+        TransactionEditorPage(
+            initialKind: 'expense',
+            quickAdd: true,
+            editingTransactionId: id,
+            initialCategoryId: foodId,
+            initialAmount: 19,
+            initialDiscountAmount: 1,
+            initialDate: DateTime(2026, 12, 27, 12)));
+    expect(find.text('已优惠 ¥1'), findsOneWidget);
+
+    await tester.tap(find.text('收入'));
+    await tester.pumpAndSettle();
+    expect(find.text('放弃本次记账？'), findsNothing);
+    await category(tester, salaryId);
+    await tester.tap(find.byKey(const ValueKey('recording-save')));
+    await tester.pumpAndSettle();
+
+    final updated = await repo.getTransactionById(id);
+    expect(updated, isNotNull);
+    expect(updated!.type, 'income');
+    expect(updated.amount, 19);
+    expect(updated.discountAmount, isNull);
+    final changes = (await (db.select(db.localChanges)
+              ..where((c) => c.entityType.equals('transaction_relation')))
+            .get())
+        .where((c) => c.entitySyncId == updated.syncId)
+        .toList();
+    expect(changes, isNotEmpty);
+    expect(changes.last.action, 'upsert');
+    expect(tester.takeException(), isNull);
+  });
+
+  discountTest('编辑带优惠支出 → 切转账保存：优惠清空为 NULL 且登记 relation 同步',
+      (tester) async {
+    final cash =
+        await repo.createAccount(ledgerId: 1, name: '现金', currency: 'CNY');
+    final bank =
+        await repo.createAccount(ledgerId: 1, name: '银行卡', currency: 'CNY');
+    final id = await repo.addTransaction(
+      ledgerId: 1,
+      type: 'expense',
+      amount: 19,
+      categoryId: foodId,
+      happenedAt: DateTime(2026, 12, 27, 12),
+      discountAmount: 1,
+    );
+    final before = await (db.select(db.localChanges)
+          ..where((c) => c.entityType.equals('transaction_relation')))
+        .get();
+    expect(before, isEmpty);
+    await open(
+        tester,
+        TransactionEditorPage(
+            initialKind: 'expense',
+            quickAdd: true,
+            editingTransactionId: id,
+            initialCategoryId: foodId,
+            initialAmount: 19,
+            initialDiscountAmount: 1,
+            initialDate: DateTime(2026, 12, 27, 12)),
+        accountsEnabled: true);
+    expect(find.text('已优惠 ¥1'), findsOneWidget);
+
+    await tester.tap(find.text('转账'));
+    await tester.pumpAndSettle();
+    // 已有分类/优惠草稿 → 需确认放弃当前草稿再切转账。
+    expect(find.text('放弃本次记账？'), findsOneWidget);
+    await tester.tap(find.text('确定').last);
+    await tester.pumpAndSettle();
+
+    Finder pairRow(bool from) => find
+        .descendant(
+            of: find.byType(BeeTransferAccountPair),
+            matching: find.byType(BeeMenuRow))
+        .at(from ? 0 : 1);
+    Future<void> pick(bool from, String name) async {
+      await tester.ensureVisible(pairRow(from));
+      await tester.tap(pairRow(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pick(true, '现金');
+    await pick(false, '银行卡');
+    if (tester
+            .widget<Text>(find.byKey(const ValueKey('recording-amount')))
+            .data ==
+        '0.00') {
+      await key(tester, '1');
+      await key(tester, '9');
+    }
+    await tester.tap(find.byKey(const ValueKey('recording-save')));
+    await tester.pumpAndSettle();
+
+    final updated = await repo.getTransactionById(id);
+    expect(updated, isNotNull);
+    expect(updated!.type, 'transfer');
+    expect(updated.discountAmount, isNull);
+    expect(updated.accountId, cash);
+    expect(updated.toAccountId, bank);
+    final changes = (await (db.select(db.localChanges)
+              ..where((c) => c.entityType.equals('transaction_relation')))
+            .get())
+        .where((c) => c.entitySyncId == updated.syncId)
+        .toList();
+    expect(changes, isNotEmpty);
+    expect(changes.last.action, 'upsert');
+    expect(tester.takeException(), isNull);
+  });
+
+  discountTest('金额卡片：外币折算 + 运算符 + 优惠时优惠胶囊只渲染一次',
+      (tester) async {
+    Future<int> countFor(
+        {Widget? conversion, Widget? equals, Widget? hint}) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: beeTheme(),
+        home: Scaffold(
+          body: RecordingNoteAmountCard(
+            note: const Text('午餐'),
+            amount: '19.00',
+            symbol: r'$',
+            conversion: conversion,
+            equals: equals,
+            hint: hint,
+            discount: const SizedBox(
+                key: ValueKey('discount-probe'), width: 20, height: 14),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      return find.byKey(const ValueKey('discount-probe')).evaluate().length;
+    }
+
+    // 折算 + 等于号同时存在：只挂在等于号行。
+    expect(
+        await countFor(
+            conversion: const Text('≈ ¥136.80'), equals: const Text('20.00')),
+        1);
+    expect(find.text('≈ ¥136.80'), findsOneWidget);
+    expect(find.text('20.00'), findsOneWidget);
+    // 只有折算：挂在折算行。
+    expect(await countFor(conversion: const Text('≈ ¥136.80')), 1);
+    // 都没有：与提示同行。
+    expect(await countFor(hint: const Text('支持 + - × ÷ 四则运算')), 1);
+    // 都没有且无提示：仍只挂一次。
+    expect(await countFor(), 1);
     expect(tester.takeException(), isNull);
   });
 }

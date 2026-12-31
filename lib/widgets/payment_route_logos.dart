@@ -11,6 +11,8 @@ import '../utils/payment_channel_icons.dart';
 /// - 账户：账户名关键词匹配主题银行/钱包图标；匹配不到用 [accountFallbackIcon]
 ///   （记账页的原账户类型图标）或通用占位。
 /// - 两个槽位都有内容时才显示中间圆点；圆点不响应点击。
+/// - 渠道与账户图标相同（微信→微信零钱等）时只显示一个图标：只读模式单图标，
+///   可点模式保留左右两个触区（分别点开渠道/账户），共享中间图标。
 /// - [onChannelTap] / [onAccountTap] 非空时各槽位包 InkWell，点击区默认 40×40dp。
 class PaymentRouteLogos extends StatelessWidget {
   const PaymentRouteLogos({
@@ -73,50 +75,102 @@ class PaymentRouteLogos extends StatelessWidget {
         onAccountTap != null;
     if (!showChannel && !showAccount) return const SizedBox.shrink();
 
-    Widget channelLogo = _logo(
-      context,
-      key: channelLogoKey,
-      asset: channelAsset,
-      placeholderIcon: channelPlaceholderIcon,
-    );
-    Widget accountLogo = _logo(
-      context,
-      key: accountLogoKey,
-      asset: accountAsset,
-      placeholderIcon: accountPlaceholderIcon,
-      fallback: accountFallbackIcon,
-    );
-    if (onChannelTap != null) {
-      channelLogo = _tappable(
-          channelLogo, onChannelTap!, channelTooltip, channelTapKey);
-    }
-    if (onAccountTap != null) {
-      accountLogo =
-          _tappable(accountLogo, onAccountTap!, accountTooltip, accountTapKey);
-    }
+    // v49.1：渠道与账户图标相同（微信支付 → 微信零钱、支付宝 → 余额宝…）时
+    // 不重复画两个相同 logo：只读列表合并成一个图标；可点模式保留左右两个
+    // 触区（分别打开渠道/账户弹层），共享中间一个图标。
+    final sameLogo = showChannel &&
+        showAccount &&
+        channelAsset != null &&
+        channelAsset == accountAsset;
 
-    // v49.1：只渲染实际展示的槽位——没有账户时不渲染账户占位（列表项
-    // 无账户时此前会多出钱包占位图标），没有渠道时不渲染渠道占位。
-    Widget row = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (showChannel) channelLogo,
-      if (showChannel && showAccount)
-        SizedBox(
-          width: 10,
-          height: iconSize,
-          child: Center(
-            child: Container(
-              key: dotKey,
-              width: 3,
-              height: 3,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).hintColor.withValues(alpha: .55),
+    Widget row;
+    if (sameLogo) {
+      final logo = _logo(
+        context,
+        key: channelLogoKey,
+        asset: channelAsset,
+        placeholderIcon: channelPlaceholderIcon,
+      );
+      if (onChannelTap == null && onAccountTap == null) {
+        row = logo;
+      } else if (onChannelTap != null && onAccountTap != null) {
+        row = SizedBox(
+          width: tapTargetWidth * 2,
+          height: tapTargetHeight,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                _mergedTap(
+                  key: channelTapKey,
+                  onTap: onChannelTap!,
+                  tooltip: channelTooltip,
+                ),
+                _mergedTap(
+                  key: accountTapKey,
+                  onTap: onAccountTap!,
+                  tooltip: accountTooltip,
+                ),
+              ]),
+              IgnorePointer(child: logo),
+            ],
+          ),
+        );
+      } else {
+        final channelSide = onChannelTap != null;
+        row = _tappable(
+          logo,
+          onChannelTap ?? onAccountTap!,
+          channelSide ? channelTooltip : accountTooltip,
+          channelSide ? channelTapKey : accountTapKey,
+        );
+      }
+    } else {
+      Widget channelLogo = _logo(
+        context,
+        key: channelLogoKey,
+        asset: channelAsset,
+        placeholderIcon: channelPlaceholderIcon,
+      );
+      Widget accountLogo = _logo(
+        context,
+        key: accountLogoKey,
+        asset: accountAsset,
+        placeholderIcon: accountPlaceholderIcon,
+        fallback: accountFallbackIcon,
+      );
+      if (onChannelTap != null) {
+        channelLogo = _tappable(
+            channelLogo, onChannelTap!, channelTooltip, channelTapKey);
+      }
+      if (onAccountTap != null) {
+        accountLogo = _tappable(
+            accountLogo, onAccountTap!, accountTooltip, accountTapKey);
+      }
+
+      // v49.1：只渲染实际展示的槽位——没有账户时不渲染账户占位（列表项
+      // 无账户时此前会多出钱包占位图标），没有渠道时不渲染渠道占位。
+      row = Row(mainAxisSize: MainAxisSize.min, children: [
+        if (showChannel) channelLogo,
+        if (showChannel && showAccount)
+          SizedBox(
+            width: 10,
+            height: iconSize,
+            child: Center(
+              child: Container(
+                key: dotKey,
+                width: 3,
+                height: 3,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context).hintColor.withValues(alpha: .55),
+                ),
               ),
             ),
           ),
-        ),
-      if (showAccount) accountLogo,
-    ]);
+        if (showAccount) accountLogo,
+      ]);
+    }
     final label = semanticsLabel;
     if (label != null && label.isNotEmpty) {
       row = Semantics(
@@ -126,6 +180,24 @@ class PaymentRouteLogos extends StatelessWidget {
       );
     }
     return row;
+  }
+
+  /// 合并图标模式下左右半区的触区（不画内容，只负责点击/Tooltip）。
+  Widget _mergedTap({
+    required Key? key,
+    required VoidCallback onTap,
+    required String? tooltip,
+  }) {
+    Widget target = InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(iconSize * .36),
+      child: SizedBox(width: tapTargetWidth, height: tapTargetHeight),
+    );
+    if (tooltip != null && tooltip.isNotEmpty) {
+      target = Tooltip(message: tooltip, child: target);
+    }
+    return target;
   }
 
   Widget _tappable(

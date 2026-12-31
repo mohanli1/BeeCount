@@ -223,6 +223,58 @@ void main() {
     await flushTimers(t);
   });
 
+  testWidgets('渠道与账户同图标（微信支付 → 微信零钱）合并为一个 logo，左右触区仍分别打开弹层',
+      (t) async {
+    await t.pumpWidget(host(
+        initialAccountId: wechatId,
+        initialPaymentChannel: 'wechat',
+        initialAmount: 12));
+    await t.pumpAndSettle();
+    // 只渲染一个图标、没有分隔圆点。
+    expect(find.byKey(const ValueKey('recording-payment-channel-logo')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-account-logo')), findsNothing);
+    expect(find.byKey(const ValueKey('recording-payment-route-dot')),
+        findsNothing);
+    // 左右两个触区仍并排存在，且各不小于 36×36。
+    final channelRect = t.getRect(channelRow());
+    final accountRect = t.getRect(accountCapsule());
+    expect(channelRect.width, greaterThanOrEqualTo(36));
+    expect(accountRect.width, greaterThanOrEqualTo(36));
+    expect(channelRect.height, greaterThanOrEqualTo(36));
+    expect(accountRect.height, greaterThanOrEqualTo(36));
+    expect(channelRect.right, closeTo(accountRect.left, .01));
+
+    // 左侧触区打开渠道弹层，选择同一渠道后保持合并。
+    await t.tap(channelRow());
+    await t.pumpAndSettle();
+    expect(find.text('支付渠道'), findsOneWidget);
+    await t
+        .tap(find.byKey(const ValueKey('recording-payment-channel-option-wechat')));
+    await t.pumpAndSettle();
+    expectRoute(t, 'wechat', '微信零钱', '支付渠道 · 微信支付 → 微信零钱');
+    expect(find.byKey(const ValueKey('recording-payment-channel-logo')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-account-logo')), findsNothing);
+
+    // 右侧触区打开账户弹层，仍可切换账户。
+    await t.tap(accountCapsule());
+    await t.pumpAndSettle();
+    expect(find.text('微信零钱'), findsWidgets);
+    await t.tap(find.text('招行信用卡').last);
+    await t.pumpAndSettle();
+    expectRoute(t, 'wechat', '招行信用卡', '支付渠道 · 微信支付 → 招行信用卡');
+    // 图标不同时恢复双 logo + 圆点。
+    expect(find.byKey(const ValueKey('recording-payment-channel-logo')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-account-logo')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('recording-payment-route-dot')),
+        findsOneWidget);
+    expect(t.takeException(), isNull);
+    await flushTimers(t);
+  });
+
   testWidgets('转账/借贷卡片布局不显示支付渠道胶囊', (t) async {
     for (final kind in ['transfer', 'loan']) {
       await t.pumpWidget(host(kind: kind, accountsEnabled: true));
