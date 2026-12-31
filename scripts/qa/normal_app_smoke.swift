@@ -2,7 +2,7 @@ import XCTest
 final class QASmoke: XCTestCase {
     func testNormalAppAfterPermissions() {
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "com.tntlikely.beecount.qa")
+        let app = XCUIApplication(bundleIdentifier: "com.svjiu.beecount.qa")
         app.activate()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for _ in 0..<3 {

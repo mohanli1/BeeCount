@@ -13,6 +13,7 @@ import '../../providers.dart';
 import '../../providers/budget_providers.dart';
 import '../../services/billing/post_processor.dart';
 import '../../utils/category_utils.dart';
+import '../../utils/slip_delete_message.dart';
 import '../shared/selectors/category_selector_dialog.dart';
 import '../tag/widgets/tag_selector.dart';
 import '../../data/repositories/local/local_repository.dart';
@@ -79,25 +80,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (mounted && identical(_data, c) && filter != null) c.applyFilter(filter);
   }
 
-  Future<void> _write(Future<int?> Function() action,
+  Future<void> _write(Future<int> Function() action,
       String Function(int) success, String Function(String) failure) async {
     final c = _data!;
     if (_writing ||
-        (c.batch && c.selected.isEmpty) ||
+        c.selected.isEmpty ||
         ref.read(currentLedgerIdProvider) != c.ledgerId) {
       return;
     }
     setState(() => _writing = true);
     try {
       final count = await action();
-      if (!mounted || count == null) return;
+      if (!mounted) return;
       ref.invalidate(countsForLedgerProvider(c.ledgerId));
       ref.read(statsRefreshProvider.notifier).state++;
       ref.read(budgetRefreshProvider.notifier).state++;
       ref.read(tagListRefreshProvider.notifier).state++;
       PostProcessor.sync(ref, ledgerId: c.ledgerId);
       if (mounted && identical(_data, c)) {
-        if (c.batch) c.afterWrite();
+        c.afterWrite();
         await c.refresh();
         if (mounted) {
           showBeeToast(context, success(count), tone: BeeTone.success);
@@ -195,41 +196,71 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
   }
 
-  Future<void> _deleteSelected() async {
+  Future<void> _deleteOne(SearchTransaction row) async {
+    final c = _data!, l = AppLocalizations.of(context);
+    if (_writing ||
+        ref.read(currentLedgerIdProvider) != c.ledgerId) {
+      return;
+    }
+    setState(() => _writing = true);
+    try {
+      final repo = ref.read(repositoryProvider);
+      final tx = await repo.getTransactionById(row.t.id);
+      if (tx == null || tx.ledgerId != c.ledgerId) {
+        throw StateError('Batch scope changed');
+      }
+      await repo.deleteTransaction(row.t.id);
+      if (!mounted) return;
+      ref.invalidate(countsForLedgerProvider(c.ledgerId));
+      ref.read(statsRefreshProvider.notifier).state++;
+      ref.read(budgetRefreshProvider.notifier).state++;
+      ref.read(tagListRefreshProvider.notifier).state++;
+      PostProcessor.sync(ref, ledgerId: c.ledgerId);
+      if (mounted && identical(_data, c)) {
+        c.afterWrite();
+        await c.refresh();
+        if (mounted) {
+          showBeeToast(context, l.ledgersDeleted, tone: BeeTone.success);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        showBeeToast(context, '${l.commonError}: $e', tone: BeeTone.error);
+      }
+    } finally {
+      if (mounted) setState(() => _writing = false);
+    }
+  }
+
+  Future<void> _delete() async {
     final c = _data!,
         ids = _data!.selected.toList(),
         l = AppLocalizations.of(context);
+    // v47：批量选中里有报销单流水时，确认框追加「会连同报销单一起删掉」说明。
+    final hasSlipLinked = c.results.any(
+        (r) => c.selected.contains(r.t.id) && r.t.slipId != null);
     final confirmed = await showBeeConfirm(context,
         title: l.searchBatchDeleteConfirmTitle,
-        message: l.searchBatchDeleteConfirmMessage(ids.length),
+        message: hasSlipLinked
+            ? '${l.searchBatchDeleteConfirmMessage(ids.length)}\n\n$slipDeleteConfirmMessage'
+            : l.searchBatchDeleteConfirmMessage(ids.length),
         confirmLabel: l.commonDelete,
         cancelLabel: l.commonCancel,
         danger: true);
-    if (confirmed) await _deleteTransactions(c, ids);
-  }
-
-  Future<void> _deleteTransactions(
-      TransactionSearchController c, List<int> ids) async {
-    if (!mounted || !identical(c, _data)) return;
-    final l = AppLocalizations.of(context);
+    if (!mounted || !identical(c, _data) || !confirmed) return;
     await _write(() async {
       final repo = ref.read(repositoryProvider);
       // Check every identity before deleting the first selected row.
       for (final id in ids) {
         if ((await repo.getTransactionById(id))?.ledgerId != c.ledgerId) {
-          if (mounted && identical(c, _data)) {
-            showBeeToast(context, l.transactionMoveChanged,
-                tone: BeeTone.warning);
-          }
-          return null;
+          throw StateError('Batch scope changed');
         }
       }
       for (final id in ids) {
         await repo.deleteTransaction(id);
       }
       return ids.length;
-    }, c.batch ? l.searchBatchDeleteSuccess : (_) => l.ledgersDeleted,
-        c.batch ? l.searchBatchDeleteFailed : (_) => l.ledgersDeleteFailed);
+    }, l.searchBatchDeleteSuccess, l.searchBatchDeleteFailed);
   }
 
   List<Widget> _filterChips(TransactionSearchController c, AppLocalizations l) {
@@ -259,6 +290,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         'amount':
             '${f.basis == SearchAmountBasis.original ? l.v4SearchOriginalAmount : l.v4SearchLedgerAmount}: ${f.minimum ?? 0} — ${f.maximum ?? '∞'}',
       if (f.start != null || f.end != null) 'date': l.searchDateFilter,
+      if (f.reimbursementStatus != null)
+        'reimb': f.reimbursementStatus == 1
+            ? l.reimbursementPending
+            : f.reimbursementStatus == 2
+                ? l.reimbursementDone
+                : l.reimbursementNone,
     };
     return labels.entries
         .map((e) => BeeChoiceChip(
@@ -278,7 +315,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     minimum: e.key == 'amount' ? null : f.minimum,
                     maximum: e.key == 'amount' ? null : f.maximum,
                     start: e.key == 'date' ? null : f.start,
-                    end: e.key == 'date' ? null : f.end))))
+                    end: e.key == 'date' ? null : f.end,
+                    reimbursementStatus: e.key == 'reimb'
+                        ? null
+                        : f.reimbursementStatus))))
         .toList();
   }
 
@@ -308,7 +348,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           (l.v4SearchSetTags, 'Tag', _tags),
                           if (canMove)
                             (l.transactionMoveAction, 'BookOpen', _move),
-                          (l.commonDelete, 'Trash2', _deleteSelected)
+                          (l.commonDelete, 'Trash2', _delete)
                         ])
                           BeeBatchAction(
                               label: action.$1,
@@ -380,7 +420,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: SearchResults(
                           data: c,
                           writing: _writing,
-                          onDelete: (id) => _deleteTransactions(c, [id]),
                           onScope: _filters,
                           onQuery: (query) {
                             _text.text = query;
@@ -389,7 +428,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           onRetry: () => setState(() {
                                 c.dispose();
                                 _data = null;
-                              }))),
+                              }),
+                          onDelete: _writing ? null : _deleteOne)),
                 ]))));
   }
 }

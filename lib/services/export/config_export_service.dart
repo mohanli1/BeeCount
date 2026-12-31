@@ -9,7 +9,6 @@ import '../../utils/app_localizations_resolver.dart';
 import '../../data/db.dart';
 import '../../data/repositories/base_repository.dart';
 import '../system/logger_service.dart';
-import '../../ai/privacy/ai_privacy_consent.dart';
 import '../../ai/providers/ai_constants.dart';
 import '../../ai/providers/ai_provider_config.dart';
 import '../../ai/providers/ai_provider_manager.dart';
@@ -788,7 +787,6 @@ class RecurringTransactionItem {
   final String? categoryName; // 分类名称（用于导出/导入匹配）
   final String? accountName; // 账户名称（用于导出/导入匹配）
   final String? toAccountName; // 转账目标账户名称（用于导出/导入匹配）
-  final List<String> tagNames;
   final String? note;
   final String frequency; // daily / weekly / monthly / yearly
   final int interval;
@@ -808,7 +806,6 @@ class RecurringTransactionItem {
     this.accountName,
     this.toAccountName,
     this.note,
-    this.tagNames = const [],
     required this.frequency,
     required this.interval,
     this.dayOfMonth,
@@ -833,7 +830,6 @@ class RecurringTransactionItem {
     if (categoryName != null) map['category_name'] = categoryName;
     if (accountName != null) map['account_name'] = accountName;
     if (toAccountName != null) map['to_account_name'] = toAccountName;
-    if (tagNames.isNotEmpty) map['tag_names'] = tagNames;
     if (note != null && note!.isNotEmpty) map['note'] = note;
     if (dayOfMonth != null) map['day_of_month'] = dayOfMonth;
     if (dayOfWeek != null) map['day_of_week'] = dayOfWeek;
@@ -852,7 +848,6 @@ class RecurringTransactionItem {
       accountName: map['account_name'] as String?,
       toAccountName: map['to_account_name'] as String?,
       note: map['note'] as String?,
-      tagNames: (map['tag_names'] as List? ?? const []).cast<String>().toList(),
       frequency: map['frequency'] as String,
       interval: map['interval'] as int,
       dayOfMonth: map['day_of_month'] as int?,
@@ -871,7 +866,6 @@ class RecurringTransactionItem {
     required Map<int, String> ledgerIdToName,
     required Map<int, String> categoryIdToName,
     required Map<int, String> accountIdToName,
-    Map<String, String> tagNameBySyncId = const {},
   }) {
     return RecurringTransactionItem(
       ledgerName: ledgerIdToName[rt.ledgerId] ?? 'Unknown',
@@ -881,10 +875,6 @@ class RecurringTransactionItem {
       accountName: rt.accountId != null ? accountIdToName[rt.accountId] : null,
       toAccountName: rt.toAccountId != null ? accountIdToName[rt.toAccountId] : null,
       note: rt.note,
-      tagNames: rt.tagSyncIds
-          .map((id) => tagNameBySyncId[id])
-          .whereType<String>()
-          .toList(),
       frequency: rt.frequency,
       interval: rt.interval,
       dayOfMonth: rt.dayOfMonth,
@@ -934,8 +924,6 @@ class AccountItem {
   final String? bankName; // 开户行
   final String? cardLastFour; // 卡号后四位
   final String? note; // 备注
-  final bool hidden; // 是否隐藏
-  final bool excludeFromTotal; // 是否不计入总资产
 
   const AccountItem({
     required this.name,
@@ -949,8 +937,6 @@ class AccountItem {
     this.bankName,
     this.cardLastFour,
     this.note,
-    this.hidden = false,
-    this.excludeFromTotal = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -959,8 +945,6 @@ class AccountItem {
       'type': type,
       'currency': currency,
       'initial_balance': initialBalance,
-      'hidden': hidden,
-      'exclude_from_total': excludeFromTotal,
     };
     if (createdAt != null) map['created_at'] = createdAt;
     if (creditLimit != null) map['credit_limit'] = creditLimit;
@@ -985,10 +969,6 @@ class AccountItem {
       bankName: map['bank_name'] as String?,
       cardLastFour: map['card_last_four'] as String?,
       note: map['note'] as String?,
-      hidden: (map['hidden'] as bool?) ?? false,
-      excludeFromTotal: (map['exclude_from_total'] as bool?) ??
-          (map['excludeFromTotal'] as bool?) ??
-          false,
     );
   }
 
@@ -1005,8 +985,6 @@ class AccountItem {
       bankName: account.bankName,
       cardLastFour: account.cardLastFour,
       note: account.note,
-      hidden: account.hidden,
-      excludeFromTotal: account.excludeFromTotal,
     );
   }
 }
@@ -1474,7 +1452,6 @@ class ConfigExportService {
 
     // 收集需要强制导出的关联数据ID
     final Set<int> requiredLedgerIds = {};
-    final requiredTagSyncIds = <String>{};
     final Set<int> requiredCategoryIds = {};
     final Set<int> requiredAccountIds = {};
 
@@ -1567,7 +1544,6 @@ class ConfigExportService {
           // 收集周期账单关联的账本、分类、账户ID
           for (final rt in recurringList) {
             requiredLedgerIds.add(rt.ledgerId);
-            requiredTagSyncIds.addAll(rt.tagSyncIds);
             if (rt.categoryId != null) {
               requiredCategoryIds.add(rt.categoryId!);
             }
@@ -1579,11 +1555,6 @@ class ConfigExportService {
             }
           }
 
-          final tagNameBySyncId = <String, String>{
-            if (requiredTagSyncIds.isNotEmpty)
-              for (final tag in await repository.getAllTags())
-                if (tag.syncId != null) tag.syncId!: tag.name,
-          };
           recurringConfig = RecurringTransactionsConfig(
             items: recurringList
                 .map((rt) => RecurringTransactionItem.fromDb(
@@ -1591,7 +1562,6 @@ class ConfigExportService {
                       ledgerIdToName: ledgerIdToName,
                       categoryIdToName: categoryIdToName,
                       accountIdToName: accountIdToName,
-                      tagNameBySyncId: tagNameBySyncId,
                     ))
                 .toList(),
           );
@@ -1728,16 +1698,11 @@ class ConfigExportService {
       }
     }
 
-    // 导出标签或被周期账单引用的标签。
+    // 读取标签配置（导出全部标签）
     TagsConfig? tagsConfig;
-    if (repository != null && (options.tags || requiredTagSyncIds.isNotEmpty)) {
+    if (options.tags && repository != null) {
       try {
-        final allTags = await repository.getAllTags();
-        final tagsList = options.tags
-            ? allTags
-            : allTags
-                .where((tag) => requiredTagSyncIds.contains(tag.syncId))
-                .toList();
+        final tagsList = await repository.getAllTags();
 
         if (tagsList.isNotEmpty) {
           tagsConfig = TagsConfig(
@@ -2140,9 +2105,6 @@ class ConfigExportService {
             buffer.writeln('      note: "${itemMap['note']}"');
           }
 
-          if (itemMap['tag_names'] != null) {
-            buffer.writeln('      tag_names: ${jsonEncode(itemMap['tag_names'])}');
-          }
           buffer.writeln('      frequency: "${itemMap['frequency']}"');
           buffer.writeln('      interval: ${itemMap['interval']}');
 
@@ -2206,14 +2168,6 @@ class ConfigExportService {
           if (itemMap.containsKey('note') && itemMap['note'] != null) {
             buffer.writeln('      note: "${itemMap['note']}"');
           }
-          if (itemMap.containsKey('hidden') && itemMap['hidden'] != null) {
-            buffer.writeln('      hidden: ${itemMap['hidden']}');
-          }
-          if (itemMap.containsKey('exclude_from_total') &&
-              itemMap['exclude_from_total'] != null) {
-            buffer.writeln(
-                '      exclude_from_total: ${itemMap['exclude_from_total']}');
-          }
         }
       }
       buffer.writeln();
@@ -2266,7 +2220,7 @@ class ConfigExportService {
         buffer.writeln('  items:');
         for (final item in items) {
           final itemMap = item as Map<String, dynamic>;
-          buffer.writeln('    - name: ${jsonEncode(itemMap['name'])}');
+          buffer.writeln('    - name: "${itemMap['name']}"');
           if (itemMap.containsKey('color') && itemMap['color'] != null) {
             buffer.writeln('      color: "${itemMap['color']}"');
           }
@@ -2405,19 +2359,7 @@ class ConfigExportService {
         await prefs.setString(AIConstants.keyAiStrategy, config.ai!.strategy!);
       }
       if (config.ai!.enabled != null) {
-        final desiredEnabled = config.ai!.enabled!;
-        final effectiveEnabled =
-            desiredEnabled && await AiPrivacyConsentStore.isConsented();
-        if (desiredEnabled && !effectiveEnabled) {
-          logger.info(
-            'ConfigImport',
-            'AI隐私声明尚未同意，导入配置时保持 AI 开关为关闭状态',
-          );
-        }
-        await prefs.setBool(
-          AIConstants.keyAiBillExtractionEnabled,
-          effectiveEnabled,
-        );
+        await prefs.setBool(AIConstants.keyAiBillExtractionEnabled, config.ai!.enabled!);
       }
       if (config.ai!.useVision != null) {
         await prefs.setBool(AIConstants.keyAiUseVision, config.ai!.useVision!);
@@ -2751,8 +2693,6 @@ class ConfigExportService {
             bankName: d.Value(item.bankName),
             cardLastFour: d.Value(item.cardLastFour),
             note: d.Value(item.note),
-            hidden: d.Value(item.hidden),
-            excludeFromTotal: d.Value(item.excludeFromTotal),
           )).toList();
 
           // 使用 repository 方法进行批量插入
@@ -2821,10 +2761,6 @@ class ConfigExportService {
         final accounts = await repository.getAllAccounts();
         final accountNameToId = {for (var a in accounts) a.name: a.id};
 
-        final tagIdByName = <String, int>{
-          if (items.any((item) => item.tagNames.isNotEmpty))
-            for (final tag in await repository.getAllTags()) tag.name: tag.id,
-        };
         int importedCount = 0;
         int skippedCount = 0;
 
@@ -2888,10 +2824,6 @@ class ConfigExportService {
             endDate: item.endDate != null ? DateTime.parse(item.endDate!) : null,
             enabled: item.enabled,
             currencyCode: item.currencyCode,
-            tagIds: item.tagNames
-                .map((name) => tagIdByName[name])
-                .whereType<int>()
-                .toList(),
           );
           importedCount++;
         }

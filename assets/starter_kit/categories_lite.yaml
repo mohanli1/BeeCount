@@ -1,0 +1,678 @@
+# BeeCount 分类包 - 精简日常版（100 分类 · 轻量视觉模型友好）
+# 来源: https://github.com/Nosedive22/beecount-starter-kit (MIT License)
+# 导出时间: 2026-12-19T00:00:00
+version: 1
+exported_at: "2026-12-19T00:00:00"
+categories:
+  - name: "餐饮"
+    kind: "expense"
+    icon: "restaurant"
+    sort_order: 0
+    level: 1
+    icon_type: "material"
+  - name: "早餐"
+    kind: "expense"
+    icon: "breakfast_dining"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "午餐"
+    kind: "expense"
+    icon: "lunch_dining"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "晚餐"
+    kind: "expense"
+    icon: "dinner_dining"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "夜宵"
+    kind: "expense"
+    icon: "ramen_dining"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "外卖"
+    kind: "expense"
+    icon: "delivery_dining"
+    sort_order: 4
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "买菜"
+    kind: "expense"
+    icon: "local_grocery_store"
+    sort_order: 5
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "水果"
+    kind: "expense"
+    icon: "eco"
+    sort_order: 6
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "零食"
+    kind: "expense"
+    icon: "fastfood"
+    sort_order: 7
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "奶茶饮品"
+    kind: "expense"
+    icon: "local_cafe"
+    sort_order: 8
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "咖啡"
+    kind: "expense"
+    icon: "coffee"
+    sort_order: 9
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "聚餐"
+    kind: "expense"
+    icon: "set_meal"
+    sort_order: 10
+    level: 2
+    icon_type: "material"
+    parent_name: "餐饮"
+  - name: "交通"
+    kind: "expense"
+    icon: "directions_transit"
+    sort_order: 1
+    level: 1
+    icon_type: "material"
+  - name: "地铁"
+    kind: "expense"
+    icon: "directions_subway"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "公交"
+    kind: "expense"
+    icon: "directions_bus"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "打车"
+    kind: "expense"
+    icon: "local_taxi"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "单车骑行"
+    kind: "expense"
+    icon: "directions_bike"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "高铁火车"
+    kind: "expense"
+    icon: "train"
+    sort_order: 4
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "机票"
+    kind: "expense"
+    icon: "flight"
+    sort_order: 5
+    level: 2
+    icon_type: "material"
+    parent_name: "交通"
+  - name: "日用"
+    kind: "expense"
+    icon: "local_laundry_service"
+    sort_order: 2
+    level: 1
+    icon_type: "material"
+  - name: "洗护用品"
+    kind: "expense"
+    icon: "bathtub"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "日用"
+  - name: "纸品清洁"
+    kind: "expense"
+    icon: "cleaning_services"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "日用"
+  - name: "家居日用"
+    kind: "expense"
+    icon: "chair"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "日用"
+  - name: "快递邮寄"
+    kind: "expense"
+    icon: "local_shipping"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "日用"
+  - name: "维修家政"
+    kind: "expense"
+    icon: "handyman"
+    sort_order: 4
+    level: 2
+    icon_type: "material"
+    parent_name: "日用"
+  - name: "购物"
+    kind: "expense"
+    icon: "shopping_cart"
+    sort_order: 3
+    level: 1
+    icon_type: "material"
+  - name: "商超购物"
+    kind: "expense"
+    icon: "shopping_basket"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "购物"
+  - name: "综合网购"
+    kind: "expense"
+    icon: "shopping_bag"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "购物"
+  - name: "鲜花绿植"
+    kind: "expense"
+    icon: "local_florist"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "购物"
+  - name: "潮玩周边"
+    kind: "expense"
+    icon: "star"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "购物"
+  - name: "服饰"
+    kind: "expense"
+    icon: "checkroom"
+    sort_order: 4
+    level: 1
+    icon_type: "material"
+  - name: "衣服"
+    kind: "expense"
+    icon: "checkroom"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "服饰"
+  - name: "鞋靴"
+    kind: "expense"
+    icon: "directions_walk"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "服饰"
+  - name: "箱包配饰"
+    kind: "expense"
+    icon: "diamond"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "服饰"
+  - name: "洗衣护理"
+    kind: "expense"
+    icon: "iron"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "服饰"
+  - name: "美容"
+    kind: "expense"
+    icon: "face"
+    sort_order: 5
+    level: 1
+    icon_type: "material"
+  - name: "护肤彩妆"
+    kind: "expense"
+    icon: "face_retouching"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "美容"
+  - name: "理发美发"
+    kind: "expense"
+    icon: "content_cut"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "美容"
+  - name: "美容护理"
+    kind: "expense"
+    icon: "auto_awesome"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "美容"
+  - name: "住房"
+    kind: "expense"
+    icon: "home"
+    sort_order: 6
+    level: 1
+    icon_type: "material"
+  - name: "房租"
+    kind: "expense"
+    icon: "apartment"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "房贷"
+    kind: "expense"
+    icon: "account_balance"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "水费"
+    kind: "expense"
+    icon: "water_drop"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "电费"
+    kind: "expense"
+    icon: "flash_on"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "燃气费"
+    kind: "expense"
+    icon: "hvac"
+    sort_order: 4
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "物业费"
+    kind: "expense"
+    icon: "home_work"
+    sort_order: 5
+    level: 2
+    icon_type: "material"
+    parent_name: "住房"
+  - name: "通讯"
+    kind: "expense"
+    icon: "phone"
+    sort_order: 7
+    level: 1
+    icon_type: "material"
+  - name: "话费流量"
+    kind: "expense"
+    icon: "network_cell"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "通讯"
+  - name: "宽带网费"
+    kind: "expense"
+    icon: "wifi"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "通讯"
+  - name: "会员订阅"
+    kind: "expense"
+    icon: "verified"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "通讯"
+  - name: "云盘软件"
+    kind: "expense"
+    icon: "router"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "通讯"
+  - name: "数码"
+    kind: "expense"
+    icon: "smartphone"
+    sort_order: 8
+    level: 1
+    icon_type: "material"
+  - name: "手机平板"
+    kind: "expense"
+    icon: "smartphone"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "数码"
+  - name: "电脑外设"
+    kind: "expense"
+    icon: "laptop"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "数码"
+  - name: "耳机影音"
+    kind: "expense"
+    icon: "headphones"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "数码"
+  - name: "数码配件"
+    kind: "expense"
+    icon: "cable"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "数码"
+  - name: "娱乐"
+    kind: "expense"
+    icon: "movie"
+    sort_order: 9
+    level: 1
+    icon_type: "material"
+  - name: "电影演出"
+    kind: "expense"
+    icon: "movie"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "娱乐"
+  - name: "游戏充值"
+    kind: "expense"
+    icon: "sports_esports"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "娱乐"
+  - name: "休闲聚会"
+    kind: "expense"
+    icon: "nightlife"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "娱乐"
+  - name: "按摩足疗"
+    kind: "expense"
+    icon: "spa"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "娱乐"
+  - name: "运动"
+    kind: "expense"
+    icon: "fitness_center"
+    sort_order: 10
+    level: 1
+    icon_type: "material"
+  - name: "健身房"
+    kind: "expense"
+    icon: "fitness_center"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "运动"
+  - name: "运动装备"
+    kind: "expense"
+    icon: "sports"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "运动"
+  - name: "场地课程"
+    kind: "expense"
+    icon: "sports_basketball"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "运动"
+  - name: "医疗"
+    kind: "expense"
+    icon: "local_hospital"
+    sort_order: 11
+    level: 1
+    icon_type: "material"
+  - name: "看病挂号"
+    kind: "expense"
+    icon: "local_hospital"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "医疗"
+  - name: "买药耗材"
+    kind: "expense"
+    icon: "local_pharmacy"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "医疗"
+  - name: "体检保健"
+    kind: "expense"
+    icon: "monitor_heart"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "医疗"
+  - name: "牙科眼科"
+    kind: "expense"
+    icon: "medical_services"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "医疗"
+  - name: "教育"
+    kind: "expense"
+    icon: "school"
+    sort_order: 12
+    level: 1
+    icon_type: "material"
+  - name: "书籍资料"
+    kind: "expense"
+    icon: "menu_book"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "教育"
+  - name: "课程考试"
+    kind: "expense"
+    icon: "school"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "教育"
+  - name: "AI工具"
+    kind: "expense"
+    icon: "code"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "教育"
+  - name: "旅行"
+    kind: "expense"
+    icon: "card_travel"
+    sort_order: 13
+    level: 1
+    icon_type: "material"
+  - name: "酒店住宿"
+    kind: "expense"
+    icon: "hotel"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "旅行"
+  - name: "景点门票"
+    kind: "expense"
+    icon: "local_activity"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "旅行"
+  - name: "旅途消费"
+    kind: "expense"
+    icon: "map"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "旅行"
+  - name: "人情"
+    kind: "expense"
+    icon: "volunteer_activism"
+    sort_order: 14
+    level: 1
+    icon_type: "material"
+  - name: "发红包"
+    kind: "expense"
+    icon: "wallet"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "人情"
+  - name: "随礼份子"
+    kind: "expense"
+    icon: "celebration"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "人情"
+  - name: "请客送礼"
+    kind: "expense"
+    icon: "card_giftcard"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "人情"
+  - name: "孝敬长辈"
+    kind: "expense"
+    icon: "elderly"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "人情"
+  - name: "其他"
+    kind: "expense"
+    icon: "category"
+    sort_order: 15
+    level: 1
+    icon_type: "material"
+  - name: "社保税险"
+    kind: "expense"
+    icon: "security"
+    sort_order: 0
+    level: 2
+    icon_type: "material"
+    parent_name: "其他"
+  - name: "手续利息"
+    kind: "expense"
+    icon: "currency_exchange"
+    sort_order: 1
+    level: 2
+    icon_type: "material"
+    parent_name: "其他"
+  - name: "代付垫付"
+    kind: "expense"
+    icon: "swap_horiz"
+    sort_order: 2
+    level: 2
+    icon_type: "material"
+    parent_name: "其他"
+  - name: "杂项支出"
+    kind: "expense"
+    icon: "label"
+    sort_order: 3
+    level: 2
+    icon_type: "material"
+    parent_name: "其他"
+  - name: "工资薪水"
+    kind: "income"
+    icon: "work"
+    sort_order: 0
+    level: 1
+    icon_type: "material"
+  - name: "奖金绩效"
+    kind: "income"
+    icon: "emoji_events"
+    sort_order: 1
+    level: 1
+    icon_type: "material"
+  - name: "兼职副业"
+    kind: "income"
+    icon: "schedule"
+    sort_order: 2
+    level: 1
+    icon_type: "material"
+  - name: "理财收益"
+    kind: "income"
+    icon: "trending_up"
+    sort_order: 3
+    level: 1
+    icon_type: "material"
+  - name: "银行利息"
+    kind: "income"
+    icon: "savings"
+    sort_order: 4
+    level: 1
+    icon_type: "material"
+  - name: "收红包"
+    kind: "income"
+    icon: "wallet"
+    sort_order: 5
+    level: 1
+    icon_type: "material"
+  - name: "人情礼金"
+    kind: "income"
+    icon: "card_giftcard"
+    sort_order: 6
+    level: 1
+    icon_type: "material"
+  - name: "报销款"
+    kind: "income"
+    icon: "receipt"
+    sort_order: 7
+    level: 1
+    icon_type: "material"
+  - name: "退款返现"
+    kind: "income"
+    icon: "undo"
+    sort_order: 8
+    level: 1
+    icon_type: "material"
+  - name: "二手闲置"
+    kind: "income"
+    icon: "sell"
+    sort_order: 9
+    level: 1
+    icon_type: "material"
+  - name: "退税公积金"
+    kind: "income"
+    icon: "receipt_long"
+    sort_order: 10
+    level: 1
+    icon_type: "material"
+  - name: "其他收入"
+    kind: "income"
+    icon: "monetization_on"
+    sort_order: 11
+    level: 1
+    icon_type: "material"

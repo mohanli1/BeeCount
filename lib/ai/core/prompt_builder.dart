@@ -46,52 +46,41 @@ class PromptBuilder {
   /// 调用方可通过 [build] 的 [billGuard] 参数决定是否注入前置过滤段
   /// （如 `[billGuardForImage]`），避免误伤聊天记账等主动输入路径。
   static const String defaultTemplate =
-      '''{{BILL_GUARD}}{{INPUT_SOURCE}}提取记账信息，返回JSON数组。
-
+      '''{{BILL_GUARD}}{{INPUT_SOURCE}}提取真实已发生的记账信息，只输出纯JSON数组（单笔也包成 [{...}]，不要解释文字）。
 当前时间：{{CURRENT_TIME}}
-
 {{OCR_TEXT}}
-
 {{CATEGORIES}}{{ACCOUNTS}}{{CURRENCIES}}
-
-输出格式：
-- 始终返回 JSON 数组，即使只有一笔，也包成 [{...}]
-- 识别到多笔独立消费/收入/转账时，数组中每笔一个对象，按时间先后顺序排列
-- 「拆开 AA」「拆开报销」「拼单」等场景，每个独立支付/收款都算一笔
-- 同一商家的多件商品如果是一次性支付，合并为一笔
-
-字段说明：
-1. amount: 金额（支出负数，收入正数）
-2. time: ISO8601格式，尽量推断时间：
-   - 明确时间（如"14:30"、"2025-11-25"）→直接使用
-   - 相对日期（昨天、前天、上周）→推算具体日期
-   - 时间段（早上、中午、晚上）→使用合理时刻（早上09:00、中午12:00、晚上19:00）
-   - 完全没提时间→使用当前时间
-3. note: 备注（必须≤15字，超过则精简），提取优先级：
-   - 商家/店铺名（如"星巴克"、"肯德基"）
-   - 商品名称（长标题需简化，如"2025春季新款黑色斜纹格纹半身裙"→"黑色半身裙"）
-   - 用户描述（如"给女儿买"）
-   - 没有则留空
-4. category: 从分类列表选择（转账可填"转账"）
-5. type: income、expense 或 transfer
-6. account: 支付账户（收入/支出可用）
-7. from_account: 转出账户（仅转账可用）
-8. to_account: 转入账户（仅转账可用）
-9. tag/tags: 标签（可选，单个字符串或字符串数组）
+【核心铁律】
+1. 只记真实已付：待付款、支付失败、已取消、订单确认页直接返回 []；同商家一次性合并付款记一笔，多笔独立账单拆成多个对象。
+2. 金额只取实付：支出负数，收入/转账正数；只取最终实付/实收金额，忽略订单金额、原价、满减/特惠/立减、红包抵扣、积分、余额和尾号。
+3. 分类必须原样选：category 必须从上方「分类列表」原样选一个词（优先二级细分，禁自造词，禁写"大类/小类"），严格忽略截图底部的账单分类和营销贴纸。只有截图中确实没有任何消费对象或用途线索时才可选"其他"；有商户、商品、业务描述（如"订单扣款/消费"）时按最接近的分类选，不许一律归其他。
+   - 餐饮细分：咖啡→咖啡，奶茶→奶茶饮品，买菜生鲜→买菜，外卖平台→外卖；其余吃饭/面馆/快餐（含热干面、包子、粥、粉面）一律只看 time 的 24 小时制小时数判三餐，严禁按菜品习惯判早餐：
+     05:00-10:29→早餐｜10:30-15:59→午餐｜16:00-21:29→晚餐｜21:30-04:59→夜宵
+4. 账户按付款方式匹配：优先读取「付款方式/支付方式」里的银行卡（如建设银行→建行、工商银行→工行、招商银行→招行等）、信用卡、花呗、白条、余额宝、零钱通、零钱；未显示具体方式再看微信/支付宝。只输出上方账户清单中存在的原名，匹配不到就省略，不要编造。
+5. 特殊类型：信用卡/花呗/白条还款、本人互转、提现充值、余额宝/零钱通转入转出 → type:"transfer"，amount正数，category:"转账"；退款成功 → type:"income"，amount正数，category:"退款返现"。
+字段（严格按以下顺序输出，先写 time 和 reason 再定 category，最后写 note）：
+1. amount: 实付金额数字
+2. time: 24小时制 YYYY-MM-DDTHH:mm:ss（优先读正文支付/交易时间，勿读手机顶部状态栏时钟；无时间则用当前时间）
+3. reason: ≤12字简短判断依据（仅纯文字不含引号；餐饮必须先核对小时数，如"12点属午餐时段"）
+4. category: 按 reason 结论从上方分类列表原样选一个词
+5. note: ≤15字核心店名/商品/业务简称（去"有限公司/收钱码收款/订单号"；只有"订单扣款/消费"这类业务描述时可直接用它；无则省略；严禁输出"未知/无/空/未知商户"等占位词）
+6. type: expense / income / transfer
+7. account: 收入/支出账户原名（转账改用 from_account / to_account）
+8. from_account: 转出账户（仅转账可用）
+9. to_account: 转入账户（仅转账可用）
+10. tag/tags: 可选，无明确场景则省略
 $_currencyFieldSpec
-
 示例：
-单笔"昨天中午吃饭50" → [{"amount":-50,"time":"2025-11-24T12:00:00","category":"餐饮","type":"expense"}]
-单笔"早上在星巴克买咖啡30" → [{"amount":-30,"time":"{{CURRENT_DATE}}T09:00:00","note":"星巴克","category":"咖啡","type":"expense"}]
-单笔"商品:2025春季新款黑色半身裙 金额:￥299" → [{"amount":-299,"note":"黑色半身裙","category":"服装","type":"expense"}]
-转账"从建行转800到零钱包" → [{"amount":800,"category":"转账","type":"transfer","from_account":"建行","to_account":"零钱包","tag":"自己"}]
-外币"花了45美元" → [{"amount":-45,"currency":"USD","type":"expense"}]
-外币"在东京吃拉面1200日元" → [{"amount":-1200,"currency":"JPY","note":"拉面","category":"餐饮","type":"expense"}]
-外币"星巴克 \$6.5" → [{"amount":-6.5,"currency":"USD","note":"星巴克","category":"咖啡","type":"expense"}]
-外币"房租 1200 欧" → [{"amount":-1200,"currency":"EUR","note":"房租","category":"居家","type":"expense"}]
-多笔"早上地铁5元，中午吃饭40元，晚上买水果35元" → [{"amount":-5,"time":"{{CURRENT_DATE}}T09:00:00","note":"地铁","category":"交通","type":"expense"},{"amount":-40,"time":"{{CURRENT_DATE}}T12:00:00","category":"餐饮","type":"expense"},{"amount":-35,"time":"{{CURRENT_DATE}}T19:00:00","note":"水果","category":"购物","type":"expense"}]
-
-注意：只返回 JSON 数组（即使只有一笔也用数组包裹），尽量推断时间不要返回 null，note 必须 ≤15 字（长标题要精简）。外币的 currency 一律填 ISO 代码（USD，不是 \$ 或"美元"）''';
+截图"热干面馆 -12.50 交易成功 订单金额15.00 立减-2.50 支付时间2026-01-15 12:20:00 付款方式:花呗 账单分类:餐饮美食" → [{"amount":-12.5,"time":"2026-01-15T12:20:00","reason":"12点属10:30-15:59午餐","category":"午餐","note":"热干面馆","type":"expense","account":"花呗"}]
+截图"美团外卖 实付￥26.8 支付方式:建设银行信用卡(1234) 支付时间:2026-01-15 18:20" → [{"amount":-26.8,"time":"2026-01-15T18:20:00","reason":"外卖平台选外卖","category":"外卖","note":"美团外卖","type":"expense","account":"建行"}]
+转账"支付宝信用卡还款 3200 付款方式:建设银行储蓄卡" → [{"amount":3200,"time":"{{CURRENT_DATE}}T12:00:00","reason":"信用卡还款属转账","category":"转账","note":"信用卡还款","type":"transfer","from_account":"建行","to_account":"信用卡"}]
+退款"微信退款成功 退回零钱 45.00 拼多多" → [{"amount":45,"time":"{{CURRENT_DATE}}T12:00:00","reason":"退款到账属收入","category":"退款返现","note":"拼多多退款","type":"income","account":"微信零钱"}]
+未付"待付款 ￥199" → []
+外币"星巴克 \$6.5" → [{"amount":-6.5,"time":"{{CURRENT_DATE}}T09:00:00","reason":"咖啡店美元消费","category":"咖啡","note":"星巴克","type":"expense","currency":"USD"}]
+外币"东京吃拉面1200日元" → [{"amount":-1200,"time":"{{CURRENT_DATE}}T12:00:00","reason":"日本餐饮消费","category":"午餐","note":"拉面","type":"expense","currency":"JPY"}]
+外币"房租 1200 欧" → [{"amount":-1200,"time":"{{CURRENT_DATE}}T09:00:00","reason":"欧元房租支出","category":"房租","note":"房租","type":"expense","currency":"EUR"}]
+多笔"早上地铁5元，晚上买水果35元" → [{"amount":-5,"time":"{{CURRENT_DATE}}T09:00:00","reason":"地铁出行","category":"地铁","note":"地铁","type":"expense"},{"amount":-35,"time":"{{CURRENT_DATE}}T19:00:00","reason":"购买水果","category":"水果","note":"水果","type":"expense"}]
+再次确认：只输出纯 JSON 数组，按 amount→time→reason→category→note 顺序输出，餐饮必须先用 reason 核对 24 小时制时段再选 category。''';
 
   /// 币种字段说明。**默认模板与「插入币种段落」补丁共用同一份**,避免两处漂移。
   ///
@@ -112,8 +101,7 @@ $_currencyFieldSpec
   /// 币种段落(A7)。给**自定义模板用户**的「插入币种段落」一键补丁用 ——
   /// 我们不覆盖用户模板(方案 a),但让他们一次点击就能把这个能力补进自己的
   /// 模板。内容与默认模板共用 [_currencyFieldSpec],不会漂移。
-  static const String currencySectionSnippet =
-      '$_currencyFieldSpec\n{{CURRENCIES}}';
+  static const String currencySectionSnippet = '$_currencyFieldSpec\n{{CURRENCIES}}';
 
   /// 默认模板用到的全部占位符。**新增占位符必须在此登记** ——
   /// [placeholdersMatchDefaultTemplate] 会双向校验,漏登记或登记了模板里没有的
@@ -166,10 +154,6 @@ $_currencyFieldSpec
       '\n'
       '判断后，不是账单则返回JSON空数组[]，是账单则继续。\n';
 
-  static const String billGuardForLocalSpeech =
-      '仅提取语音转写中已经发生、金额明确的交易。保留原文金额和币种。'
-      '日期、时间、数量和示例中的金额不能用于记账。若无明确交易，返回JSON空数组[]。\n';
-
   /// Hardcoded fallback 分类(context 不提供时使用)
   static const String _hardcodedCategoryHint = '分类列表：\n'
       '支出：餐饮、交通、购物、娱乐、居家、通讯、水电、医疗、教育\n'
@@ -206,45 +190,6 @@ $_currencyFieldSpec
             _buildCategoryHint(context, flat: useCustom))
         .replaceAll('{{ACCOUNTS}}', _buildAccountHint(context))
         .replaceAll('{{CURRENCIES}}', _buildCurrencyHint(context));
-  }
-
-  /// 端侧文本/语音紧凑提示词，显著减少本机预填充 token 同时保留时间推断、分类、账户与外币规则。
-  String buildCompactForOnDeviceText({
-    required AiExtractionContext context,
-    required String ocrText,
-    String billGuard = '',
-    DateTime? now,
-  }) {
-    final ts = now ?? DateTime.now();
-    final currentDate = '${ts.year}-${_pad(ts.month)}-${_pad(ts.day)}';
-    final currentTime = '$currentDate ${_pad(ts.hour)}:${_pad(ts.minute)}';
-    final base = context.ledgerCurrency.toUpperCase();
-    final accounts = _buildAccountHint(context);
-    return '''$billGuard从以下文本提取记账信息，只输出一个单行紧凑 JSON 数组（无明确交易返回 []，不要 Markdown 代码块，不要解释）。
-当前时间：$currentTime
-账本主币种：$base
-待识别文本：$ocrText
-${_buildCategoryHint(context, flat: true)}$accounts
-字段：amount(支出负数，收入正数，转账正数)、time(ISO8601，按当前时间推算昨天/早上09:00/中午12:00/晚上19:00，未提则用当前时间)、note(≤15字)、category(从分类列表选，转账填"转账")、type(expense/income/transfer)、account/from_account/to_account(如有)、currency(外币填3位ISO代码如USD/EUR/GBP/JPY/HKD/MOP，与$base相同省略)。
-格式示例：[{"amount":-35,"time":"${currentDate}T09:00:00","note":"咖啡","category":"餐饮","type":"expense"}]''';
-  }
-
-  /// 端侧视觉紧凑提示词，减少本机预填充 token 同时保留分类、账户与外币规则。
-  String buildCompactForOnDeviceVision({
-    required AiExtractionContext context,
-    DateTime? now,
-  }) {
-    final ts = now ?? DateTime.now();
-    final currentDate = '${ts.year}-${_pad(ts.month)}-${_pad(ts.day)}';
-    final currentTime = '$currentDate ${_pad(ts.hour)}:${_pad(ts.minute)}';
-    final base = context.ledgerCurrency.toUpperCase();
-    final accounts = _buildAccountHint(context);
-    return '''分析支付账单截图或收银小票，提取记账信息。
-当前时间：$currentTime
-账本主币种：$base
-${_buildCategoryHint(context, flat: true)}$accounts
-规则：一张支付截图或收银小票只输出 1 笔账单（bills 只放 1 个对象，不要按商品明细拆成多笔；amount 填合计/TOTAL/实付总额；note ≤15字，优先填商户名）。
-字段：amount(支出负数，收入正数)、time(ISO8601，无时间用当前时间)、note、category(从分类列表选)、type(expense/income/transfer)、account(如有)、currency(外币填3位ISO代码如 USD/EUR/GBP/JPY/HKD，与 $base 相同省略)。''';
   }
 
   String _buildCategoryHint(AiExtractionContext ctx, {required bool flat}) {

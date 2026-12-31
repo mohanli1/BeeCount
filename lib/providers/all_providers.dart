@@ -1,4 +1,4 @@
-// 统一的providers导出文件，方便统一导入所有providers
+﻿// 统一的providers导出文件，方便统一导入所有providers
 
 // 主题相关
 export 'theme_providers.dart';
@@ -44,7 +44,9 @@ export 'smart_billing_providers.dart';
 export 'attachment_settings_providers.dart';
 
 export 'home_summary_providers.dart';
+export 'daily_budget_provider.dart';
+export 'budget_track_provider.dart';
 export 'recording_category_columns_provider.dart';
 export 'github_community_provider.dart';
 export 'voxpop_poll_providers.dart';
-export 'app_update_providers.dart';
+export 'loan_providers.dart';

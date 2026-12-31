@@ -20,6 +20,9 @@ final unreadFeaturesProvider = StateProvider<Set<String>>((ref) => const {});
 final featureHighlightInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final stored = prefs.getStringList(_kPrefSeen);
+  // 只把当前构建真正找得到的功能算作未读:皮肤关闭时,指向隐藏入口的
+  // 皮肤条目不能亮红点。老用户的已读记录里没有皮肤 id,同样不能亮。
+  final activeCatalog = activeFeatureHighlights();
 
   if (stored == null) {
     // 第一次跑这套逻辑。两种人会走到这里,必须分开:
@@ -31,16 +34,19 @@ final featureHighlightInitProvider = FutureProvider<void>((ref) async {
     //
     // 靠 welcome_shown 区分 —— 老用户必然走过引导页,全新安装此刻还没走。
     final isUpgrade = prefs.getBool('welcome_shown') ?? false;
+    // 全新安装仍按完整清单预置已读:当前被开关隐藏的条目以后启用时,
+    // 对这批用户也不该突然变成「新功能」。
     final seed = isUpgrade ? <String>{} : {for (final f in kFeatureHighlights) f.id};
     await prefs.setStringList(_kPrefSeen, seed.toList());
-    ref.read(unreadFeaturesProvider.notifier).state = unreadFrom(seed);
+    ref.read(unreadFeaturesProvider.notifier).state =
+        unreadFrom(seed, catalog: activeCatalog);
     logger.info('feature_highlight',
         isUpgrade ? '老用户首次带红点启动,清单全亮' : '全新安装,清单预置为已读');
     return;
   }
 
   final seen = stored.toSet();
-  final unread = unreadFrom(seen);
+  final unread = unreadFrom(seen, catalog: activeCatalog);
   ref.read(unreadFeaturesProvider.notifier).state = unread;
   if (unread.isNotEmpty) {
     logger.info('feature_highlight', '待引导: $unread');

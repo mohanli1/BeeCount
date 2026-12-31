@@ -1,4 +1,4 @@
-library;
+﻿library;
 
 export 'src/automation/reminder_preferences.dart';
 
@@ -11,6 +11,7 @@ export 'src/app_profile/splash_layout.dart';
 export 'src/recording/recording_components.dart';
 export 'src/recording/recording_progress.dart';
 export 'src/recording/recording_fields.dart';
+export 'src/recording/recording_replica.dart';
 export 'src/recording/recording_frame.dart';
 export 'src/resources/accounts/account_strip.dart';
 
@@ -27,6 +28,7 @@ export 'src/insights/category_ranking.dart';
 export 'src/resources/tags/tag.dart';
 export 'src/transactions/transaction_presentation.dart';
 export 'src/transactions/transaction_row.dart';
+export 'src/transactions/transaction_swipe.dart' show TransactionSwipeAction;
 export 'src/resources/tags/tag_picker.dart';
 export 'src/resources/currency/currency_picker.dart';
 export 'package:beecount_ui/beecount_ui.dart'

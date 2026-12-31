@@ -21,6 +21,16 @@ void main() {
       expect(bill.account, '支付宝');
     });
 
+    test('未知/无等占位备注按缺失处理，避免通知显示备注未知', () {
+      for (final placeholder in ['未知', '未知商户', '无', '空', 'unknown', 'N/A', '-']) {
+        final bill = BillInfo.fromJson({'amount': -66.66, 'note': placeholder});
+        expect(bill.note, isNull, reason: placeholder);
+      }
+      expect(
+          BillInfo.fromJson({'amount': -1, 'note': ' 订单扣款 '}).note, '订单扣款');
+      expect(BillInfo.fromJson({'amount': -1, 'note': '无印良品'}).note, '无印良品');
+    });
+
     test('time 内嵌空格自动 strip(strip 后仍是合法 ISO8601)', () {
       // 原样 parse 失败,strip 全部空白后变成 "2026-05-26T12:00:00",可 parse
       final bill = BillInfo.fromJson({

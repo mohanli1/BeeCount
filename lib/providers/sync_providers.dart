@@ -612,8 +612,31 @@ final syncServiceProvider = Provider<SyncService>((ref) {
               unawaited(_applyBaseCurrencyFromServer(ref, value as String));
             case ProfileField.aiConfig:
               unawaited(() async {
-                await AIProviderManager.applyFromServer(
-                    value as Map<String, dynamic>);
+                final incoming = value as Map<String, dynamic>;
+                // H-2 存量善后：旧版本曾把明文 apiKey 同步上云；一旦发现云端
+                // 配置里还带 key，落本地时丢弃（applyFromServer 已剔除）后立刻
+                // 回推一份脱敏快照，把云端的明文旧数据覆盖掉。
+                final hadLegacyKeys = (incoming['providers'] as List?)?.any(
+                        (p) =>
+                            p is Map &&
+                            (p['apiKey'] as String?)?.isNotEmpty == true) ??
+                    false;
+                await AIProviderManager.applyFromServer(incoming);
+                if (hadLegacyKeys) {
+                  try {
+                    final cloud =
+                        await ref.read(beecountCloudProviderInstance.future);
+                    if (cloud != null) {
+                      final snapshot =
+                          await AIProviderManager.snapshotForSync();
+                      await cloud.updateMyProfileAiConfig(aiConfig: snapshot);
+                      logger.warning('CloudSync',
+                          '云端 AI 配置含明文 apiKey，已推送脱敏快照覆盖');
+                    }
+                  } catch (e, st) {
+                    logger.warning('CloudSync', '云端 AI 配置脱敏重推失败: $e', st);
+                  }
+                }
                 try {
                   ref.read(aiCapabilityBindingRefreshProvider.notifier).state++;
                   ref
@@ -621,7 +644,6 @@ final syncServiceProvider = Provider<SyncService>((ref) {
                       .state++;
                   ref.read(aiProviderListRefreshProvider.notifier).state++;
                   ref.invalidate(aiConfigProvider);
-                  ref.invalidate(aiAssistantEnabledProvider);
                   // 用 reload() 重读本地 prefs 而非 invalidate：后者会重建 notifier,
                   // 期间设置页会短暂闪回默认值；reload 原地刷新更平滑。
                   ref.read(voiceBillingSettingsProvider.notifier).reload();
@@ -771,6 +793,16 @@ final syncServiceProvider = Provider<SyncService>((ref) {
           logger.info('SyncProvider', '新账本 $syncId 水合 $hydrated 条交易/预算');
         } catch (e, st) {
           logger.warning('SyncProvider', '新账本 $syncId 水合失败: $e', st);
+        }
+      }
+      // 已有设备新增账本时没有先走 pull(since=0)（首次安装那条分支上面已
+      // pull）。/sync/full 快照不含预算扩展字段 / 报销字段 / v0.7 自定义实体，
+      // 这里按目标账本补放原始 change，避免新账本丢扩展数据。
+      if (existingSyncIds.isNotEmpty && newSyncIds.isNotEmpty) {
+        try {
+          await engine.replayLedgerExtras(newSyncIds);
+        } catch (e, st) {
+          logger.warning('SyncProvider', '新账本原始 change 补放失败(不阻塞): $e', st);
         }
       }
     }
@@ -1122,11 +1154,13 @@ Future<void> reconcileProfileToServer({
     if (profile.aiConfig == null || profile.aiConfig!.isEmpty) {
       try {
         final snapshot = await AIProviderManager.snapshotForSync();
-        // 只在本地有实际内容时推 —— 新用户 providers 里只有默认 GLM 且
-        // apiKey 为空,推上去也是空壳子,跳过避免污染。
+        // 只在本地确实配置过 AI（本机有非空 apiKey）时推 —— 快照里已剔除
+        // apiKey（H-2），所以这里要看本机 provider 列表而不是快照。
+        // 新用户只有默认 GLM 且 apiKey 为空，跳过避免污染。
         final providers = snapshot['providers'] as List? ?? const [];
-        final hasAnyValidProvider = providers.any(
-            (p) => p is Map && (p['apiKey'] as String?)?.isNotEmpty == true);
+        final localProviders = await AIProviderManager.getProviders();
+        final hasAnyValidProvider =
+            localProviders.any((p) => p.apiKey.isNotEmpty);
         if (hasAnyValidProvider) {
           await cloud.updateMyProfileAiConfig(aiConfig: snapshot);
           logger.info('CloudSync',

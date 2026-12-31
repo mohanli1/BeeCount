@@ -34,7 +34,7 @@ extension WidgetImageProviding {
         if context.isPreview { return placeholder(in: context) }
         let manifest = WidgetImageManifest.read(
             imageKey: imageKey(for: context.family),
-            from: UserDefaults(suiteName: "group.com.tntlikely.beecount")
+            from: UserDefaults(suiteName: "group.com.svjiu.beecount")
         )
         return WidgetImageEntry(date: Date(), source: .runtime(manifest))
     }

@@ -4,7 +4,7 @@ import XCTest
 private let controlOrigin = "__QA_CONTROL_ORIGIN__"
 
 final class QASmoke: XCTestCase {
-    private let app = XCUIApplication(bundleIdentifier: "com.tntlikely.beecount.qa")
+    private let app = XCUIApplication(bundleIdentifier: "com.svjiu.beecount.qa")
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     private func control(_ path: String) {

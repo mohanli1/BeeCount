@@ -17,6 +17,7 @@ import 'package:beecount/ai/core/bill_info.dart';
 import 'package:beecount/data/db.dart';
 import 'package:beecount/data/repositories/local/local_repository.dart';
 import 'package:beecount/services/billing/bill_creation_service.dart';
+import 'package:beecount/services/billing/merchant_category_memory.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -229,7 +230,8 @@ void main() {
       await child('工作午餐');
       final other = await child('餐饮 · 其他');
       expect((await record('没有说明'))!.categoryId, dining);
-      expect((await record('没有说明', category: '餐饮 · 其他'))!.categoryId, other);
+      // 换一个未出现过的商家，专门验证 AI 明确选中的中性子分类仍被尊重。
+      expect((await record('纯文字记录', category: '餐饮 · 其他'))!.categoryId, other);
     });
 
     test('英文一级分类按去空格和忽略大小写的名称匹配', () async {
@@ -1101,4 +1103,80 @@ void main() {
       expect(tx?.currencyCode, 'JPY');
     });
   });
-}
+
+  // ============================================================
+  // 商家分类记忆
+  // ============================================================
+
+  group('商家分类记忆', () {
+    late int food;
+    late int traffic;
+    late int other;
+
+    setUp(() async {
+      food = await repo.createCategory(name: '餐饮', kind: 'expense');
+      traffic = await repo.createCategory(name: '交通', kind: 'expense');
+      other = await repo.createCategory(name: '其他', kind: 'expense');
+    });
+
+    test('手动给商家选过分类后，AI 给别的分类也优先沿用用户选择', () async {
+      await MerchantCategoryMemory.remember(
+        ledgerId: ledgerId,
+        note: '楼下兰州拉面',
+        categoryId: food,
+        categoryName: '餐饮',
+      );
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -25,
+          time: DateTime(2026, 5, 26),
+          category: '交通',
+          note: '楼下兰州拉面',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      final tx = await repo.getTransactionById(txId!);
+      expect(tx?.categoryId, food);
+    });
+
+    test('AI 只给出「其他」时，沿用最近同商家的历史分类', () async {
+      final firstId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -25,
+          time: DateTime(2026, 5, 26),
+          category: '餐饮',
+          note: '楼下兰州拉面',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      expect((await repo.getTransactionById(firstId!))?.categoryId, food);
+
+      final secondId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -28,
+          time: DateTime(2026, 5, 27),
+          category: '其他',
+          note: '楼下兰州拉面',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      expect((await repo.getTransactionById(secondId!))?.categoryId, food);
+    });
+
+    test('AI 已给出明确分类且无手动记忆时保持原行为', () async {
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -18,
+          time: DateTime(2026, 5, 26),
+          category: '交通',
+          note: '地铁',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      expect((await repo.getTransactionById(txId!))?.categoryId, traffic);
+    });
+  });}

@@ -84,6 +84,13 @@ abstract class StatisticsRepository {
     required int year,
   });
 
+  /// v39 报销：指定账本月周期内「报销中」支出的合计（垫付待报销）。
+  /// 这部分既不计入支出也不计入收入，仅用于单独展示；账户余额不受影响。
+  Future<double> advancePendingInMonth({
+    required int ledgerId,
+    required DateTime month,
+  });
+
   /// §7 共享账本:返回该账本的 SharedLedgerCategories 行转 synthetic
   /// db.Category 索引(key = syntheticIdForSyncId(syncId))。统计页拿
   /// 这个 map 给 totalsByCategory 返回的 negative id 配上图标 / 自定义

@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db.dart';
 import '../pages/transaction/transaction_editor_page.dart';
 import '../data/repositories/local/local_repository.dart';
+import '../services/transaction/relation_service.dart';
 import '../providers/database_providers.dart';
 import '../l10n/app_localizations.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -33,6 +34,16 @@ class TransactionEditUtils {
   }) async {
     // 获取交易关联的标签ID(主表 + §7 override 表)
     final repo = ref.read(repositoryProvider);
+    // v40：借入借出的本金/收还款流水只能在借贷中心管理（编辑/删除会被仓储层
+    // 拒绝，避免改坏剩余待收待还）；这里先给用户明确提示，不打开普通编辑器。
+    if (repo is LocalRepository &&
+        await repo.isLoanLinkedTransaction(transaction)) {
+      if (!context.mounted) return;
+      showBeeToast(
+          context, AppLocalizations.of(context).loanManagedInCenter,
+          tone: BeeTone.warning);
+      return;
+    }
     final source =
         asCopy ? await repo.getTransactionById(transaction.id) : transaction;
     transaction = source ?? transaction;
@@ -138,6 +149,40 @@ class TransactionEditUtils {
       return;
     }
 
+    // v46：报销统一到报销单模型——编辑时按所在报销单状态回显（报销中/已报销），
+    // 旧字段仅在未迁移数据上兜底。
+    var initialReimbStatus = transaction.reimbursementStatus ?? 0;
+    var initialReimbAmount = transaction.reimbursedAmount ?? 0;
+    String? initialReimbCurrency;
+    if (repo is LocalRepository && transaction.slipId != null) {
+      final slip = await SlipService.get(repo, transaction.slipId!);
+      if (slip != null) {
+        if (slip.status == SlipStatus.settled) {
+          initialReimbStatus = 2;
+          final sum = await SlipService.summary(repo, slip.id);
+          // H-3 回显口径：编辑页金额行是原币，已报金额也按收款流水原币回显；
+          // 多币种/无币种标记时退回本位币汇总并标注本位币，避免「已报 70」配「10 USD」。
+          final currencies = sum.receipts
+              .map((r) => (r.currencyCode ?? '').toUpperCase())
+              .where((c) => c.isNotEmpty)
+              .toSet();
+          if (sum.receipts.isNotEmpty && currencies.length == 1) {
+            initialReimbAmount =
+                sum.receipts.fold(0.0, (s, r) => s + r.amount.abs());
+            initialReimbCurrency = currencies.first;
+          } else {
+            initialReimbAmount = sum.receiptTotal;
+            final ledger = await repo.getLedgerById(transaction.ledgerId);
+            initialReimbCurrency = ledger?.currency.toUpperCase();
+          }
+        } else {
+          initialReimbStatus = 1;
+          initialReimbAmount = 0;
+        }
+      }
+    }
+    if (!context.mounted) return;
+
     // 所有类型（收入/支出/转账）都使用交易编辑器页面
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -161,6 +206,9 @@ class TransactionEditUtils {
                   // 账单标记（不计入收支/预算）回显
                   initialExcludeFromStats: transaction.excludeFromStats,
                   initialExcludeFromBudget: transaction.excludeFromBudget,
+                  initialReimbursementStatus: initialReimbStatus,
+                  initialReimbursedAmount: initialReimbAmount,
+                  initialReimbursedCurrency: initialReimbCurrency,
                   // v30 多币种:编辑外币交易时汇率行按隐含汇率回显
                   initialCurrencyCode: transaction.currencyCode,
                   initialNativeAmount: transaction.nativeAmount,

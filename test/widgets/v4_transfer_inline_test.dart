@@ -166,25 +166,18 @@ void main() {
                 initialToAccountId: state == 'selected' ? cnyTo : null),
             size: small ? const Size(320, 568) : const Size(398, 844),
             scale: 1.4);
-        final details = tester
-            .widget<RecordingDetailsCard>(find.byType(RecordingDetailsCard));
-        expect(details.account, isNull,
-            reason:
-                'transfer accounts are selected above, not a blank Expanded');
+        // v0.5：两行胶囊替代旧「明细卡」；转账账户在上方账户对里，胶囊行不再
+        // 出现空账户槽（旧的「日期左侧留白」问题自然不存在）。
+        expect(find.byType(RecordingDetailsCard), findsNothing);
+        expect(find.byKey(const ValueKey('recording-account')), findsNothing);
         final card =
             tester.getRect(find.byKey(const ValueKey('recording-details')));
         final date =
             tester.getRect(find.byKey(const ValueKey('recording-date')));
-        final toggle = find.byKey(const ValueKey('recording-note-compact'));
-        final expectedLeft = details.noteExpanded
-            ? card.left + 12
-            : tester.getRect(toggle).right + 4;
-        expect(date.left, closeTo(expectedLeft, .1),
-            reason:
-                'date is flush with padding or the real compact note target');
+        expect(date.left, closeTo(card.left, .1));
         expect(date.right, lessThanOrEqualTo(card.right));
         expect(find.byKey(const ValueKey('recording-tags')), findsOneWidget);
-        expect(find.byType(RecordingKeypad), findsOneWidget);
+        expect(find.byType(RecordingReplicaKeypad), findsOneWidget);
         if (state == 'empty') {
           expect(find.text('暂无账户'), findsOneWidget);
           final add = find.byKey(const ValueKey('transfer-add-account'));
@@ -259,7 +252,7 @@ void main() {
         '主记账${foreign ? 'CNY账本 USD→USD' : 'CNY→CNY'}同屏选择、原币余额和统计',
         (tester) async {
       await open(tester);
-      expect(find.byType(RecordingKeypad), findsOneWidget);
+      expect(find.byType(RecordingReplicaKeypad), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
       await typeTen(tester);
       await tester.enterText(
@@ -311,6 +304,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  inlineTransferTest('新转账「再记」保存后留在本页并开始下一笔，账户与金额重置', (tester) async {
+    await open(tester);
+    await select(tester, true, 'QA 人民币现金');
+    await select(tester, false, 'QA 人民币银行');
+    await typeTen(tester);
+    await tester.tap(find.byKey(const ValueKey('recording-save-next')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionEditorPage), findsOneWidget);
+    expect(find.byType(AmountEditorSheet), findsOneWidget);
+    expect((await db.select(db.transactions).get()), hasLength(1));
+    expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('recording-amount')))
+            .data,
+        '0.00');
+    // 下一笔需重新选择转出/转入账户。
+    expect(find.text('选择账户'), findsWidgets);
+    await select(tester, true, 'QA 人民币现金');
+    await select(tester, false, 'QA 人民币银行');
+    await typeTen(tester);
+    await tester.tap(find.byKey(const ValueKey('recording-save')));
+    await tester.pumpAndSettle();
+    final txs = await db.select(db.transactions).get();
+    expect(txs, hasLength(2));
+    expect(txs.map((tx) => tx.amount), everyElement(10));
+    expect(find.text('打开主记账'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   inlineTransferTest('更换账户币种只清旧汇率，保留金额备注标签日期草稿', (tester) async {
     final date = DateTime(2026, 8, 14, 9, 30);
     await open(tester,
@@ -552,25 +573,23 @@ void main() {
           scale: 1.4,
           brightness: Brightness.dark);
       final content = find.byKey(const ValueKey('recording-content'));
-      final amount = find.byType(RecordingAmountCard);
-      final details = find.byType(RecordingDetailsCard);
-      expect(tester.getRect(content).top - tester.getRect(amount).bottom,
-          closeTo(8, .1));
-      expect(tester.getRect(details).top - tester.getRect(content).bottom,
-          closeTo(8, .1));
+      final amount = find.byKey(const ValueKey('recording-note-amount'));
+      final details = find.byKey(const ValueKey('recording-details'));
+      // v0.5：顺序为 顶部业务卡 → 备注+金额 → 两行胶囊；窄屏紧凑间距 5px，
+      // 其余 8px（与支出页同一套布局常量）。
+      final gap = size.width <= 340 && size.height < 720 ? 5.0 : 8.0;
+      expect(tester.getRect(amount).top - tester.getRect(content).bottom,
+          closeTo(gap, .1));
+      expect(tester.getRect(details).top - tester.getRect(amount).bottom,
+          closeTo(gap, .1));
       expect(
           tester.getRect(find.byKey(const ValueKey('recording-dock'))).bottom,
           closeTo(size.height, .1));
-      final compact = find.byKey(const ValueKey('recording-note-compact'));
-      if (compact.evaluate().isNotEmpty) {
-        await tester.tap(compact);
-        await tester.pumpAndSettle();
-      }
       await tester.enterText(
           find.byKey(const ValueKey('recording-note')), 'QA 原位备注');
       tester.view.viewInsets = const FakeViewPadding(bottom: 250);
       await tester.pumpAndSettle();
-      expect(find.byType(RecordingKeypad), findsNothing);
+      expect(find.byType(RecordingReplicaKeypad), findsNothing);
       expect(
           tester.getRect(find.byKey(const ValueKey('recording-save'))).bottom,
           lessThanOrEqualTo(size.height - 250));
@@ -579,7 +598,7 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.text('QA 原位备注'), findsOneWidget);
-      expect(find.byType(RecordingKeypad), findsOneWidget);
+      expect(find.byType(RecordingReplicaKeypad), findsOneWidget);
     });
   }
   inlineTransferTest('最终写入守卫拒绝同账户、跨币种和非法金额快照', (tester) async {
@@ -606,7 +625,11 @@ void main() {
           excludeFromStats: false,
           excludeFromBudget: false,
           currencyCode: currency,
-          nativeAmount: native
+          nativeAmount: native,
+          reimbursementStatus: 0,
+          reimbursedAmount: 0,
+          reimbursementAccountId: null,
+          reimbursementDate: null
         );
     for (final bad in [
       (to: cnyFrom, result: draft()),

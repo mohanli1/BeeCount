@@ -132,7 +132,14 @@ void main() {
     await store(snapshot);
     await engine.downloadAndRestoreToCurrentLedger(ledgerId: ledger);
     expect(cloud.snapshots.reads, ['target']);
-    expect(cloud.pullCalls.every((call) => (call.since ?? 0) >= 4), isTrue);
+    // v0.7：手动下载会在本地无自定义实体时额外从事件日志补放一次（since=0）；
+    // 普通增量仍必须从当前 cursor(4) 往后，不能重放旧账本/旧 tag 覆盖本地。
+    expect(
+        cloud.pullCalls
+            .where((call) => (call.since ?? 0) != 0)
+            .every((call) => (call.since ?? 0) >= 4),
+        isTrue);
+    expect(cloud.pullCalls.any((call) => (call.since ?? 0) >= 4), isTrue);
     final restored = (await repo.getLedgerById(ledger))!;
     expect([restored.name, restored.currency, restored.monthStartDay],
         ['Recovered', 'JPY', 8]);

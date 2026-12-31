@@ -119,7 +119,8 @@ class RecordingCategorySection extends ConsumerStatefulWidget {
       required this.onSelected,
       this.preferredColumns = 4,
       this.moreInDetails,
-      this.showAll = false});
+      this.showAll = false,
+      this.scrollable = false});
   final int ledgerId;
   final String kind;
   final int? selectedId;
@@ -127,6 +128,9 @@ class RecordingCategorySection extends ConsumerStatefulWidget {
   final int preferredColumns;
   final ValueNotifier<VoidCallback?>? moreInDetails;
   final bool showAll;
+
+  /// v0.5：支出/收入分类区改为垂直滚动，一次铺开全部一级分类（不再有「更多」格）。
+  final bool scrollable;
 
   @override
   ConsumerState<RecordingCategorySection> createState() =>
@@ -328,7 +332,8 @@ class _RecordingCategorySectionState
     final cellWidth = width / columns;
     final moreLabel =
         useFiveColumns ? l10n.commonMore : l10n.v4RecordingMoreCategories;
-    final bound = !widget.showAll && box.hasBoundedHeight;
+    // v0.5 scrollable：不按高度裁减，所有一级分类都渲染；由外层 SingleChildScrollView 滚动。
+    final bound = !widget.showAll && !widget.scrollable && box.hasBoundedHeight;
     final height = box.maxHeight - 2 * verticalPadding;
     var rowHeight = RecordingCategoryTile.heightFor(context, moreLabel,
         width: cellWidth, compact: narrow);
@@ -459,7 +464,7 @@ class _RecordingCategorySectionState
           color: BeeCardTheme.of(context).soft,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: widget.showAll
+        child: (widget.showAll || widget.scrollable)
             ? content
             : ConstrainedBox(
                 constraints:
@@ -478,7 +483,7 @@ class _RecordingCategorySectionState
     }
 
     final entries = <Widget>[...visible.map(tile)];
-    if (!widget.showAll) {
+    if (!widget.showAll && !widget.scrollable) {
       final moreTile = RecordingCategoryTile(
         compact: narrow,
         key: const ValueKey('recording-more-categories'),
@@ -518,21 +523,28 @@ class _RecordingCategorySectionState
         rows.add(childGroup());
       }
     }
+    final grid = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...rows,
+        if (widget.showAll)
+          TextButton.icon(
+            onPressed: _manage,
+            icon: const Icon(Icons.tune, size: 18),
+            label: Text(l10n.mineCategoryManagement),
+          ),
+      ],
+    );
     return BeeSurface(
       padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding, vertical: verticalPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...rows,
-          if (widget.showAll)
-            TextButton.icon(
-              onPressed: _manage,
-              icon: const Icon(Icons.tune, size: 18),
-              label: Text(l10n.mineCategoryManagement),
-            ),
-        ],
-      ),
+      child: widget.scrollable
+          ? SingleChildScrollView(
+              key: const ValueKey('recording-category-scroll'),
+              physics: const ClampingScrollPhysics(),
+              child: grid,
+            )
+          : grid,
     );
   }
 

@@ -4,11 +4,11 @@ import '../../ai/core/ai_extraction_context.dart';
 import '../../ai/core/ai_extraction_engine.dart';
 import '../../ai/core/bill_info.dart';
 import '../../ai/core/prompt_builder.dart';
-import '../../ai/providers/ai_provider_manager.dart';
 import '../../data/repositories/base_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/shared_ledger_picker_filter.dart';
 import '../billing/bill_creation_service.dart';
+import '../system/bg_share_trace.dart';
 import '../system/logger_service.dart';
 import 'bookkeeping_result.dart';
 
@@ -38,6 +38,13 @@ class AiBookkeeper {
         _engine = engine,
         _persister = persister;
 
+  void _trace(String stage, String message) {
+    try {
+      logger.info(_tag, '$stage: $message');
+    } catch (_) {}
+    BgShareTrace.trace(stage, message);
+  }
+
   /// 文本记账(对话 / 自动通知文本)
   ///
   /// [billGuard] 前置过滤段，截图/自动路径传入 [PromptBuilder.billGuardForImage]，
@@ -48,16 +55,16 @@ class AiBookkeeper {
     required List<String> billingTypes,
     String billGuard = '',
     AppLocalizations? l10n,
-  }) =>
-      AIProviderManager.withTextProvider(() async {
-        final bills = await extractTextBills(
-            text: text, ledgerId: ledgerId, billGuard: billGuard);
-        return persistBills(
-            bills: bills,
-            ledgerId: ledgerId,
-            billingTypes: billingTypes,
-            l10n: l10n);
-      });
+  }) async {
+    final bills = await extractTextBills(
+        text: text, ledgerId: ledgerId, billGuard: billGuard);
+    _trace('bookkeeper.extract.bills', _summarizeBills(bills));
+    return persistBills(
+        bills: bills,
+        ledgerId: ledgerId,
+        billingTypes: billingTypes,
+        l10n: l10n);
+  }
 
   Future<List<BillInfo>> extractTextBills(
       {required String text,
@@ -71,50 +78,6 @@ class AiBookkeeper {
       return [entry];
     }
     return _engine.extractFromText(text, context, billGuard: billGuard);
-  }
-
-  /// 仅图片识别提取账单，不写库（供任务中心统一编排复用）。
-  Future<List<BillInfo>> extractImageBills({
-    required File image,
-    required int ledgerId,
-    String billGuard = '',
-  }) async {
-    final context = await AiExtractionContext.forLedger(
-      repository: _repo,
-      ledgerId: ledgerId,
-    );
-    return _engine.extractFromImage(image, context, billGuard: billGuard);
-  }
-
-  /// 仅语音转文字 + 文本账单提取，不写库（供任务中心统一编排复用）。
-  Future<AudioExtractionResult> extractAudioBills({
-    required File audio,
-    required int ledgerId,
-  }) =>
-      AIProviderManager.withTextProvider(() async {
-        final context = await AiExtractionContext.forLedger(
-          repository: _repo,
-          ledgerId: ledgerId,
-        );
-        return _engine.extractFromAudio(audio, context);
-      });
-
-  /// 按当前账本规则预解析待确认草稿（只读本地库、零网络请求）。
-  Future<List<ResolvedBillDraft>> resolveDraftsForReview({
-    required List<BillInfo> bills,
-    required int ledgerId,
-    String? sourceText,
-  }) async {
-    final resolved = <ResolvedBillDraft>[];
-    for (final bill in bills) {
-      final draft = await _persister.resolveDraftForReview(
-        bill: bill,
-        ledgerId: ledgerId,
-        sourceText: bills.length == 1 ? sourceText : null,
-      );
-      if (draft != null) resolved.add(draft);
-    }
-    return resolved;
   }
 
   /// 图片记账(相册 / 相机 / 自动截图)
@@ -133,12 +96,25 @@ class AiBookkeeper {
     Future<void> Function(int txId, int index)? onSaved,
     void Function()? onSaving,
   }) async {
-    final bills = await extractImageBills(
-      image: image,
+    _trace('bookkeeper.context.start', 'ledgerId=$ledgerId image=${image.path}');
+    final context = await AiExtractionContext.forLedger(
+      repository: _repo,
       ledgerId: ledgerId,
-      billGuard: billGuard,
     );
-    return persistBills(
+    _trace('bookkeeper.context.done', 'ledgerId=$ledgerId');
+    List<BillInfo> bills;
+    try {
+      _trace('bookkeeper.extract.start', 'image=${image.path}');
+      bills =
+          await _engine.extractFromImage(image, context, billGuard: billGuard);
+      _trace('bookkeeper.extract.done', 'bills=${bills.length}');
+      _trace('bookkeeper.extract.bills', _summarizeBills(bills));
+    } catch (e) {
+      _trace('error.bookkeeper.extract', '${e.runtimeType}: $e');
+      rethrow;
+    }
+    _trace('bookkeeper.persist.start', 'bills=${bills.length}');
+    final result = await persistBills(
       bills: bills,
       ledgerId: ledgerId,
       billingTypes: billingTypes,
@@ -146,6 +122,11 @@ class AiBookkeeper {
       onSaved: onSaved,
       onSaving: onSaving,
     );
+    _trace(
+      'bookkeeper.persist.done',
+      'saved=${result.savedCount} failed=${result.failedCount} ids=${result.transactionIds}',
+    );
+    return result;
   }
 
   /// 语音记账。第二项返回值是 STT 识别出的原始文本(便于 UI 在记账失败时
@@ -156,21 +137,21 @@ class AiBookkeeper {
     required List<String> billingTypes,
     AppLocalizations? l10n,
     void Function()? onSaving,
-  }) =>
-      AIProviderManager.withTextProvider(() async {
-        final audioResult = await extractAudioBills(
-          audio: audio,
-          ledgerId: ledgerId,
-        );
-        final result = await persistBills(
-          bills: audioResult.bills,
-          ledgerId: ledgerId,
-          billingTypes: billingTypes,
-          l10n: l10n,
-          onSaving: onSaving,
-        );
-        return (result: result, recognizedText: audioResult.recognizedText);
-      });
+  }) async {
+    final context = await AiExtractionContext.forLedger(
+      repository: _repo,
+      ledgerId: ledgerId,
+    );
+    final audioResult = await _engine.extractFromAudio(audio, context);
+    final result = await persistBills(
+      bills: audioResult.bills,
+      ledgerId: ledgerId,
+      billingTypes: billingTypes,
+      l10n: l10n,
+      onSaving: onSaving,
+    );
+    return (result: result, recognizedText: audioResult.recognizedText);
+  }
 
   /// 仅语音转文字(快捷指令首步,不走提取)
   Future<String?> speechToText(File audio) => _engine.speechToText(audio);
@@ -190,8 +171,11 @@ class AiBookkeeper {
     String? sourceText,
   }) async {
     if (bills.isEmpty) {
+      _trace('persist.empty', 'no bills to save');
       return BookkeepingResult.empty;
     }
+
+    _trace('persist.start', 'bills=${bills.length} ledgerId=$ledgerId');
 
     // Progress feedback must never prevent the financial write.
     try {
@@ -217,9 +201,11 @@ class AiBookkeeper {
         final txId = await (atomicBill == null ? save() : atomicBill(save));
         if (txId == null) {
           failed++;
+          _trace('persist.bill.failed', 'index=${i + 1}');
           logger.warning(_tag, '第 ${i + 1} 笔创建失败: ${bill.toJson()}');
           continue;
         }
+        _trace('persist.bill.saved', 'index=${i + 1} txId=$txId');
 
         // 1. **优先**触发 onSaved 回调(主要用于保存图片附件)。
         //    放在 _enrichWithActualNames 前面是为了缩短附件保存的时间窗口 ——
@@ -247,12 +233,20 @@ class AiBookkeeper {
         }
         saved.add(enriched);
         txIds.add(txId);
+        _trace(
+          'persist.bill.result',
+          'index=${i + 1} txId=$txId '
+          'aiCategory=${_short(bill.category)} actualCategory=${_short(enriched.category)} '
+          'aiNote=${_short(bill.note)} actualAccount=${_short(enriched.account)}',
+        );
       } catch (e, st) {
         failed++;
+        _trace('persist.bill.error', 'index=${i + 1} ${e.runtimeType}: $e');
         logger.error(_tag, '第 ${i + 1} 笔创建异常', e, st);
       }
     }
 
+    _trace('persist.done', 'saved=${txIds.length} failed=$failed');
     if (failed > 0) {
       logger.warning(_tag, '成功 ${txIds.length} 笔,失败 $failed 笔');
     }
@@ -264,6 +258,23 @@ class AiBookkeeper {
       unconvertedCurrencies:
           List.unmodifiable(await _collectUnconverted(txIds, ledgerId)),
     );
+  }
+
+  /// 把 AI 提取结果压成一行写进 bg_share.log，方便在精简诊断里区分
+  /// “模型直接选了其他”还是“模型选错后兜底到其他”。
+  String _summarizeBills(List<BillInfo> bills) {
+    if (bills.isEmpty) return 'bills=0';
+    return bills
+        .map((b) => 'amount=${b.amount} type=${b.type?.name ?? "-"} '
+            'category=${_short(b.category)} note=${_short(b.note)} '
+            'account=${_short(b.account)}')
+        .join(' | ');
+  }
+
+  String _short(String? value, {int max = 40}) {
+    final text = (value ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (text.isEmpty) return '-';
+    return text.length <= max ? text : '${text.substring(0, max)}…';
   }
 
   /// 找出本批里「外币且未折算」的币种(A5)。判定条件与 L11 补折算横幅一致:
@@ -319,8 +330,8 @@ class AiBookkeeper {
         actualAccount = acc?.name;
       }
       return bill.copyWith(
-        category: actualCategory ?? '',
-        account: actualAccount ?? '',
+        category: actualCategory ?? bill.category,
+        account: actualAccount ?? bill.account,
       );
     } catch (e, st) {
       logger.error(_tag, '回填实际名称失败,使用 AI 原始名称', e, st);

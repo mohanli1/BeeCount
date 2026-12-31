@@ -74,12 +74,9 @@ class AddTransactionParams {
   /// 混淆。
   final int? categoryId;
 
-  /// [AppLinkAction.open] 深链的目标页面标识（`assets`/`budget`/`detail`/`ai_tasks`），
+  /// [AppLinkAction.open] 深链的目标页面标识（`assets`/`budget`/`detail`），
   /// 仅该 action 使用。
   final String? page;
-
-  /// [AppLinkAction.open] 打开 `ai_tasks` 时可选聚焦的任务 ID。
-  final String? taskId;
 
   const AddTransactionParams({
     required this.amount,
@@ -93,7 +90,6 @@ class AddTransactionParams {
     this.silent = false,
     this.categoryId,
     this.page,
-    this.taskId,
   });
 
   factory AddTransactionParams.fromQueryParams(Map<String, String> params) {
@@ -360,20 +356,12 @@ class AppLinkService {
 
       case AppLinkAction.open:
         final page = queryParams['page'] ?? '';
-        final taskId = queryParams['taskId'];
-        logger.info('AppLink', '打开页面: page=$page, taskId=$taskId');
+        logger.info('AppLink', '打开页面: page=$page');
         if (page.isEmpty) {
           logger.warning('AppLink', 'open 未提供 page 参数');
           return AppLinkResult.failure(_l10n.appLinkNoTargetPage);
         }
-        onNavigate?.call(
-          AppLinkAction.open,
-          params: AddTransactionParams(
-            amount: 0,
-            page: page,
-            taskId: taskId,
-          ),
-        );
+        onNavigate?.call(AppLinkAction.open, params: AddTransactionParams(amount: 0, page: page));
         return AppLinkResult.success(message: _l10n.appLinkOpenPage(page));
 
       case AppLinkAction.autoBilling:

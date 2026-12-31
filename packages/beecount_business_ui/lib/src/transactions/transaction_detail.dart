@@ -46,6 +46,10 @@ class BeeTransactionDetail extends StatelessWidget {
     this.onReceipt,
     this.onMove,
     this.moveLabel,
+    this.onRefund,
+    this.refundLabel,
+    this.onDelete,
+    this.deleteLabel,
   });
   final String title,
       kindLabel,
@@ -68,6 +72,8 @@ class BeeTransactionDetail extends StatelessWidget {
   final List<String> statusLabels;
   final VoidCallback? onCategory, onCopy, onEdit, onReceipt, onMove;
   final String? moveLabel;
+  final VoidCallback? onRefund, onDelete;
+  final String? refundLabel, deleteLabel;
   final ValueChanged<BeeTagData>? onTag;
   final ValueChanged<int>? onAttachment;
 
@@ -230,6 +236,26 @@ class BeeTransactionDetail extends StatelessWidget {
           icon: const BeeLineIcon('BookOpen', size: 18),
           kind: BeeButtonKind.secondary,
           onPressed: busy ? null : onMove,
+        ),
+      ],
+      if (refundLabel != null) ...[
+        const SizedBox(height: 8),
+        BeeButton(
+          key: const ValueKey('transaction-detail-refund'),
+          label: refundLabel!,
+          icon: const BeeLineIcon('RotateCcw', size: 18),
+          kind: BeeButtonKind.secondary,
+          onPressed: busy ? null : onRefund,
+        ),
+      ],
+      if (deleteLabel != null) ...[
+        const SizedBox(height: 8),
+        BeeButton(
+          key: const ValueKey('transaction-detail-delete'),
+          label: deleteLabel!,
+          icon: const BeeLineIcon('Trash2', size: 18),
+          kind: BeeButtonKind.danger,
+          onPressed: busy ? null : onDelete,
         ),
       ],
       const SizedBox(height: 8),

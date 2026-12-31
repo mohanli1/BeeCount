@@ -27,6 +27,7 @@ class TransactionSearchFilter {
       this.maximum,
       this.start,
       this.end,
+      this.reimbursementStatus,
       this.basis = SearchAmountBasis.original});
   final Category? category;
   final bool directOnly;
@@ -34,6 +35,9 @@ class TransactionSearchFilter {
   final String? kind;
   final double? minimum, maximum;
   final DateTime? start, end;
+
+  /// 报销状态过滤：null=不限；0=非报销；1=报销中；2=已报销。
+  final int? reimbursementStatus;
   final SearchAmountBasis basis;
   bool get isEmpty =>
       category == null &&
@@ -43,7 +47,8 @@ class TransactionSearchFilter {
       minimum == null &&
       maximum == null &&
       start == null &&
-      end == null;
+      end == null &&
+      reimbursementStatus == null;
 }
 
 /// Owns the live query and selection. Widgets only render its current projection.
@@ -73,6 +78,7 @@ class TransactionSearchController extends ChangeNotifier {
   List<Tag> availableTags = [];
   Map<int, List<Tag>> tags = {};
   Map<int, int> attachments = {};
+  Map<int, bool> _slipSettled = {};
   List<String> history = [];
   final Set<int> _selected = {};
   Set<int> get selected => Set.unmodifiable(_selected);
@@ -120,9 +126,17 @@ class TransactionSearchController extends ChangeNotifier {
       final ids = rows.map((r) => r.t.id).toList();
       final rowTags = await repository.getTagsForTransactions(ids);
       final counts = await repository.getAttachmentCountsForTransactions(ids);
+      // v46：报销状态筛选按报销单（未结清=报销中 / 已结清=已报销）判定。
+      var slipSettled = const <int, bool>{};
+      final repo = repository;
+      if (repo is LocalRepository) {
+        final slips = await repo.db.select(repo.db.reimbursementSlips).get();
+        slipSettled = {for (final s in slips) s.id: s.status == 1};
+      }
       if (_disposed || generation != _generation) return;
       tags = rowTags;
       attachments = counts;
+      _slipSettled = slipSettled;
       loading = false;
       error = null;
       // Historical hidden accounts must remain filterable from their actual rows.
@@ -230,6 +244,15 @@ class TransactionSearchController extends ChangeNotifier {
               return false;
             }
             if (f.kind != null && t.type != f.kind) return false;
+            if (f.reimbursementStatus != null) {
+              final slipId = t.slipId;
+              final st = slipId != null
+                  ? ((_slipSettled[slipId] ?? false) ? 2 : 1)
+                  : (t.reimbursementStatus ?? 0);
+              if (f.reimbursementStatus == 0 ? st != 0 : st != f.reimbursementStatus) {
+                return false;
+              }
+            }
             final amount = (f.basis == SearchAmountBasis.ledger
                     ? t.nativeAmount ?? t.amount
                     : t.amount)

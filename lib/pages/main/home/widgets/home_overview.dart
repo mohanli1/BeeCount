@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:beecount_ui/beecount_ui.dart';
 import '../../../shared/appearance/bindings/page_skin_composition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../providers/budget_providers.dart';
@@ -10,6 +11,8 @@ import '../../../shared/branding/bee_artwork.dart';
 import '../../../../utils/format_money.dart';
 import 'home_budget_summary.dart';
 import 'home_budget_indicator.dart';
+import '../../../transaction/reimbursement/reimbursement_page.dart';
+import '../../../transaction/loan/loan_center_page.dart';
 import '../../../../utils/format_utils.dart';
 import '../../../../utils/currencies.dart';
 
@@ -52,6 +55,10 @@ class HomeOverview extends ConsumerWidget {
     ref.watch(monthlyTotalsProvider(params));
     final (income, expense) =
         ref.watch(lastMonthlyTotalsProvider(params)) ?? (0.0, 0.0);
+    // v40：首页常驻快捷入口的数据（报销待处理汇总 / 借贷待收待还汇总）。
+    final reimburseSummary =
+        ref.watch(reimbursementPendingSummaryProvider(id)).valueOrNull;
+    final loanSummary = ref.watch(loanSummaryProvider(id));
     final hidden = ref.watch(hideAmountsProvider);
     final currency = ledger?.currency ?? 'CNY';
     final compact = ref.watch(compactAmountProvider);
@@ -110,6 +117,115 @@ class HomeOverview extends ConsumerWidget {
             ? const HomeBudgetSummary()
             : null,
       ),
+      // v40：报销 / 借入借出 改为始终可见的首页快捷入口，不再依赖
+      // 「有待报销」才漏出一行 11px 小字。
+      Padding(
+        padding: const EdgeInsets.only(top: 8, left: 2, right: 2),
+        child: Row(children: [
+          Expanded(
+            child: _HomeQuickEntry(
+              key: const ValueKey('home-reimbursement-entry'),
+              icon: 'ReceiptText',
+              title: l10n.reimbursement,
+              subtitle: reimburseSummary != null && reimburseSummary.count > 0
+                  ? '${l10n.reimbursementPending} ${hidden ? '****' : '${getCurrencySymbol(currency)}${amount(reimburseSummary.amount)}'}'
+                  : l10n.reimbursementManage,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const ReimbursementPage(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _HomeQuickEntry(
+              key: const ValueKey('home-loans-entry'),
+              iconWidget: const Icon(Icons.handshake_outlined, size: 18),
+              title: l10n.loanCenterTitle,
+              subtitle: loanSummary.openCount == 0
+                  ? l10n.loanNew
+                  : loanSummary.toCollect > 0
+                      ? '${l10n.loanPendingCollection} ${hidden ? '****' : '${getCurrencySymbol(currency)}${amount(loanSummary.toCollect)}'}'
+                      : '${l10n.loanPendingRepayment} ${hidden ? '****' : '${getCurrencySymbol(currency)}${amount(loanSummary.toRepay)}'}',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const LoanCenterPage(),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
     ]);
+  }
+}
+
+class _HomeQuickEntry extends StatelessWidget {
+  const _HomeQuickEntry({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.icon,
+    this.iconWidget,
+  });
+
+  final String title, subtitle;
+  final VoidCallback onTap;
+  final String? icon;
+  final Widget? iconWidget;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final hint = theme.hintColor;
+    return BeeSurface(
+      borderRadius: BorderRadius.circular(14),
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 8, 5, 8),
+          child: Row(children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: iconWidget ??
+                  BeeLineIcon(icon ?? 'ReceiptText', size: 17, color: primary),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 1),
+                  Text(subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: hint)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 15, color: hint),
+          ]),
+        ),
+      ),
+    );
   }
 }

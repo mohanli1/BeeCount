@@ -851,10 +851,10 @@ void main() {
     expect(
         package.packageName,
         Platform.isIOS
-            ? 'com.tntlikely.beecount.qa'
+            ? 'com.svjiu.beecount.qa'
             : (_captureMedia && kReleaseMode
                 ? _mediaPackage
-                : 'com.tntlikely.beecount.qa.dev.debug'),
+                : 'com.svjiu.beecount.qa.dev.debug'),
         reason: 'Never run screenshots in the installed user application');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('cloud_active_type') ?? 'local', 'local',
@@ -874,7 +874,7 @@ void main() {
               'Use a fresh QA installation. Refusing to clear existing ${table.actualTableName} rows.');
     }
     if (Platform.isIOS) {
-      await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+      await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     }
     final now = DateTime.now();
     binding.reportData!.addAll({

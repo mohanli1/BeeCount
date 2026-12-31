@@ -22,7 +22,7 @@ import zipfile
 
 from android_version_code import MAX_VERSION_CODE, parse_version, validate_candidate, validate_recorded_version
 
-PACKAGE = "com.tntlikely.beecount"
+PACKAGE = "com.svjiu.beecount"
 ABI = "arm64-v8a"
 REGISTRY_HEADER = {"kind": "beecount-delivered-apk-registry", "schemaVersion": 1}
 GALLERY = "lib/dev/component_gallery"

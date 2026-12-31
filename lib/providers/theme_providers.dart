@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:beecount_ui/beecount_ui.dart' show BeePageMaterial;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/feature_highlight.dart' show kHeaderSkinsFeatureAvailable;
 import '../models/note_history.dart';
 import '../services/system/logger_service.dart';
 import '../styles/header_skins.dart';
@@ -48,7 +49,7 @@ final themeModeInitProvider = FutureProvider<void>((ref) async {
 });
 
 // 可变主色（个性化换装使用）
-final primaryColorProvider = StateProvider<Color>((ref) => BeeTheme.honeyGold);
+final primaryColorProvider = StateProvider<Color>((ref) => BeeTheme.appleBlue);
 
 // 是否隐藏金额显示
 final hideAmountsProvider = StateProvider<bool>((ref) => false);
@@ -460,8 +461,9 @@ final headerSkinProvider = StateProvider<String>((ref) => 'none');
 
 /// 发布开关：统一页面皮肤已启用。紧急暂停可在构建时传
 /// --dart-define=BEECOUNT_SKINS_ENABLED=false，无需清除或迁移用户偏好。
-final headerSkinsEnabledProvider = Provider<bool>((ref) =>
-    const bool.fromEnvironment('BEECOUNT_SKINS_ENABLED', defaultValue: true));
+/// 与红点判定共用 [kHeaderSkinsFeatureAvailable]，两处开关不会漂移。
+final headerSkinsEnabledProvider =
+    Provider<bool>((ref) => kHeaderSkinsFeatureAvailable);
 
 /// 所有视觉和绑定配色使用此值；原始 headerSkinProvider 继续保存/同步偏好。
 final effectiveHeaderSkinProvider = Provider<String>((ref) =>
@@ -550,7 +552,7 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
 /// 选中绑定色皮肤时不覆盖它,换回普通皮肤时用它恢复,
 /// 用户就不会因为试了一款秋日皮肤而丢掉自己调的颜色。
 final userChosenPrimaryProvider =
-    StateProvider<Color>((ref) => BeeTheme.honeyGold);
+    StateProvider<Color>((ref) => BeeTheme.appleBlue);
 
 int _colorToInt(Color c) =>
     (c.a * 255).toInt() << 24 |

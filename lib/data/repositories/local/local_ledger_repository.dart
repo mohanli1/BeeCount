@@ -50,16 +50,15 @@ class LocalLedgerRepository implements LedgerRepository {
         'SELECT COUNT(*) AS c FROM transactions WHERE ledger_id = ?1',
         variables: [d.Variable.withInt(ledgerId)],
         readsFrom: {db.transactions}).getSingle();
-    // 计算记账天数：今天 - 第一笔记账日期 + 1
-    final dayRow = await db.customSelect("""
-      SELECT CASE
-        WHEN MIN(happened_at) IS NULL THEN 0
-        ELSE CAST(julianday('now', 'localtime') - julianday(MIN(happened_at), 'unixepoch', 'localtime') + 1 AS INTEGER)
-      END AS c
-      FROM transactions WHERE ledger_id = ?1
-      """,
+    // 计算记账天数：今天 - 第一笔记账日期 + 1。
+    // 不用 SQLite 的 julianday(...,'localtime')：flutter_tester 在部分 Windows
+    // 环境里该函数返回 NULL（纯测试环境问题），改在 Dart 侧按本地日期计算，
+    // 真机与测试同一口径。
+    final dayRow = await db.customSelect(
+        'SELECT MIN(happened_at) AS m FROM transactions WHERE ledger_id = ?1',
         variables: [d.Variable.withInt(ledgerId)],
         readsFrom: {db.transactions}).getSingle();
+    final dayCount = _dayCountFromStoredSeconds(dayRow.data['m']);
 
     int parse(dynamic v) {
       if (v is int) return v;
@@ -68,7 +67,7 @@ class LocalLedgerRepository implements LedgerRepository {
       return 0;
     }
 
-    return (dayCount: parse(dayRow.data['c']), txCount: parse(txRow.data['c']));
+    return (dayCount: dayCount, txCount: parse(txRow.data['c']));
   }
 
   @override
@@ -77,17 +76,12 @@ class LocalLedgerRepository implements LedgerRepository {
       'SELECT COUNT(*) AS c FROM transactions',
       readsFrom: {db.transactions},
     ).getSingle();
-    // 计算记账天数：今天 - 第一笔记账日期 + 1
+    // 计算记账天数：今天 - 第一笔记账日期 + 1（Dart 侧本地日期，见上）。
     final dayRow = await db.customSelect(
-      """
-      SELECT CASE
-        WHEN MIN(happened_at) IS NULL THEN 0
-        ELSE CAST(julianday('now', 'localtime') - julianday(MIN(happened_at), 'unixepoch', 'localtime') + 1 AS INTEGER)
-      END AS c
-      FROM transactions
-      """,
+      'SELECT MIN(happened_at) AS m FROM transactions',
       readsFrom: {db.transactions},
     ).getSingle();
+    final dayCount = _dayCountFromStoredSeconds(dayRow.data['m']);
 
     int parse(dynamic v) {
       if (v is int) return v;
@@ -96,7 +90,21 @@ class LocalLedgerRepository implements LedgerRepository {
       return 0;
     }
 
-    return (dayCount: parse(dayRow.data['c']), txCount: parse(txRow.data['c']));
+    return (dayCount: dayCount, txCount: parse(txRow.data['c']));
+  }
+
+  /// 数据库 happened_at 为 Unix 秒；按本地日历日算「今天 - 首笔记账日 + 1」。
+  int _dayCountFromStoredSeconds(dynamic raw) {
+    if (raw == null) return 0;
+    final seconds =
+        raw is int ? raw : (raw is num ? raw.toInt() : int.tryParse('$raw'));
+    if (seconds == null || seconds <= 0) return 0;
+    final first = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final firstDay = DateTime(first.year, first.month, first.day);
+    final days = today.difference(firstDay).inDays + 1;
+    return days < 0 ? 0 : days;
   }
 
   @override

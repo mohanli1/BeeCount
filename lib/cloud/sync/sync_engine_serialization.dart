@@ -155,6 +155,23 @@ extension SyncEngineSerializationExt on SyncEngine {
         }
         return EntitySerializer.serializeLedger(ledger);
 
+      case 'budget_transfer':
+      case 'loan_record':
+      case 'budget_order':
+      case kRefundLinkSyncEntity:
+      case kReimbursementLinkSyncEntity:
+      case kBudgetTrackConfigSyncEntity:
+      case kMerchantMemorySyncEntity:
+      case kProjectSyncEntity:
+      case kSlipSyncEntity:
+      case kTxRelationSyncEntity:
+      case kTxLinkSyncEntity:
+        return _serializeCustomEntityForPush(
+          entityType: entityType,
+          entityId: entityId,
+          ledgerId: ledgerId,
+        );
+
       default:
         return <String, dynamic>{};
     }

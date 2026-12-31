@@ -15,7 +15,6 @@ class BeeTrailView extends StatelessWidget {
   final String streakSuffix;
   final String completionLabel;
   final String emptyLabel;
-  final String? activeBadgeLabel;
   final double width;
   final double height;
 
@@ -28,7 +27,6 @@ class BeeTrailView extends StatelessWidget {
     required this.streakSuffix,
     required this.completionLabel,
     required this.emptyLabel,
-    this.activeBadgeLabel,
     required this.width,
     required this.height,
   });
@@ -49,115 +47,68 @@ class BeeTrailView extends StatelessWidget {
       width: width,
       height: height,
       dark: dark,
+      padding: const EdgeInsets.all(13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         WidgetCardHeading(
-          icon: Icons.hexagon_outlined,
-          title: titleLabel,
-          dark: dark,
-          compact: true,
-          accent: themeColor,
-        ),
+            icon: Icons.hexagon_outlined,
+            title: titleLabel,
+            dark: dark,
+            compact: true),
         const SizedBox(height: 4),
         if (recorded == 0)
           Expanded(
-            child: WidgetCardEmpty(
-              icon: Icons.hexagon_outlined,
-              label: emptyLabel,
-              dark: dark,
-              compact: true,
-            ),
-          )
+              child: WidgetCardEmpty(
+                  icon: Icons.hexagon_outlined,
+                  label: emptyLabel,
+                  dark: dark,
+                  compact: true))
         else ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text.rich(
-                      TextSpan(text: '$streak ', children: [
-                        TextSpan(
-                          text: streakSuffix,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: widgetTextSecondary(dark),
-                          ),
-                        ),
-                      ]),
-                      maxLines: 1,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(text: '$streak ', children: [
+                  TextSpan(
+                      text: streakSuffix,
                       style: TextStyle(
-                        fontSize: 24,
-                        height: 1.05,
-                        color: widgetTextPrimary(dark),
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [kWidgetTabularFeature],
-                      ),
-                    ),
-                  ),
-                ),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: widgetTextSecondary(dark))),
+                ]),
+                maxLines: 1,
+                style: TextStyle(
+                    fontSize: 27,
+                    height: 1.06,
+                    color: widgetTextPrimary(dark),
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [kWidgetTabularFeature]),
               ),
-              if (streak > 0 && activeBadgeLabel?.isNotEmpty == true) ...[
-                const SizedBox(width: 4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 64),
-                  child: WidgetCardPill(
-                    label: activeBadgeLabel!,
-                    dark: dark,
-                    background: widgetAccentSoft(themeColor, dark),
-                    foreground: widgetAccentInk(themeColor, dark),
-                    fontSize: 8.5,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5.5,
-                      vertical: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
           const SizedBox(height: 4),
           Expanded(
-            child: SizedBox.expand(
-              child: CustomPaint(
-                painter: _HivePainter(dots, themeColor, dark),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
+              child: SizedBox.expand(
+                  child: CustomPaint(
+                      painter: _HivePainter(dots, themeColor, dark)))),
+          const SizedBox(height: 5),
           Row(children: [
             Expanded(
-              child: Text(
-                completionLabel,
-                style: TextStyle(
-                  color: widgetTextSecondary(dark),
-                  fontSize: 9.5,
-                  height: 1.1,
-                ),
-              ),
-            ),
+                child: Text(completionLabel,
+                    style: TextStyle(
+                        color: widgetTextSecondary(dark),
+                        fontSize: 9.5,
+                        height: 1.1))),
             const SizedBox(width: 3),
-            Text(
-              '${(recorded / recent.length * 100).round()}%',
-              style: TextStyle(
-                color: widgetTextPrimary(dark),
-                fontSize: 11,
-                height: 1.1,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [kWidgetTabularFeature],
-              ),
-            ),
+            Text('${(recorded / recent.length * 100).round()}%',
+                style: TextStyle(
+                    color: widgetTextPrimary(dark),
+                    fontSize: 11,
+                    height: 1.1,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [kWidgetTabularFeature])),
           ]),
-          const SizedBox(height: 3),
-          WidgetProgressBar(
-            fraction: recorded / recent.length,
-            fillColor: themeColor,
-            dark: dark,
-            height: 3.5,
-          ),
         ],
       ]),
     );
@@ -182,12 +133,11 @@ class _HivePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
     const rows = 4;
     const columns = 7;
     final cellWidth = size.width / (columns + 0.5);
     final rowHeight = size.height / rows;
-    final radius = math.min(cellWidth * .49, rowHeight * .46);
+    final radius = math.min(cellWidth * .52, rowHeight * .48);
     final hexagon = Path();
     for (var side = 0; side < 6; side++) {
       final angle = (60 * side - 30) * math.pi / 180;
@@ -199,16 +149,14 @@ class _HivePainter extends CustomPainter {
       }
     }
     hexagon.close();
-    final recordedFill = Paint()..color = color;
-    final emptyFill = Paint()
-      ..color = dark ? const Color(0xFF2B323B) : const Color(0xFFF1F3F6);
+    final recorded = Paint()..color = color;
+    final empty = Paint()..color = widgetCardSoft(dark);
     for (var row = 0; row < rows; row++) {
       for (var column = 0; column < columns; column++) {
         final center = Offset(cellWidth * (column + (row.isOdd ? 1 : .5)),
             rowHeight * (row + .5));
-        final path = hexagon.shift(center);
-        final isRecorded = dots[row * columns + column];
-        canvas.drawPath(path, isRecorded ? recordedFill : emptyFill);
+        canvas.drawPath(hexagon.shift(center),
+            dots[row * columns + column] ? recorded : empty);
       }
     }
   }

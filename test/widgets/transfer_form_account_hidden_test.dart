@@ -101,7 +101,11 @@ void main() {
       expect(find.text('旧钱包'), findsOneWidget);
       expect(find.text('${from ? '转出账户' : '转入账户'} · 已隐藏'), findsOneWidget);
       final rows = find.descendant(of: pair, matching: find.byType(BeeMenuRow));
-      await tester.tap(from ? rows.first : rows.last);
+      final target = from ? rows.first : rows.last;
+      // v0.5 转账分类宫格在账户对上方，需先滚动到账户行再点击。
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
       await tester.pumpAndSettle();
       expect(find.byType(BeeAccountPicker), findsOneWidget);
       expect(find.text('CNY · 已隐藏'), findsOneWidget);
@@ -121,12 +125,16 @@ void main() {
     final rows = find.descendant(
         of: find.byType(BeeTransferAccountPair),
         matching: find.byType(BeeMenuRow));
+    await tester.ensureVisible(rows.first);
+    await tester.pumpAndSettle();
     await tester.tap(rows.first);
     await tester.pumpAndSettle();
     expect(find.text('旧钱包'), findsNothing);
     expect(find.text('CNY · 已隐藏'), findsNothing);
     expect(find.text('现金'), findsOneWidget);
     await tester.tap(find.text('现金'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(rows.last);
     await tester.pumpAndSettle();
     await tester.tap(rows.last);
     await tester.pumpAndSettle();

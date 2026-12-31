@@ -46,8 +46,6 @@ import 'package:beecount/pages/ai/chat/bindings/agent_execution_timeline.dart';
 import 'package:beecount/pages/ai/chat/widgets/agent_empty_conversation.dart';
 import 'package:beecount/data/db.dart';
 import 'package:beecount/l10n/app_localizations.dart';
-import 'package:beecount/ai/providers/ai_provider_config.dart';
-import 'package:beecount/providers/ai_config_providers.dart';
 import 'package:beecount/services/system/logger_service.dart';
 import 'package:beecount/services/ai/ai_chat_service.dart';
 import 'package:beecount/services/ai/agent_app_facade.dart';
@@ -287,9 +285,6 @@ class _AIChatControlsState extends ConsumerState<AIChatControls>
 
     final messagesAsync = ref.watch(messagesProvider(_conversationId!));
     final configured = ref.watch(aiChatTextModelConfiguredProvider).valueOrNull;
-    final local = configured == false &&
-        ref.watch(aiCapabilityBindingProvider).valueOrNull?.textProviderId ==
-            AIServiceProviderConfig.onDeviceId;
 
     final l10n = AppLocalizations.of(context);
 
@@ -307,8 +302,7 @@ class _AIChatControlsState extends ConsumerState<AIChatControls>
           if (configured == false &&
               messagesAsync.valueOrNull?.isNotEmpty == true)
             BeeConversationNotice(
-                label:
-                    local ? l10n.aiOnDeviceRecovery : l10n.aiChatConfigWarning,
+                label: l10n.aiChatConfigWarning,
                 actionLabel: l10n.aiChatGoToSettings,
                 onAction: _configureModel),
 

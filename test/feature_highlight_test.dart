@@ -1,11 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:beecount/models/feature_highlight.dart';
+import 'package:beecount/providers/feature_highlight_providers.dart';
 
 /// 新功能红点的判定逻辑。
 ///
 /// 这套东西错了不会崩、也不会报错,只会「该亮的没亮」或者更糟 ——
 /// 「所有人满屏红点」。所以判定规则全部在这里钉死。
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const catalog = [
     FeatureHighlight(id: 'a', anchors: ['tab', 'x', 'leaf_a']),
     FeatureHighlight(id: 'b', anchors: ['tab', 'leaf_b']),
@@ -100,6 +105,164 @@ void main() {
       // 触发这条时该做的是把过气的功能摘掉,而不是改大这个数。
       expect(kFeatureHighlights.length, lessThanOrEqualTo(5),
           reason: '清单只放最近在推的功能,发布几个版本后就该删');
+    });
+  });
+
+  group('皮肤功能开关:关闭时皮肤专属红点不算未读', () {
+    const skinIds = {'anniversary_skins', 'skin_animation_toggle'};
+    const anchors = ['tab_mine', 'personalize', 'header_skin'];
+
+    test('关闭:真实清单剔除两个皮肤条目', () {
+      final active = activeFeatureHighlights(skinsEnabled: false);
+      expect(active.map((f) => f.id).toSet().intersection(skinIds), isEmpty);
+    });
+
+    test('开启:真实清单原样保留两个皮肤条目', () {
+      final active = activeFeatureHighlights(skinsEnabled: true);
+      expect(active, kFeatureHighlights);
+      expect(active.map((f) => f.id).toSet(), containsAll(skinIds));
+    });
+
+    test('关闭:老用户已读里没有皮肤 id 也不算未读', () {
+      // 老用户从带红点的版本升上来,prefs 里可能一条皮肤已读都没有。
+      final active = activeFeatureHighlights(skinsEnabled: false);
+      expect(unreadFrom(const {}, catalog: active), isEmpty);
+      expect(unreadFrom({'legacy_id'}, catalog: active), isEmpty);
+      expect(unreadFrom({'legacy_id', ...skinIds}, catalog: active), isEmpty);
+    });
+
+    test('关闭:我的页/外观设置页/我的 tab 都不亮', () {
+      final active = activeFeatureHighlights(skinsEnabled: false);
+      final unread = unreadFrom(const {}, catalog: active);
+      for (final anchor in anchors) {
+        expect(anchorHasUnread(anchor, unread, catalog: active), isFalse,
+            reason: '关闭皮肤时 $anchor 不应亮红点');
+      }
+    });
+
+    test('开启:未读与三级路径照旧,走到叶子才熄灭', () {
+      final active = activeFeatureHighlights(skinsEnabled: true);
+      var unread = unreadFrom(const {}, catalog: active);
+      expect(unread, skinIds);
+      for (final anchor in anchors) {
+        expect(anchorHasUnread(anchor, unread, catalog: active), isTrue);
+      }
+
+      // 走进外观设置页:skin_animation_toggle 的叶子到了,但 anniversary_skins
+      // 还要继续指到皮肤页,所以路径上的红点仍亮着。
+      unread =
+          unread.difference(featuresConsumedBy('personalize', catalog: active));
+      expect(unread, {'anniversary_skins'});
+      expect(anchorHasUnread('tab_mine', unread, catalog: active), isTrue);
+      expect(anchorHasUnread('personalize', unread, catalog: active), isTrue);
+      expect(anchorHasUnread('header_skin', unread, catalog: active), isTrue);
+
+      // 走进皮肤页:整条链熄灭。
+      unread =
+          unread.difference(featuresConsumedBy('header_skin', catalog: active));
+      expect(unread, isEmpty);
+      for (final anchor in anchors) {
+        expect(anchorHasUnread(anchor, unread, catalog: active), isFalse);
+      }
+    });
+
+    test('关闭:非皮肤条目照常保留并亮红点', () {
+      const mixed = [
+        FeatureHighlight(
+            id: 'anniversary_skins',
+            anchors: ['tab_mine', 'personalize', 'header_skin'],
+            skinsOnly: true),
+        FeatureHighlight(
+            id: 'ordinary', anchors: ['tab_mine', 'ordinary_leaf']),
+      ];
+      final active =
+          activeFeatureHighlights(skinsEnabled: false, catalog: mixed);
+      expect(active.map((f) => f.id), ['ordinary']);
+      final unread = unreadFrom(const {}, catalog: active);
+      expect(unread, {'ordinary'});
+      expect(anchorHasUnread('tab_mine', unread, catalog: active), isTrue);
+      expect(anchorHasUnread('header_skin', unread, catalog: active), isFalse);
+      expect(
+          featuresConsumedBy('ordinary_leaf', catalog: active), {'ordinary'});
+    });
+
+    test('默认开关跟随构建期 BEECOUNT_SKINS_ENABLED', () {
+      final ids = activeFeatureHighlights().map((f) => f.id).toSet();
+      expect(ids.contains('anniversary_skins'), kHeaderSkinsFeatureAvailable);
+      expect(
+          ids.contains('skin_animation_toggle'), kHeaderSkinsFeatureAvailable);
+      // 判定函数不显式传 catalog 时也遵守同一个开关。
+      expect(unreadFrom(const {}).contains('anniversary_skins'),
+          kHeaderSkinsFeatureAvailable);
+      expect(anchorHasUnread('header_skin', {'anniversary_skins'}),
+          kHeaderSkinsFeatureAvailable);
+      expect(featuresConsumedBy('header_skin').contains('anniversary_skins'),
+          kHeaderSkinsFeatureAvailable);
+    });
+
+    test('真实清单里两个皮肤条目都标了 skinsOnly', () {
+      for (final id in skinIds) {
+        final f = kFeatureHighlights.singleWhere((f) => f.id == id);
+        expect(f.skinsOnly, isTrue, reason: '$id 必须标 skinsOnly,否则关闭皮肤时还会亮');
+      }
+    });
+  });
+
+  group('启动初始化:未读集合只包含当前可用的功能', () {
+    test('老用户(prefs 无皮肤已读记录):关闭皮肤不亮,开启照旧亮', () async {
+      SharedPreferences.setMockInitialValues({
+        'welcome_shown': true,
+        'featureHighlight.seen': <String>['legacy_id'],
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(featureHighlightInitProvider.future);
+
+      final unread = container.read(unreadFeaturesProvider);
+      expect(
+          unread.contains('anniversary_skins'), kHeaderSkinsFeatureAvailable);
+      expect(unread.contains('skin_animation_toggle'),
+          kHeaderSkinsFeatureAvailable);
+      for (final anchor in ['tab_mine', 'personalize', 'header_skin']) {
+        expect(container.read(anchorHasUnreadProvider(anchor)),
+            kHeaderSkinsFeatureAvailable,
+            reason: '$anchor 是否亮红点应与皮肤开关一致');
+      }
+    });
+
+    test('全新安装:任何构建下都不亮', () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(featureHighlightInitProvider.future);
+
+      expect(container.read(unreadFeaturesProvider), isEmpty);
+      for (final anchor in ['tab_mine', 'personalize', 'header_skin']) {
+        expect(container.read(anchorHasUnreadProvider(anchor)), isFalse);
+      }
+    });
+
+    test('老用户升级(无 seen 记录):开启皮肤全亮,关闭皮肤不亮', () async {
+      SharedPreferences.setMockInitialValues({'welcome_shown': true});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(featureHighlightInitProvider.future);
+
+      final unread = container.read(unreadFeaturesProvider);
+      if (kHeaderSkinsFeatureAvailable) {
+        expect(unread, {'anniversary_skins', 'skin_animation_toggle'});
+        expect(container.read(anchorHasUnreadProvider('tab_mine')), isTrue);
+        expect(container.read(anchorHasUnreadProvider('personalize')), isTrue);
+        expect(container.read(anchorHasUnreadProvider('header_skin')), isTrue);
+      } else {
+        expect(unread, isEmpty);
+        expect(container.read(anchorHasUnreadProvider('tab_mine')), isFalse);
+        expect(container.read(anchorHasUnreadProvider('personalize')), isFalse);
+        expect(container.read(anchorHasUnreadProvider('header_skin')), isFalse);
+      }
     });
   });
 }

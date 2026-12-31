@@ -18,7 +18,10 @@ class HomeJournalFrame extends ConsumerStatefulWidget {
       : assert(child != null || childBuilder != null);
   final Widget? child;
   final HomeTransactionPreview? initialPreview;
-  final Widget Function(ValueChanged<HomeTransactionPreview> onPreviewReady)?
+  /// [streamHeader] 是构建好的「全部明细」标题栏，交由子列表作为头部 item 内嵌滚动。
+  final Widget Function(
+          ValueChanged<HomeTransactionPreview> onPreviewReady,
+          Widget streamHeader)?
       childBuilder;
   final VoidCallback onCalendar, onFilter, onBatch;
   @override
@@ -75,36 +78,37 @@ class _HomeJournalFrameState extends ConsumerState<HomeJournalFrame> {
       }
     }
     final count = _displayCount ?? 0;
+    // 「全部明细」标题栏改为交给子列表作为头部 item（在薄荷卡片之后），
+    // 这样卡片、标题栏、交易明细在同一个滚动容器内一起滑动。
+    final streamHeader = BeeTransactionStreamHeader(
+        title: l10n.v4HomeAllTransactions,
+        count: l10n.tagTransactionCount(count),
+        actions: [
+          BeeIconButton(
+              label: l10n.calendarTitle,
+              icon: const BeeLineIcon('CalendarDays', size: 17),
+              onPressed: widget.onCalendar),
+          BeeIconButton(
+              label: l10n.searchFilterTitle,
+              icon: const BeeLineIcon('SlidersHorizontal', size: 17),
+              onPressed: widget.onFilter),
+          TextButton(
+              onPressed: widget.onBatch,
+              style: TextButton.styleFrom(
+                  minimumSize: const Size(36, 44), padding: EdgeInsets.zero),
+              child: Text(l10n.v4HomeBatch,
+                  style: TextStyle(
+                      fontSize: 11, color: Theme.of(context).hintColor))),
+        ]);
     return Padding(
         padding: const EdgeInsets.fromLTRB(17, 5, 17, 0),
         child: BeeSurface(
             padding: const EdgeInsets.fromLTRB(15, 4, 15, 9),
-            child: Column(children: [
-              BeeTransactionStreamHeader(
-                  title: l10n.v4HomeAllTransactions,
-                  count: l10n.tagTransactionCount(count),
-                  actions: [
-                    BeeIconButton(
-                        label: l10n.calendarTitle,
-                        icon: const BeeLineIcon('CalendarDays', size: 17),
-                        onPressed: widget.onCalendar),
-                    BeeIconButton(
-                        label: l10n.searchFilterTitle,
-                        icon: const BeeLineIcon('SlidersHorizontal', size: 17),
-                        onPressed: widget.onFilter),
-                    TextButton(
-                        onPressed: widget.onBatch,
-                        style: TextButton.styleFrom(
-                            minimumSize: const Size(36, 44),
-                            padding: EdgeInsets.zero),
-                        child: Text(l10n.v4HomeBatch,
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: Theme.of(context).hintColor))),
-                  ]),
-              Expanded(
-                  child: widget.childBuilder?.call(_onPreviewReady) ??
-                      widget.child!),
-            ])));
+            child: widget.childBuilder != null
+                ? widget.childBuilder!(_onPreviewReady, streamHeader)
+                : Column(children: [
+                    streamHeader,
+                    Expanded(child: widget.child!),
+                  ])));
   }
 }

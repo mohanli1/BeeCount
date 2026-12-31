@@ -38,7 +38,6 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
       (locale: Locale('en'), detail: 'English'),
       (locale: Locale('ko'), detail: 'Korean'),
       (locale: Locale('ru'), detail: 'Russian'),
-      (locale: Locale('it'), detail: 'Italian'),
     ];
     return V4PageScaffold(
         body: Column(children: [

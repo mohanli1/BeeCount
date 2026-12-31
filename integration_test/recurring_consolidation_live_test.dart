@@ -91,7 +91,7 @@ void main() {
       (tester) async {
     final l = AppLocalizationsZh();
     final package = await PackageInfo.fromPlatform();
-    expect(appId, 'com.tntlikely.beecount.qa');
+    expect(appId, 'com.svjiu.beecount.qa');
     expect(
       package.packageName,
       appId,
@@ -110,7 +110,7 @@ void main() {
       'device_name': runId,
     });
 
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setBool('account_feature_enabled', true);

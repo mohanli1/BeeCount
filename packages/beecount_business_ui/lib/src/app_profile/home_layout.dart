@@ -26,6 +26,8 @@ class BeeHomeLayout extends StatelessWidget {
         }
         return SingleChildScrollView(
             controller: controller,
+            // 内容不足一屏时也允许下拉（首页下拉刷新）。
+            physics: const AlwaysScrollableScrollPhysics(),
             child: Column(children: [
               header,
               reminders,

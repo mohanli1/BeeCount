@@ -14,6 +14,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/db.dart';
 import '../../data/repositories/base_repository.dart';
 import '../../data/repositories/local/local_repository.dart';
+import '../../data/repositories/local/custom_sync_ids.dart';
 import '../../providers/credit_card_statement_providers.dart';
 import '../../services/custom_icon_service.dart';
 import '../../services/system/logger_service.dart';
@@ -26,6 +27,8 @@ import '../recurring/recurring_handoff.dart';
 import '../recurring/recurring_rule_cache.dart';
 import '../transactions_json.dart';
 import 'change_tracker.dart';
+import 'custom_sync_types.dart';
+import 'local_settings_sync.dart';
 import 'entity_serializer.dart';
 import 'sync_events.dart';
 import 'transaction_sync_payload.dart';
@@ -50,6 +53,8 @@ part 'sync_engine_recurring.dart';
 part 'sync_engine_profile.dart';
 part 'sync_engine_apply.dart';
 part 'sync_engine_serialization.dart';
+part 'sync_engine_custom.dart';
+part 'sync_engine_v45.dart';
 part 'sync_engine_pull.dart';
 part 'sync_engine_transaction_moves.dart';
 
@@ -995,6 +1000,10 @@ class SyncEngine implements app.SyncService {
     //
     // 所以策略改为:先按这个 ledgerIdInt 查未推送变更,有变更就继续推,没
     // 变更才安全 return。
+    if (ledger != null) {
+      // v0.7：老版本留下的预算转移/借贷记录/预算排序补登到事件日志。
+      await _backfillCustomEntities(ledgerIdInt);
+    }
     final held = ledger == null ? <int>{} : await _adoptBeforeUpload(ledger);
     final ledgerChanges =
         await changeTracker.getUnpushedChangesForLedger(ledgerIdInt);
@@ -1411,6 +1420,13 @@ class SyncEngine implements app.SyncService {
     await pull(ledgerId.toString());
     await hydrateLedgerFromServer(ledger.syncId ?? ledgerId.toString(),
         recoveryTarget: ledger, journalWatermark: watermark);
+    // v0.7：/sync/full 快照不含自定义实体（预算转移/借贷记录/预算排序），
+    // 水合后再从事件日志补放，保证「从云端下载」也能恢复这些数据。
+    try {
+      await _replayCustomEntitiesFromLog();
+    } catch (e, st) {
+      logger.warning('SyncEngine', '手动下载后回放自定义实体失败(不阻塞): $e', st);
+    }
     // Both the delta and the snapshot can add transactions. Their local IDs
     // auto-increment, even when the same download also deletes older rows.
     final changes = db.localChanges;

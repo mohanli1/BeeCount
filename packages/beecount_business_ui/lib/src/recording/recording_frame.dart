@@ -1,5 +1,6 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Fixed regions share a single layout contract. Only [category] scrolls; focus,
 /// keyboard state and draft submission are supplied by the host.
@@ -15,106 +16,67 @@ class RecordingFrame extends StatelessWidget {
       this.compact = false,
       this.narrow = false,
       this.keyboardVisible = false,
-      this.compactSpacing = false,
       this.transparentDock = false,
       this.fitCategory = false,
       this.transfer = false});
   final Widget amount, category, details, keypad, actions;
   final Widget? authors;
-  final bool compact,
-      narrow,
-      keyboardVisible,
-      compactSpacing,
-      transparentDock,
-      fitCategory;
+  final bool compact, narrow, keyboardVisible, transparentDock, fitCategory;
   final bool transfer;
   @override
   Widget build(BuildContext context) {
-    final baseGap = transfer
+    final gap = transfer
         ? 8.0
         : compact && narrow
             ? 6.0
             : 8.0;
-    return LayoutBuilder(builder: (context, constraints) {
-      // Keep the Column structure stable so inline note fields never lose focus
-      // when the IME opens; compress only non-essential vertical spacing when
-      // available height is tight (both with IME open and on ultra-short viewports).
-      final tightLayout = constraints.hasBoundedHeight &&
-          (keyboardVisible
-              ? constraints.maxHeight < (compact ? 256.0 : 326.0)
-              : compact && compactSpacing && constraints.maxHeight < 448.0);
-      final ultraTightKeyboard = keyboardVisible &&
-          constraints.hasBoundedHeight &&
-          constraints.maxHeight < (compact ? 224.0 : 280.0);
-      final gap = ultraTightKeyboard ? 1.0 : (tightLayout ? 2.0 : baseGap);
-      final dockTopPadding =
-          ultraTightKeyboard ? 2.0 : (tightLayout ? 4.0 : 8.0);
-      final dockBottomPadding = ultraTightKeyboard ? 4.0 : 12.0;
-      final keypadGap = tightLayout ? 2.0 : (compact && narrow ? 5.0 : 7.0);
-      final categoryContent = fitCategory
-          ? LayoutBuilder(builder: (context, categoryConstraints) {
-              // 按分类区实际剩余高度隐藏作者头像并保留子树挂载，避免边界高度溢出或重复请求成员列表。
-              final hideAuthors = authors != null &&
-                  (tightLayout ||
-                      (categoryConstraints.hasBoundedHeight &&
-                          categoryConstraints.maxHeight < 24.0));
-              return Column(
-                  key: const ValueKey('recording-content'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: category),
-                    if (authors != null)
-                      Offstage(offstage: hideAuthors, child: authors!)
-                  ]);
-            })
-          : SingleChildScrollView(
-              key: const ValueKey('recording-content'),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    final categoryContent = fitCategory
+        ? Column(
+            key: const ValueKey('recording-content'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+                Expanded(child: category),
+                if (authors != null) authors!
+              ])
+        : SingleChildScrollView(
+            key: const ValueKey('recording-content'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [category, if (authors != null) authors!]));
+    return Column(children: [
+      // Separate the segmented header from every amount card in both themes.
+      SizedBox(key: const ValueKey('recording-header-gap'), height: gap),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16), child: amount),
+      SizedBox(height: gap),
+      Expanded(
+          child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: ColoredBox(
+                      color: BeeCardTheme.of(context).surface,
+                      child: categoryContent)))),
+      SizedBox(height: gap),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16), child: details),
+      Material(
+          color: transparentDock
+              ? Colors.transparent
+              : BeeCardTheme.of(context).canvas,
+          child: Padding(
+              key: const ValueKey('recording-dock'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    category,
-                    if (authors != null)
-                      Offstage(offstage: tightLayout, child: authors!)
-                  ]));
-      return Column(children: [
-        // Separate the segmented header from every amount card in both themes.
-        SizedBox(key: const ValueKey('recording-header-gap'), height: gap),
-        Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16), child: amount),
-        SizedBox(height: gap),
-        Expanded(
-            child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: ColoredBox(
-                        color: BeeCardTheme.of(context).surface,
-                        child: categoryContent)))),
-        SizedBox(height: gap),
-        Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: details),
-        Material(
-            color: transparentDock
-                ? Colors.transparent
-                : BeeCardTheme.of(context).canvas,
-            child: Padding(
-                key: const ValueKey('recording-dock'),
-                padding: EdgeInsets.fromLTRB(
-                    16, dockTopPadding, 16, dockBottomPadding),
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (!keyboardVisible) ...[
-                        keypad,
-                        SizedBox(height: keypadGap),
-                      ],
-                      actions
-                    ])))
-      ]);
-    });
+                    if (!keyboardVisible) keypad,
+                    SizedBox(height: compact && narrow ? 5 : 7),
+                    actions
+                  ])))
+    ]);
   }
 }
 
@@ -258,7 +220,12 @@ class RecordingLegacyKeypad extends StatelessWidget {
                     color: color ?? keyColor,
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
-                        onTap: tap,
+                        onTap: tap == null
+                            ? null
+                            : () {
+                                HapticFeedback.selectionClick();
+                                tap();
+                              },
                         onDoubleTap: alternate,
                         onLongPress: alternate,
                         borderRadius: BorderRadius.circular(12),
@@ -330,9 +297,9 @@ class RecordingLegacyKeypad extends StatelessWidget {
                         fontWeight: FontWeight.w700));
     return Column(children: [
       Row(children: [
-        digit('7'),
-        digit('8'),
-        digit('9'),
+        digit('1'),
+        digit('2'),
+        digit('3'),
         key(
             timeLabel == null
                 ? Text(dateLabel,
@@ -359,9 +326,9 @@ class RecordingLegacyKeypad extends StatelessWidget {
       ]),
       const SizedBox(height: 2),
       Row(children: [
-        digit('1'),
-        digit('2'),
-        digit('3'),
+        digit('7'),
+        digit('8'),
+        digit('9'),
         operator('-', '÷', secondDivides, onToggleSecond)
       ]),
       const SizedBox(height: 2),

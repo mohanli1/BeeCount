@@ -35,4 +35,20 @@
     <!-- Notification channel fallback name (created by NotificationReceiver when missing) -->
     <string name="notification_channel_reminder">Recording Reminder</string>
     <string name="notification_channel_reminder_description">Daily Recording Reminder</string>
+    <string name="bg_share_channel_name">Background recognition</string>
+    <string name="bg_share_channel_desc">Quiet progress for screenshot recognition in the background (no sound or vibration)</string>
+    <string name="bg_share_notification_title">Recognizing screenshot…</string>
+    <string name="bg_share_notification_text">BeeCount is recognizing your screenshot in the background; results will arrive as a notification</string>
+    <string name="bg_share_stage_starting">Starting background engine…</string>
+    <string name="bg_share_stage_waiting">Waiting for background entrypoint…</string>
+    <string name="bg_share_stage_connected">Background entrypoint connected; recognizing…</string>
+    <string name="bg_share_result_channel_name">Background recognition result</string>
+    <string name="bg_share_result_channel_desc">Fallback notifications when background recognition fails or times out</string>
+    <string name="bg_share_fail_title">Background recognition failed</string>
+    <string name="bg_share_timeout_title">Background recognition timed out</string>
+    <string name="bg_share_fallback_body">Could not finish background recognition. Open BeeCount to check or try again.</string>
+    <string name="bg_share_timeout_body">Background recognition timed out after 90s. Open BeeCount to check or try again.</string>
+    <string name="bg_share_engine_failed_body">Background engine failed to start. Open BeeCount to check or try again.</string>
+    <string name="bg_share_channel_error_body">Background recognition returned no result. Open BeeCount to check or try again.</string>
+    <string name="bg_share_foreground_failed_body">Background service failed to start. Open BeeCount to check or try again.</string>
 </resources>

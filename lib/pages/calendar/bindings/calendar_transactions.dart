@@ -4,6 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers.dart';
+import '../../../providers/budget_providers.dart';
+import '../../../providers/refund_providers.dart';
+import '../../../providers/transaction_link_providers.dart';
+import '../../../utils/transaction_link_labels.dart';
+import '../../../utils/slip_delete_message.dart';
+import '../../../services/billing/post_processor.dart';
 import '../../../providers/calendar_providers.dart';
 import '../../../utils/transaction_edit_utils.dart';
 import '../../shared/transactions/transaction_list_item.dart';
@@ -25,6 +32,39 @@ class CalendarTransactions extends ConsumerWidget {
         key = (ledgerId: ledgerId, date: date),
         rows = ref.watch(
             transactionsByDateProvider((ledgerId: ledgerId, date: date)));
+    final refundTotals = ref
+            .watch(ledgerRefundTotalsProvider(ledgerId))
+            .valueOrNull ??
+        const <int, double>{};
+    final loanLabels =
+        ref.watch(ledgerLoanLabelsProvider(ledgerId)).valueOrNull ??
+            const <int, String>{};
+    final slipLabels =
+        ref.watch(ledgerSlipLabelsProvider(ledgerId)).valueOrNull ??
+            const <int, List<String>>{};
+    Future<void> deleteTransaction(int id) async {
+      try {
+        final repo = ref.read(repositoryProvider);
+        final tx = await repo.getTransactionById(id);
+        if (tx == null || tx.ledgerId != ledgerId) {
+          throw StateError('Transaction scope changed');
+        }
+        await repo.deleteTransaction(id);
+        if (!context.mounted) return;
+        ref.invalidate(countsForLedgerProvider(ledgerId));
+        ref.invalidate(transactionsByDateProvider(key));
+        ref.read(statsRefreshProvider.notifier).state++;
+        ref.read(budgetRefreshProvider.notifier).state++;
+        ref.read(calendarRefreshProvider.notifier).state++;
+        PostProcessor.sync(ref, ledgerId: ledgerId);
+        showBeeToast(context, l.ledgersDeleted, tone: BeeTone.success);
+      } catch (e) {
+        if (context.mounted) {
+          showBeeToast(context, '${l.commonError}: $e', tone: BeeTone.error);
+        }
+      }
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       BeeCalendarDayHeading(
           title: DateFormat.MMMMd(locale).format(date),
@@ -84,6 +124,19 @@ class CalendarTransactions extends ConsumerWidget {
                             attachmentCount: item.attachments.length,
                             excludeFromStats: item.t.excludeFromStats,
                             excludeFromBudget: item.t.excludeFromBudget,
+                            isRefunded: refundTotals.containsKey(item.t.id),
+                            isFullyRefunded: (refundTotals[item.t.id] ?? 0) >=
+                                item.t.amount.abs() - 0.000001,
+                            linkLabels: transactionLinkLabels(item.t,
+                                loanLabels: loanLabels,
+                                slipLabels: slipLabels),
+                            onDelete: () => deleteTransaction(item.t.id),
+                            deleteConfirmTitle: item.t.slipId != null
+                                ? slipDeleteConfirmTitle
+                                : null,
+                            deleteConfirmMessage: item.t.slipId != null
+                                ? slipDeleteConfirmMessage
+                                : null,
                             onTap: () async {
                               await TransactionEditUtils.editTransaction(
                                   context, ref, item.t, item.category);

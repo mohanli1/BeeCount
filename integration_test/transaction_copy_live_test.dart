@@ -79,7 +79,7 @@ void main() {
   testWidgets('transaction copy: actual home UI and live Cloud round trip',
       (tester) async {
     final package = await PackageInfo.fromPlatform();
-    expect(appId, 'com.tntlikely.beecount.qa');
+    expect(appId, 'com.svjiu.beecount.qa');
     expect(package.packageName, appId,
         reason: 'Never run this target in a normal installed application');
     expect(runId.startsWith('beecount-qa-'), isTrue);
@@ -92,7 +92,7 @@ void main() {
       'client_type': 'app',
       'device_name': runId,
     });
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setBool('account_feature_enabled', true);

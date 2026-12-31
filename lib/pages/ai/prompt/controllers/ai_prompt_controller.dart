@@ -35,7 +35,12 @@ class AIPromptEditorController extends ChangeNotifier {
     try {
       final value = await _load();
       if (_disposed) return;
-      _saved = value != null && value.trim().isNotEmpty
+      final isLegacyDefault = value != null &&
+          value.contains('提取记账信息，返回JSON数组。') &&
+          !value.contains('提取真实已发生的记账信息');
+      _saved = value != null &&
+              value.trim().isNotEmpty &&
+              !isLegacyDefault
           ? value
           : PromptBuilder.defaultTemplate;
       text.text = _saved;

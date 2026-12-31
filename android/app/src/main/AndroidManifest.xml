@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Required for optional cloud sync, AI features, update checks, polls, exchange rates, and GitHub integration -->
+    <!-- Required for Supabase network requests -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Required for voice recording -->
@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Required for showing notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- v0.9.6：Android 16 Live Updates / 超级岛标准通知提升（非运行时权限） -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Required for exact alarms on Android 12+ -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -26,6 +28,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Required for foreground service notifications -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- v0.9.3：后台分享识别升级为 dataSync 前台服务（Android 14+ 需声明） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- v0.9.3：后台识别期间持有 wake/wifi lock，保证 HTTPS 上传稳定 -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Required for apps targeting Android 14+ -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Required for requesting battery optimization exemption -->
@@ -60,13 +67,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- 接收图片分享 -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="image/*"/>
-            </intent-filter>
-            <!-- URL Scheme: beecount:// -->
+            <!-- URL Scheme: beecount://（原有快捷动作） -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -74,6 +75,29 @@
                 <data android:scheme="beecount"/>
             </intent-filter>
         </activity>
+
+        <!-- v0.9.1 无界面图片分享中转：ACTION_SEND image/* 不再进入 MainActivity（不跳前台） -->
+        <activity
+            android:name=".SilentShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.svjiu.beecount.silent_share"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+        </activity>
+
+        <!-- v0.9.3 后台处理服务：dataSync（上传/识别；独立 watchdog 90 秒兜底）+ 无头 FlutterEngine -->
+        <service
+            android:name=".ShareProcessService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Image cropper activity -->
         <activity
@@ -98,12 +122,6 @@
             android:value="2" />
         
         <!-- 后台通知接收器 -->
-        <service
-            android:name=".AiTaskForegroundService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="shortService" />
-
         <receiver android:name=".NotificationReceiver"
             android:enabled="true"
             android:exported="false">
@@ -134,7 +152,7 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name="com.tntlikely.beecount.BeeCountWidgetProvider"
+        <receiver android:name="com.svjiu.beecount.BeeCountWidgetProvider"
             android:label="@string/widget_name"
             android:exported="true">
             <intent-filter>

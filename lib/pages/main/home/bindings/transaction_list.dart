@@ -7,6 +7,9 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../data/db.dart';
 import '../../../../data/repositories/local/local_repository.dart';
 import '../../../../providers.dart';
+import '../../../../providers/refund_providers.dart';
+import '../../../../providers/transaction_link_providers.dart';
+import '../../../../utils/transaction_link_labels.dart';
 import '../../../../providers/budget_providers.dart';
 import '../../../../services/system/logger_service.dart';
 import 'package:beecount_ui/beecount_ui.dart' hide BeeDivider;
@@ -26,6 +29,7 @@ import '../../../transaction/detail/bindings/transaction_receipt_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/attachment_service.dart';
 import '../../../../utils/month_range.dart';
+import '../../../../utils/slip_delete_message.dart';
 import '../../../shared/transactions/bindings/transaction_list_metadata.dart';
 import '../../../../models/home_transaction_preview.dart';
 
@@ -56,6 +60,12 @@ class TransactionList extends ConsumerStatefulWidget {
   /// 自定义空状态显示
   final Widget? emptyWidget;
 
+  /// 列表顶部 item（如首页薄荷风格卡片），与交易明细在同一列表内一起滚动。
+  final Widget? topHeader;
+
+  /// 紧跟在顶部卡片之后的 item（如「全部明细」标题栏），同样在列表内一起滚动。
+  final Widget? streamHeader;
+
   /// 列表控制器（可选，用于精准跳转）
   final FlutterListViewController? controller;
   final bool flatSurface;
@@ -77,6 +87,8 @@ class TransactionList extends ConsumerStatefulWidget {
     this.enableVisibilityTracking = false,
     this.onDateVisibilityChanged,
     this.emptyWidget,
+    this.topHeader,
+    this.streamHeader,
     this.controller,
     this.flatSurface = false,
     this.sourceReady = true,
@@ -118,6 +130,9 @@ class TransactionListState extends ConsumerState<TransactionList> {
         Account? account,
         Account? toAccount
       })>? _flatSource;
+  // 记录上次构建的头部 widget，widget 变化时强制重建扁平列表。
+  Widget? _flatTopHeader;
+  Widget? _flatStreamHeader;
   int _detailsGeneration = 0;
   int? _activeLedgerId;
   bool _loadingDetails = false;
@@ -409,8 +424,14 @@ class TransactionListState extends ConsumerState<TransactionList> {
   /// 构建扁平化的项目列表
   void _buildFlatItems() {
     final transactions = _transactionsList;
-    if (identical(_flatSource, transactions)) return;
+    if (identical(_flatSource, transactions) &&
+        identical(_flatTopHeader, widget.topHeader) &&
+        identical(_flatStreamHeader, widget.streamHeader)) {
+      return;
+    }
     _flatSource = transactions;
+    _flatTopHeader = widget.topHeader;
+    _flatStreamHeader = widget.streamHeader;
 
     // 按天分组
     final dateFmt = DateFormat('yyyy-MM-dd');
@@ -432,6 +453,14 @@ class TransactionListState extends ConsumerState<TransactionList> {
     // 构建扁平的项目列表和日期索引映射
     _flatItems = <dynamic>[];
     _dateIndexMap.clear();
+
+    // 首页薄荷风格卡片 + 「全部明细」标题栏作为列表头部 item，与明细一起滑动。
+    if (widget.topHeader != null) {
+      _flatItems.add(('topHeader', null, null));
+    }
+    if (widget.streamHeader != null) {
+      _flatItems.add(('streamHeader', null, null));
+    }
 
     for (final key in sortedKeys) {
       final list = groups[key]!;
@@ -458,6 +487,20 @@ class TransactionListState extends ConsumerState<TransactionList> {
     // A relationship refresh is one snapshot, never two independent paints.
     final tagVersion = ref.watch(tagListRefreshProvider);
     final attachmentVersion = ref.watch(attachmentListRefreshProvider);
+    final currentRefundLedgerId =
+        widget.ledgerId ?? ref.watch(currentLedgerIdProvider) ?? 0;
+    final refundTotals = ref
+            .watch(ledgerRefundTotalsProvider(currentRefundLedgerId))
+            .valueOrNull ??
+        const <int, double>{};
+    final loanLabels = ref
+            .watch(ledgerLoanLabelsProvider(currentRefundLedgerId))
+            .valueOrNull ??
+        const <int, String>{};
+    final slipLabels = ref
+            .watch(ledgerSlipLabelsProvider(currentRefundLedgerId))
+            .valueOrNull ??
+        const <int, List<String>>{};
     if (tagVersion != _lastTagRefreshVersion ||
         attachmentVersion != _lastAttachmentRefreshVersion) {
       _lastTagRefreshVersion = tagVersion;
@@ -472,8 +515,13 @@ class TransactionListState extends ConsumerState<TransactionList> {
     // 推送,UI 直接读 it.account?.name。
 
     _buildFlatItems();
+    // 头部卡片不算交易数据，空状态/错误/加载判断只看真正的交易项。
+    final hasRows = _flatItems.any((e) {
+      final kind = (e as dynamic).$1 as String;
+      return kind == 'header' || kind == 'transaction';
+    });
 
-    if (_flatItems.isEmpty &&
+    if (!hasRows &&
         (_detailsError != null || widget.sourceError != null)) {
       final l = AppLocalizations.of(context);
       return Center(
@@ -482,14 +530,14 @@ class TransactionListState extends ConsumerState<TransactionList> {
         TextButton(onPressed: _retry, child: Text(l.v4RecordingRetry)),
       ]));
     }
-    if (_flatItems.isEmpty && (_loadingDetails || !widget.sourceReady)) {
+    if (!hasRows && (_loadingDetails || !widget.sourceReady)) {
       return const Center(
           child: SizedBox.square(
               dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)));
     }
-    // 无数据时展示空状态
-    if (_flatItems.isEmpty) {
-      return widget.emptyWidget ??
+    // 无数据时展示空状态；V0.9.24：包一层可滚动，保证首页空态也能下拉刷新。
+    if (!hasRows) {
+      final empty = widget.emptyWidget ??
           BeeEmptyState(
             title: AppLocalizations.of(context).commonEmpty,
             message: AppLocalizations.of(context).homeNoRecords,
@@ -506,16 +554,31 @@ class TransactionListState extends ConsumerState<TransactionList> {
                         size: 52,
                         color: Theme.of(context).colorScheme.primary))),
           );
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                minHeight:
+                    constraints.hasBoundedHeight ? constraints.maxHeight : 320),
+            child: Center(child: empty),
+          ),
+        ),
+      );
     }
 
     // 使用FlutterListView渲染列表
     final list = FlutterListView(
       controller: _controller,
-      physics: const BouncingScrollPhysics(),
+      // V0.9.24：首页下拉刷新需要列表在顶部也能产生 overscroll（内容不足一屏时也一样）。
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       delegate: FlutterListViewDelegate(
         (BuildContext context, int index) {
           final item = _flatItems[index];
           final type = item.$1 as String;
+
+          if (type == 'topHeader') return widget.topHeader!;
+          if (type == 'streamHeader') return widget.streamHeader!;
 
           if (type == 'loadStatus') return _buildLoadStatus(context);
 
@@ -550,7 +613,11 @@ class TransactionListState extends ConsumerState<TransactionList> {
               dayIncome = complete.income;
               dayExpense = complete.expense;
             }
-            final isFirst = index == 0;
+            // 头部卡片/标题栏占前面的 index，第一个日期头不再加顶部间距。
+            final headerOffset =
+                (widget.topHeader != null ? 1 : 0) +
+                (widget.streamHeader != null ? 1 : 0);
+            final isFirst = index == headerOffset;
 
             Widget header = Column(
               children: [
@@ -665,7 +732,17 @@ class TransactionListState extends ConsumerState<TransactionList> {
                         horizontalInset: widget.flatSurface ? 0 : 4,
                         onDelete: () async {
                           final repo = ref.read(repositoryProvider);
-                          await repo.deleteTransaction(it.t.id);
+                          try {
+                            await repo.deleteTransaction(it.t.id);
+                          } catch (e) {
+                            // v47：删除失败必须给出可见提示，不再静默吞掉。
+                            if (context.mounted) {
+                              showBeeToast(context,
+                                  e is StateError ? e.message : '$e',
+                                  tone: BeeTone.error);
+                            }
+                            return;
+                          }
 
                           if (!context.mounted) return;
                           final curLedger = ref.read(currentLedgerIdProvider);
@@ -680,6 +757,13 @@ class TransactionListState extends ConsumerState<TransactionList> {
                                 tone: BeeTone.success);
                           }
                         },
+                        // v47：报销单流水删除会连带整张报销单，确认框给出说明。
+                        deleteConfirmTitle: it.t.slipId != null
+                            ? slipDeleteConfirmTitle
+                            : null,
+                        deleteConfirmMessage: it.t.slipId != null
+                            ? slipDeleteConfirmMessage
+                            : null,
                         icon: getCategoryIconData(
                             category: it.category, categoryName: categoryName),
                         category: it.category,
@@ -703,6 +787,11 @@ class TransactionListState extends ConsumerState<TransactionList> {
                         attachmentCount: attachmentCount,
                         excludeFromStats: it.t.excludeFromStats,
                         excludeFromBudget: it.t.excludeFromBudget,
+                        isRefunded: refundTotals.containsKey(it.t.id),
+                        isFullyRefunded: (refundTotals[it.t.id] ?? 0) >=
+                            it.t.amount.abs() - 0.000001,
+                        linkLabels: transactionLinkLabels(it.t,
+                            loanLabels: loanLabels, slipLabels: slipLabels),
                         onAttachmentTap: attachmentCount > 0
                             ? () async {
                                 switchToStreamMode(); // 用户交互，切换到 Stream 模式

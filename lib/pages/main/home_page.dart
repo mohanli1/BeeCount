@@ -18,20 +18,20 @@ import '../shared/pickers/wheel_date_picker.dart';
 import 'home/bindings/transaction_list.dart';
 import '../transaction/search_page.dart';
 import '../ai/ai_chat_page.dart';
-import '../ai/task_center/ai_task_center_page.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/month_range.dart';
 import '../../services/export/share_poster_service.dart';
-import '../../services/system/update_service.dart';
-import '../../services/update/update_dialogs.dart';
 import '../report/annual_report_page.dart';
 import '../calendar/calendar_page.dart';
 import '../cloud/beecount_cloud_sync_page.dart';
 import '../settings/poll_webview_page.dart';
 import '../shared/selectors/ledger_picker_sheet.dart';
+import 'home/widgets/mint_home_cards.dart';
 import 'ledgers_page_new.dart';
+import '../../providers/budget_providers.dart';
 import '../../providers/shared_ledger_providers.dart';
 import '../../providers/home_startup_preview_provider.dart';
+import '../../services/billing/post_processor.dart';
 
 // 优化版首页 - 使用FlutterListView实现精准定位和丝滑跳转
 class HomePage extends ConsumerStatefulWidget {
@@ -181,6 +181,27 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
+  /// V0.9.24：首页下拉刷新。重读本地流水/统计/预算，并顺带触发一次同步。
+  Future<void> _onRefresh() async {
+    final ledgerId = ref.read(currentLedgerIdProvider);
+    // 与「云端下载后处理」同一套刷新信号：重建首页流水流并重算统计/分类/标签/附件。
+    PostProcessor.runAfterDownload(ref);
+    ref.read(budgetRefreshProvider.notifier).state++;
+    ref.invalidate(countsForLedgerProvider(ledgerId));
+    // 后台同步（内部 fire-and-forget，不阻塞刷新指示器）。
+    unawaited(PostProcessor.sync(ref, ledgerId: ledgerId));
+    // 等关键查询落地，避免指示器一闪而过；失败也由各泳道自身呈现。
+    try {
+      await Future.wait([
+        ref.read(countsForLedgerProvider(ledgerId).future),
+        ref.read(budgetOverviewProvider.future),
+      ]);
+    } catch (_) {}
+    if (mounted) {
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+    }
+  }
+
   void _openJournalSearch({bool batch = false, bool filters = false}) {
     _transactionListKey.currentState?.switchToStreamMode();
     Navigator.push(
@@ -196,9 +217,6 @@ class _HomePageState extends ConsumerState<HomePage> {
       case 'calendar':
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const CalendarPage()));
-      case 'ai-tasks':
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const AiTaskCenterPage()));
       case 'annual':
         Navigator.push(
             context,
@@ -226,22 +244,6 @@ class _HomePageState extends ConsumerState<HomePage> {
         unawaited(
             setHomeBrandVisible(ref, !ref.read(homeBrandVisibleProvider)));
     }
-  }
-
-  /// 首页升级提醒条的落地动作：复用现有的下载确认弹窗与下载安装流程。
-  Future<void> _openAppUpdate(AppUpdateOffer offer) async {
-    final confirmed = await UpdateDialogs.showDownloadConfirmDialog(
-        context, offer.manifest.version, offer.notes ?? '');
-    if (!confirmed || !mounted) return;
-    final container = ProviderScope.containerOf(context, listen: false);
-    await UpdateService.installKnownUpdate(
-      context,
-      offer.downloadUrl.toString(),
-      setProgress: (value, status) =>
-          container.read(updateProgressProvider.notifier).state = status.isEmpty
-              ? UpdateProgress.idle()
-              : UpdateProgress.active(value, status),
-    );
   }
 
   @override
@@ -318,35 +320,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                 context,
                 MaterialPageRoute(
                     builder: (_) => AnnualReportPage(initialYear: year))),
-            onBudget: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const BudgetPage())),
+            onBudget: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const BudgetPage())),
             onCloudVersion: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                     builder: (_) => const BeeCountCloudSyncPage())),
-            onPoll: (poll) => openVoxPopPollPage(context, poll),
-            onAiTasks: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const AiTaskCenterPage())),
-            onUpdate: _openAppUpdate),
-        journal: HomeJournalFrame(
-            key: _journalFrameKey,
-            initialPreview: initialPreview?.preview,
-            onCalendar: () => _openHomeTool('calendar'),
-            onFilter: () => _openJournalSearch(filters: true),
-            onBatch: () => _openJournalSearch(batch: true),
-            childBuilder: (onPreviewReady) => HomeTransactionFeed(
-                  startupPreview: initialPreview,
-                  onPreviewReady: onPreviewReady,
-                  ledgerId: ledgerId,
-                  hideAmounts: hide,
-                  listKey: _transactionListKey,
-                  controller: _listController,
-                  onDateVisibilityChanged: _onHeaderVisibilityChanged,
-                  emptyWidget: BeeEmptyState(
-                    title: AppLocalizations.of(context).homeNoRecords,
-                    message: AppLocalizations.of(context).homeNoRecordsSubtext,
-                  ),
-                )),
+            onPoll: (poll) => openVoxPopPollPage(context, poll)),
+        journal: RefreshIndicator(
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            onRefresh: _onRefresh,
+            child: HomeJournalFrame(
+                key: _journalFrameKey,
+                initialPreview: initialPreview?.preview,
+                onCalendar: () => _openHomeTool('calendar'),
+                onFilter: () => _openJournalSearch(filters: true),
+                onBatch: () => _openJournalSearch(batch: true),
+                childBuilder: (onPreviewReady, streamHeader) =>
+                    HomeTransactionFeed(
+                      startupPreview: initialPreview,
+                      onPreviewReady: onPreviewReady,
+                      ledgerId: ledgerId,
+                      hideAmounts: hide,
+                      listKey: _transactionListKey,
+                      controller: _listController,
+                      onDateVisibilityChanged: _onHeaderVisibilityChanged,
+                      // 薄荷卡片 + 「全部明细」标题栏作为列表头部 item，与明细一起滚动。
+                      topHeader: const MintHomeCards(),
+                      streamHeader: streamHeader,
+                      emptyWidget: BeeEmptyState(
+                        title: AppLocalizations.of(context).homeNoRecords,
+                        message: AppLocalizations.of(context)
+                            .homeNoRecordsSubtext,
+                      ),
+                    ))),
       ),
     );
   }

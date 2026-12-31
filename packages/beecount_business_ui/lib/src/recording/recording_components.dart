@@ -1,5 +1,6 @@
-import 'package:beecount_ui/beecount_ui.dart';
+﻿import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Recording navigation has no draft or repository ownership.
 class RecordingHeader extends StatelessWidget {
@@ -13,7 +14,7 @@ class RecordingHeader extends StatelessWidget {
       this.moreLabel,
       this.onMore,
       this.height = 50})
-      : assert(labels.length == 3);
+      : assert(labels.length >= 2);
 
   final List<String> labels;
   final int selectedIndex;
@@ -39,7 +40,8 @@ class RecordingHeader extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     heightFactor: 1,
                     child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 240),
+                        constraints: BoxConstraints(
+                            maxWidth: labels.length >= 4 ? 260 : 240),
                         child: BeeSegmented<int>(
                             dense: true,
                             items: [
@@ -71,53 +73,42 @@ class RecordingConversionSummary extends StatelessWidget {
   final bool isError;
 
   @override
-  Widget build(BuildContext context) {
-    final compactValue = label.isEmpty;
-    final valueText = Text(value,
-        key: const ValueKey('recording-conversion-value'),
-        maxLines: 1,
-        overflow: compactValue ? TextOverflow.visible : TextOverflow.ellipsis,
-        textAlign: TextAlign.right,
-        style: TextStyle(
-            fontSize: 12,
-            height: 1.2,
-            color: isError ? Theme.of(context).colorScheme.error : null));
-    final valueRow = Row(
-        mainAxisSize: label.isEmpty ? MainAxisSize.min : MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Flexible(
-              child: compactValue
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: valueText)
-                  : valueText),
-          const SizedBox(width: 4),
-          BeeLineIcon('ChevronRight',
-              key: const ValueKey('recording-conversion-chevron'),
-              size: 13,
-              color: Theme.of(context).hintColor),
-        ]);
-    return InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 18),
-            child: label.isEmpty
-                ? valueRow
-                : Row(children: [
-                    Expanded(
-                        child: Text(label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11,
-                                height: 1.2,
-                                color: Theme.of(context).hintColor))),
-                    const SizedBox(width: 8),
-                    Expanded(flex: 2, child: valueRow),
-                  ])));
-  }
+  Widget build(BuildContext context) => InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 18),
+          child: Row(children: [
+            Expanded(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        color: Theme.of(context).hintColor))),
+            const SizedBox(width: 8),
+            Expanded(
+                flex: 2,
+                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Flexible(
+                      child: Text(value,
+                          key: const ValueKey('recording-conversion-value'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                              fontSize: 12,
+                              height: 1.2,
+                              color: isError
+                                  ? Theme.of(context).colorScheme.error
+                                  : null))),
+                  const SizedBox(width: 4),
+                  BeeLineIcon('ChevronRight',
+                      key: const ValueKey('recording-conversion-chevron'),
+                      size: 13,
+                      color: Theme.of(context).hintColor),
+                ])),
+          ])));
 }
 
 class RecordingAmountCard extends StatelessWidget {
@@ -128,19 +119,20 @@ class RecordingAmountCard extends StatelessWidget {
       required this.amount,
       required this.hint,
       required this.symbol,
-      this.recordedAmountHint,
       this.conversion,
-      this.compact = false,
-      this.singleAuxiliaryRow = false});
+      this.action,
+      this.compact = false});
   final Widget currency;
   final Widget ledger;
   final String amount;
   final String hint;
   final String symbol;
-  final String? recordedAmountHint;
   final Widget? conversion;
+
+  /// Optional compact shortcut shown at the end of the currency/ledger row
+  /// (e.g. the always-available reimbursement entry).
+  final Widget? action;
   final bool compact;
-  final bool singleAuxiliaryRow;
 
   @override
   Widget build(BuildContext context) {
@@ -162,23 +154,6 @@ class RecordingAmountCard extends StatelessWidget {
                       fontSize: compact ? 28 : 33,
                       fontWeight: FontWeight.w600)),
             ]));
-    final hintText = recordedAmountHint ?? hint;
-    final hintStyle = Theme.of(context)
-        .textTheme
-        .bodySmall
-        ?.copyWith(fontSize: 11, color: Theme.of(context).hintColor);
-    // 常规提示直接缩放一屏完整可见；超长精确展开串（如 1e308）改用横向滚动避免缩到无法辨认。
-    Widget buildHintContent(String text) {
-      final child = Text(text, maxLines: 1, style: hintStyle);
-      return text.length > 40
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal, child: child)
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: child);
-    }
-
     return BeeSurface(
         padding: EdgeInsets.fromLTRB(compact ? 12 : 16, compact ? 0 : 9,
             compact ? 12 : 16, compact ? 0 : 6),
@@ -196,6 +171,10 @@ class RecordingAmountCard extends StatelessWidget {
                     ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 92),
                         child: ledger),
+                    if (action != null) ...[
+                      const SizedBox(width: 6),
+                      action!
+                    ],
                   ]))
             else ...[
               SizedBox(
@@ -203,39 +182,28 @@ class RecordingAmountCard extends StatelessWidget {
                   child: Row(children: [
                     currency,
                     const SizedBox(width: 12),
-                    Expanded(child: ledger)
+                    Expanded(child: ledger),
+                    if (action != null) ...[
+                      const SizedBox(width: 8),
+                      action!
+                    ],
                   ])),
               SizedBox(height: 44, child: amountLine),
             ],
-            if (singleAuxiliaryRow &&
-                recordedAmountHint != null &&
-                conversion != null)
+            if (!compact || conversion != null)
               SizedBox(
                 height: compact ? 18 : 30,
-                child: Row(children: [
-                  Expanded(
-                      child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: buildHintContent(recordedAmountHint!))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Align(
-                          alignment: Alignment.centerRight,
-                          child: conversion!)),
-                ]),
-              )
-            else ...[
-              if (recordedAmountHint != null ||
-                  (!compact && conversion == null))
-                SizedBox(
-                  height: compact || conversion != null ? 18 : 30,
-                  child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: buildHintContent(hintText)),
-                ),
-              if (conversion != null)
-                SizedBox(height: compact ? 18 : 30, child: conversion),
-            ],
+                child: conversion ??
+                    Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(hint,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                    fontSize: 11,
+                                    color: Theme.of(context).hintColor))),
+              ),
           ],
         ));
   }
@@ -252,10 +220,15 @@ class RecordingDetailsCard extends StatelessWidget {
       this.account,
       this.noteToggle,
       this.categoryAction,
+      this.extraRows = const [],
       this.noteExpanded = true});
   final Widget note, date, tags, attachment;
   final Widget? account, noteToggle;
   final Widget? categoryAction;
+
+  /// Optional trailing rows rendered inside the same card below the
+  /// account/date/tags row (e.g. reimbursement controls).
+  final List<Widget> extraRows;
   final bool noteExpanded;
 
   @override
@@ -293,6 +266,13 @@ class RecordingDetailsCard extends StatelessWidget {
               if (!noteExpanded) attachment,
               if (categoryAction != null) categoryAction!,
             ])),
+        for (final row in extraRows) ...[
+          Divider(
+              height: 1,
+              thickness: .6,
+              color: Theme.of(context).dividerColor.withValues(alpha: .2)),
+          SizedBox(height: 44, child: row),
+        ],
       ]));
 }
 
@@ -537,18 +517,19 @@ class RecordingKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = BeeCardTheme.of(context);
+    // 数字按键正序排列（1-2-3 / 4-5-6 / 7-8-9），运算符列位置不变。
     const keys = [
-      '7',
-      '8',
-      '9',
+      '1',
+      '2',
+      '3',
       '÷',
       '4',
       '5',
       '6',
       '×',
-      '1',
-      '2',
-      '3',
+      '7',
+      '8',
+      '9',
       '-',
       '.',
       '0',
@@ -565,17 +546,23 @@ class RecordingKeypad extends StatelessWidget {
                       children: List.generate(4, (column) {
                     final value = keys[row * 4 + column];
                     final op = column == 3;
+                    void press() {
+                      HapticFeedback.selectionClick();
+                      if (value == '⌫') {
+                        onBackspace();
+                      } else if (op) {
+                        onOperator(value);
+                      } else {
+                        onDigit(value);
+                      }
+                    }
                     return Expanded(
                         child: Padding(
                       padding: EdgeInsets.only(right: column == 3 ? 0 : 5),
                       child: Semantics(
                         label: value == '⌫' ? deleteLabel : value,
                         excludeSemantics: true,
-                        onTap: () => value == '⌫'
-                            ? onBackspace()
-                            : op
-                                ? onOperator(value)
-                                : onDigit(value),
+                        onTap: press,
                         onLongPress: value == '⌫' ? onClear : null,
                         button: true,
                         child: Material(
@@ -592,11 +579,7 @@ class RecordingKeypad extends StatelessWidget {
                             key: ValueKey('recording-key-$value'),
                             borderRadius: BorderRadius.circular(12),
                             onLongPress: value == '⌫' ? onClear : null,
-                            onTap: () => value == '⌫'
-                                ? onBackspace()
-                                : op
-                                    ? onOperator(value)
-                                    : onDigit(value),
+                            onTap: press,
                             child: SizedBox(
                                 height: compact ? 44 : 46,
                                 child: Center(

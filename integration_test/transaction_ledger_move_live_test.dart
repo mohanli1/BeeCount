@@ -60,7 +60,7 @@ void main() {
 
   testWidgets('move from transaction row and batch search with live Cloud',
       (tester) async {
-    expect(appId, 'com.tntlikely.beecount.qa');
+    expect(appId, 'com.svjiu.beecount.qa');
     expect((await PackageInfo.fromPlatform()).packageName, appId);
     expect(runId.startsWith('beecount-qa-'), isTrue);
     final identity = await api('GET', '/__qa__/identity');
@@ -81,7 +81,7 @@ void main() {
     });
     final token = legacy['access_token'] as String;
 
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setString('noteDisplayMode', 'note');

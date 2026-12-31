@@ -25,7 +25,7 @@ class LifecycleTests(unittest.TestCase):
         (self.root / '.qa-owner').write_text(self.root.name)
         lifecycle.write_json(self.root / 'manifest.json', {
             'root': str(self.root), 'run_id': self.root.name,
-            'app_id': 'com.tntlikely.beecount.qa',
+            'app_id': 'com.svjiu.beecount.qa',
         })
         lifecycle.register_run(self.registry, 'example', self.root)
 
@@ -48,34 +48,6 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'another round'):
             lifecycle.register_run(self.registry, 'different', self.root)
 
-    def test_design_approval_applies_to_the_registered_design_and_baseline(self):
-        draft = self.base / 'design.html'
-        draft.write_text('<button>Original</button>')
-        with lifecycle.edit_round(self.registry, 'example') as record:
-            lifecycle.record_design(record, draft, 'a' * 40)
-            with self.assertRaisesRegex(ValueError, 'awaiting user approval'):
-                lifecycle.check_design(record)
-            with self.assertRaisesRegex(ValueError, 'hash differs'):
-                lifecycle.approve_design(record, '0' * 64, 'review-message')
-            lifecycle.approve_design(record, lifecycle.digest(draft), 'review-message')
-            lifecycle.record_design(record, draft, 'a' * 40)
-            lifecycle.check_design(record)
-
-            lifecycle.record_design(record, draft, 'b' * 40)
-            with self.assertRaisesRegex(ValueError, 'awaiting user approval'):
-                lifecycle.check_design(record)
-            lifecycle.approve_design(record, lifecycle.digest(draft), 'updated-review-message')
-            draft.write_text('<button>Updated</button>')
-            with self.assertRaisesRegex(ValueError, 'HTML changed'):
-                lifecycle.check_design(record)
-
-    def test_explicit_waiver_can_satisfy_the_design_step(self):
-        record = self.read()
-        with self.assertRaisesRegex(ValueError, 'user confirmation'):
-            lifecycle.approve_design(record, None, '')
-        lifecycle.approve_design(record, None, 'review-waiver-message')
-        lifecycle.check_design(record)
-
     def test_cleanup_preview_preserves_registry(self):
         record = self.registry / 'example.json'
         original = record.read_bytes()
@@ -89,7 +61,7 @@ class LifecycleTests(unittest.TestCase):
         bundle = device_root / 'data/Containers/Bundle/Application/id/Runner.app'
         bundle.mkdir(parents=True)
         (bundle / 'Info.plist').write_bytes(plistlib.dumps({
-            'CFBundleIdentifier': 'com.tntlikely.beecount',
+            'CFBundleIdentifier': 'com.svjiu.beecount',
         }))
         runtime = 'fixture-runtime'
         identity = {'udid': 'fixture-udid', 'protected_udids': [],

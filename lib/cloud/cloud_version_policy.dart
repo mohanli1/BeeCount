@@ -2,13 +2,13 @@ import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 
 /// App 端维护的 BeeCount Cloud 版本策略（仅靠双端版本号提示升级，不做逐功能兼容矩阵）。
 const String kMinCloudVersion = '1.10.0';
-const String kRecommendedCloudVersion = '1.13.0';
+const String kRecommendedCloudVersion = '1.11.0';
 
 const String kCloudUpgradeGuideUrlZh =
     'https://count.beejz.com/docs/cloud-sync/beecount-cloud';
 const String kCloudUpgradeGuideUrlEn =
     'https://count.beejz.com/en/docs/cloud-sync/beecount-cloud';
-const String kAppReleasesUrl = 'https://github.com/TNT-Likely/BeeCount/releases';
+const String kAppReleasesUrl = 'https://github.com/mohanli1/beecount-fork/releases';
 
 /// Cloud 本地源码未注入 `APP_VERSION` 时的默认开发版 fallback。
 const String _kCloudDevFallbackVersion = '1.0.0';

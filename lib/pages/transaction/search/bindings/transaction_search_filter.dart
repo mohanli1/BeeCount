@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/db.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../utils/category_utils.dart';
+import '../../../../utils/reimbursement_amounts.dart';
 import '../../../shared/selectors/category_selector_dialog.dart';
 import '../../../shared/pickers/wheel_date_picker.dart';
 import 'transaction_search.dart';
@@ -30,6 +31,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
   late bool directOnly = widget.initial.directOnly;
   late int? account = widget.initial.accountId, tag = widget.initial.tagId;
   late String? kind = widget.initial.kind;
+  late int? reimbursementStatus = widget.initial.reimbursementStatus;
   late DateTime? start = widget.initial.start, end = widget.initial.end;
   late SearchAmountBasis basis = widget.initial.basis;
   late final minimum =
@@ -88,6 +90,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
             maximum: max,
             start: start,
             end: end,
+            reimbursementStatus: reimbursementStatus,
             basis: basis));
   }
 
@@ -217,6 +220,16 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     'transfer': l.transferTitle
                   },
                   (v) => setState(() => kind = v)),
+              const SizedBox(height: 12),
+              _select<int>(
+                  l.reimbursementTitle,
+                  reimbursementStatus,
+                  {
+                    ReimbursementStatus.none: l.reimbursementNone,
+                    ReimbursementStatus.pending: l.reimbursementPending,
+                    ReimbursementStatus.done: l.reimbursementDone
+                  },
+                  (v) => setState(() => reimbursementStatus = v)),
               if (error != null)
                 Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -235,6 +248,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     account = null;
                     tag = null;
                     kind = null;
+                    reimbursementStatus = null;
                     start = null;
                     end = null;
                     minimum.clear();

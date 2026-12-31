@@ -41,4 +41,52 @@ void main() {
     expect(m['currency'], 'USD');
     expect(m['syncId'], 'L2');
   });
+
+  test('serializeTransaction 携带报销三态与实收金额', () {
+    final tx = Transaction(
+      id: 1,
+      ledgerId: 1,
+      type: 'expense',
+      amount: 32,
+      happenedAt: DateTime(2026, 6, 1),
+      excludeFromStats: false,
+      excludeFromBudget: false,
+      reimbursementStatus: 2,
+      reimbursedAmount: 20,
+    );
+    final m = EntitySerializer.serializeTransaction(tx);
+    expect(m['reimbursementStatus'], 2);
+    expect(m['reimbursedAmount'], 20);
+  });
+
+  test('serializeBudget 携带 v39 高级字段', () {
+    final budget = Budget(
+      id: 1,
+      ledgerId: 1,
+      type: 'category',
+      amount: 500,
+      period: 'monthly',
+      startDay: 1,
+      enabled: true,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+      name: '餐饮预算',
+      startMonth: '2026-06',
+      endMonth: '2026-06',
+      statType: 'expense',
+      minAmount: 1,
+      maxAmount: 999,
+      categoryIds: '3,4',
+      carryOver: false,
+    );
+    final m = EntitySerializer.serializeBudget(budget);
+    expect(m['name'], '餐饮预算');
+    expect(m['startMonth'], '2026-06');
+    expect(m['endMonth'], '2026-06');
+    expect(m['statType'], 'expense');
+    expect(m['minAmount'], 1);
+    expect(m['maxAmount'], 999);
+    expect(m['categoryIds'], '3,4');
+    expect(m['carryOver'], false);
+  });
 }

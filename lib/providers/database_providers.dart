@@ -5,6 +5,8 @@ import '../data/repositories/local/local_repository.dart';
 import '../data/repositories/base_repository.dart';
 import '../cloud/sync/change_tracker.dart';
 import '../services/system/logger_service.dart';
+import '../services/transaction/reimburse_flow.dart';
+import 'statistics_providers.dart';
 import '../utils/shared_ledger_picker_filter.dart';
 import 'shared_ledger_providers.dart';
 import 'sync_providers.dart';
@@ -111,6 +113,31 @@ final appInitProvider = FutureProvider<void>((ref) async {
   // The startup snapshot must use the persisted ledger, not the temporary
   // StateProvider default while SharedPreferences is still being restored.
   await ref.read(_currentLedgerPersist);
+  // H-6：repositoryProvider 的 changeTracker 开关取决于云配置是否加载完成
+  // （activeCloudConfigProvider 是异步读 SharedPreferences）。这里必须先等它
+  // 有结果，否则迁移写入会脱离同步队列（changeTracker=null → 不写 local_changes）。
+  // 加超时与异常兜底：读配置失败或超时就按「未开启同步」继续启动，绝不阻断。
+  try {
+    await ref
+        .read(activeCloudConfigProvider.future)
+        .timeout(const Duration(seconds: 3));
+  } catch (_) {
+    // 忽略：按未开启云同步继续启动。
+  }
+  // v46：把旧「单笔报销状态」数据一次性迁移为报销单（幂等，失败不影响启动）。
+  final repo = ref.read(repositoryProvider);
+  if (repo is LocalRepository) {
+    try {
+      final n = await ReimburseFlow.migrateLegacy(repo);
+      if (n > 0) {
+        logger.info(
+            'ReimbursementMigration', 'migrated $n legacy reimbursements to slips');
+        ref.read(statsRefreshProvider.notifier).state++;
+      }
+    } catch (e) {
+      logger.error('ReimbursementMigration', 'failed: $e');
+    }
+  }
 });
 
 /// 分类列表刷新触发器（增删改、排序、导入、生成默认分类及云端下载后递增）
@@ -212,8 +239,9 @@ final accountForTxProvider =
     cardLastFour: shared.cardLastFour,
     note: shared.note,
     syncId: shared.syncId,
-    hidden: shared.hidden,
-    excludeFromTotal: shared.excludeFromTotal,
+    // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧个人状态,
+    // 不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+    hidden: false,
   );
 });
 

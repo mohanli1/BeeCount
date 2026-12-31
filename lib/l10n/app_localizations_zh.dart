@@ -9,57 +9,6 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get galleryBatchTitle => '相册多选记账';
-
-  @override
-  String gallerySelected(int total) {
-    return '已选 $total 张图片';
-  }
-
-  @override
-  String get galleryComplete => '记账完成';
-
-  @override
-  String get galleryResult => '记账结果';
-
-  @override
-  String galleryRetryOne(int index) {
-    return '重试第 $index 张';
-  }
-
-  @override
-  String get galleryRetrying => '正在重新识别';
-
-  @override
-  String galleryRetryDetail(int index) {
-    return '第 $index 张图片 · 已保存的账单不会重复记账';
-  }
-
-  @override
-  String galleryProgress(int done, int total) {
-    return '已处理 $done/$total 张图片';
-  }
-
-  @override
-  String gallerySummary(int success, int total, int bills) {
-    return '$total 张图片中有 $success 张已记账，共保存 $bills 笔。';
-  }
-
-  @override
-  String galleryImageIssue(int index, String issue) {
-    return '第 $index 张：$issue';
-  }
-
-  @override
-  String get galleryRecognitionFailed => '识别失败。';
-
-  @override
-  String get galleryAttachmentFailed => '账单已保存，但附件保存失败。';
-
-  @override
-  String get galleryRetry => '重试识别失败的图片';
-
-  @override
   String agentQueryFlowCount(int count, String flow) {
     return '$count 笔$flow';
   }
@@ -317,13 +266,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get aiConsentTitle => '使用云端 AI 服务前';
+  String get aiConsentTitle => '开启 AI 功能前,请知悉';
 
   @override
-  String get aiConsentBody => '云端 AI 功能会将相关数据发送给你所配置的第三方 AI 服务商进行处理:\n\n• 发送给谁:默认「智谱 GLM」(open.bigmodel.cn,由智谱华章运营);若你自行配置了其它第三方 AI 服务商,则发送给你填写的服务商。\n• 发送什么:你主动用于识别/对话的内容 —— 账单图片、语音录音、你输入的文字,以及为完成识别/分析所需的分类名称、账户名称和相关交易记录。\n• 用途:仅用于账单识别、记账与你发起的对话分析;蜜蜂记账自身不收集、不存储这些数据。\n\n数据由该第三方服务商按其隐私政策处理。同意后可使用云端 AI 服务。';
+  String get aiConsentBody => 'AI 功能需将相关数据发送给你所配置的第三方 AI 服务商进行处理:\n\n• 发送给谁:默认「智谱 GLM」(open.bigmodel.cn,由智谱华章运营);若你自行配置了其它第三方 AI 服务商,则发送给你填写的服务商。\n• 发送什么:你主动用于识别/对话的内容 —— 账单图片、语音录音、你输入的文字,以及为完成识别/分析所需的分类名称、账户名称和相关交易记录。\n• 用途:仅用于账单识别、记账与你发起的对话分析;蜜蜂记账自身不收集、不存储这些数据。\n\n数据由该第三方服务商按其隐私政策处理。开启即表示你同意上述数据共享。';
 
   @override
-  String get aiConsentAgree => '同意';
+  String get aiConsentAgree => '同意并开启';
 
   @override
   String get aboutPrivacyPolicy => '隐私政策';
@@ -2322,6 +2271,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get categoryShare => '分享分类';
 
   @override
+  String get categoryStarterKit => '导入内置推荐分类包';
+
+  @override
   String get categoryImport => '导入分类';
 
   @override
@@ -3187,53 +3139,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportTitle => '导出';
 
   @override
-  String get exportDescription => '将所选账本的账单导出为 CSV。';
-
-  @override
-  String get exportDateRange => '时间范围';
-
-  @override
-  String get exportAllDates => '全部时间';
-
-  @override
-  String get exportThisMonth => '本月';
-
-  @override
-  String get exportLastMonth => '上月';
-
-  @override
-  String get exportCustomDates => '自定义';
-
-  @override
-  String get exportCustomDateRangeTitle => '自定义时间范围';
-
-  @override
-  String get exportCountingTransactions => '正在统计账单…';
-
-  @override
-  String get exportRetryCount => '重试';
-
-  @override
-  String get exportCountFailed => '无法统计账单笔数。';
-
-  @override
-  String get exportEmptyRange => '该时间范围内没有账单，CSV 将保留表头。';
-
-  @override
-  String exportCountedButton(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '导出 $countString 笔';
-  }
-
-  @override
-  String exportCountedShareButton(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '导出并分享 $countString 笔';
-  }
+  String get exportDescription => '支持导出的数据类型：\n• 交易记录（收入/支出/转账）\n• 分类信息\n• 账户信息\n\n点击下方按钮选择保存位置，开始导出当前账本为 CSV 文件。';
 
   @override
   String get exportButtonIOS => '导出并分享';
@@ -3512,7 +3418,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateCannotOpenLink => '无法打开链接';
 
   @override
-  String get updateManualVisit => '请手动在浏览器中访问：\\nhttps://github.com/TNT-Likely/BeeCount/releases';
+  String get updateManualVisit => '请手动在浏览器中访问：\\nhttps://github.com/mohanli1/beecount-fork/releases';
 
   @override
   String get updateNoLocalApkTitle => '未找到更新包';
@@ -4794,7 +4700,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiSettingsTitle => 'AI小助手';
 
   @override
-  String get aiSettingsSubtitle => '配置 AI 服务商和能力绑定';
+  String get aiSettingsSubtitle => '配置AI模型和识别策略';
 
   @override
   String get aiEnableTitle => '启用AI小助手';
@@ -4963,6 +4869,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoBillingNotifySuccessSingleBodyDefault => '已自动创建记录';
+
+  @override
+  String autoBillingNotifySuccessSingleBodyCategory(String category) {
+    return '分类：$category';
+  }
+
+  @override
+  String autoBillingNotifySuccessSingleBodyCategoryNote(String category, String note) {
+    return '分类：$category · 备注：$note';
+  }
 
   @override
   String get aiOcrNoLedger => '未找到账本';
@@ -5267,7 +5183,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutBeeAssetsSubtitle => '可视化你的全部资产配置';
 
   @override
-  String get aboutBeeAssetsIntro => '蜜蜂记账侧重日常流水,蜜蜂家当是它的开源姐妹产品,专注资产配置可视化:跨账户净资产趋势、房产 / 投资 / 加密资产分类、收益率与持仓时长、配置占比一目了然。完全开源免费,数据本地加密,不上传任何个人信息。';
+  String get aboutBeeAssetsIntro => '蜜蜂记账侧重日常流水,蜜蜂家当是它的姐妹产品,专注资产配置可视化:跨账户净资产趋势、房产 / 投资 / 加密资产分类、收益率与持仓时长、配置占比一目了然。';
 
   @override
   String get aboutBeeDNS => '蜜蜂域名 BeeDNS';
@@ -5277,21 +5193,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutBeeDNSIntro => '如果你的域名分散在 Cloudflare 和阿里云,蜜蜂域名把它们聚合在一处管理:批量改记录、A/AAAA 切换、解析迁移、子域名批量管理 — 不用在两家控制台来回切。';
-
-  @override
-  String get aboutSunkept => '曦纪 Sunkept';
-
-  @override
-  String get aboutSunkeptSubtitle => '倒数日与纪念日';
-
-  @override
-  String get aboutSunkeptIntro => '用桌面小组件看倒数和纪念日。iPhone 支持灵动岛和锁屏实时活动。';
-
-  @override
-  String get aboutSunkeptAndroidBetaGuide => '1. 点「发送邮件」，附上 Google Play 登录邮箱。\n2. 获批后用同一账号在测试页点「成为测试人员」。\n3. 前往 Google Play 安装曦纪。';
-
-  @override
-  String get aboutSunkeptJoinAndroidBeta => '打开 Google Play 测试页';
 
   @override
   String get productPromoAndroidTitle => '申请加入内测';
@@ -5402,6 +5303,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logCenterResetFilters => '清除筛选，查看全部';
+
+  @override
+  String get logShareModeCompact => '精简诊断';
+
+  @override
+  String get logShareModeFull => '完整日志';
+
+  @override
+  String get logShareCompactHint => '保留最近 3 次识别的关键步骤和错误，方便对比失败与成功。';
+
+  @override
+  String logShareCompactScope(int count) {
+    return '精简诊断：最近几次识别共 $count 条关键日志。';
+  }
+
+  @override
+  String get logShareCopy => '复制精简诊断';
+
+  @override
+  String get logShareCopied => '已复制';
 
   @override
   String get logShareTitle => '分享日志';
@@ -6258,7 +6179,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiPromptAdvancedSettings => '高级设置';
 
   @override
-  String get aiAdvancedSettingsDesc => '自定义账单识别提示词';
+  String get aiAdvancedSettingsDesc => '模型选择、执行策略、本地模型、提示词';
 
   @override
   String get aiPromptEditEntry => '提示词编辑';
@@ -6622,46 +6543,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get budgetRemaining => '剩余';
-
-  @override
-  String get budgetReserveToggle => '预留本期周期支出';
-
-  @override
-  String get budgetReserved => '周期支出预留';
-
-  @override
-  String get budgetDisposable => '可支配';
-
-  @override
-  String get budgetReserveUnavailable => '暂时无法估算本期周期支出';
-
-  @override
-  String get budgetReserveDetails => '明细';
-
-  @override
-  String get budgetReserveTitle => '本期预留明细';
-
-  @override
-  String get budgetReservePending => '尚未入账';
-
-  @override
-  String budgetReserveCount(int count) {
-    return '共 $count 笔 · 合计';
-  }
-
-  @override
-  String get budgetReserveTotal => '合计';
-
-  @override
-  String get budgetReserveEmpty => '本期没有待入账的周期支出';
-
-  @override
-  String get budgetReserveNoItems => '当前服务仅提供预留合计，暂时无法查看明细。';
-
-  @override
-  String budgetReserveDays(int days) {
-    return '剩余 $days 天（含今天）';
-  }
 
   @override
   String budgetDaysRemaining(int days) {
@@ -9107,11 +8988,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get v4RecordingCalculationHint => '支持 + − × ÷ 四则运算';
 
   @override
-  String v4RecordingActualAmount(String amount) {
-    return '实际入账：$amount';
-  }
-
-  @override
   String get v4RecordingSaveNext => '再记一笔';
 
   @override
@@ -9334,7 +9210,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeAttachmentRestoreTitle => '把回忆也带回来。';
 
   @override
-  String get welcomeAttachmentRestoreDescription => '先恢复附件文件。导入账单 CSV 或进行云同步后，附件会关联到对应账单。';
+  String get welcomeAttachmentRestoreDescription => '恢复票据与账单的关联，也可以稍后再导入。';
 
   @override
   String get welcomeAttachmentBackupDescription => 'TAR.GZ · 票据、截图等附件';
@@ -11167,969 +11043,672 @@ class AppLocalizationsZh extends AppLocalizations {
   String get categoryDetailDirectOnlyHint => '仅一级直属交易';
 
   @override
-  String get updateBannerAction => '去更新';
+  String get reimbursement => '报销';
 
   @override
-  String updateAvailablePill(String version) {
-    return '新版本 $version';
-  }
+  String get reimbursementNone => '非报销';
 
   @override
-  String get agentRecordNotSaved => '这笔账未写入账本，请重试。';
+  String get reimbursementPending => '报销中';
 
   @override
-  String get aiCloudConsentRequired => '请在 AI 设置中选择云端服务商并同意数据共享。';
+  String get reimbursementDone => '已报销';
 
   @override
-  String get aiOnDeviceProvider => '本机';
+  String get reimbursementAdvancePending => '垫付待报销';
 
   @override
-  String aiOnDeviceModelSize(String size) {
-    return '文本模型 · 约 $size';
-  }
+  String get reimbursementReceivedAmount => '已收金额';
 
   @override
-  String aiOnDeviceBaseSize(String size) {
-    return '基础模型 · 约 $size';
-  }
+  String get reimbursementTitle => '报销管理';
 
   @override
-  String get aiOnDeviceBaseRemoveConfirm => '移除基础模型后，本机文本对话和图片理解会暂停使用。重新下载后可继续使用。';
+  String get reimbursementAll => '全部';
 
   @override
-  String get aiOnDeviceVisionTitle => '视觉扩展';
+  String get reimbursementPendingTotal => '待报销合计';
 
   @override
-  String aiOnDeviceVisionSize(String size) {
-    return '约 $size · 与基础模型配合使用';
-  }
+  String get reimbursementEmpty => '暂无报销记录';
 
   @override
-  String get aiOnDeviceVisionNeedsBase => '请先下载基础模型';
+  String get reimbursementEmptyHint => '在记账页的「报销」一栏把支出标记为「报销中」，就会在这里汇总管理';
 
   @override
-  String get aiOnDeviceVisionDownload => '下载视觉扩展';
+  String get reimbursementMarkDone => '标记已报销';
 
   @override
-  String get aiOnDeviceVisionTest => '测试图片理解';
+  String get reimbursementReceivedHint => '实际收到金额（留空视为全额报销）';
 
   @override
-  String get aiOnDeviceVisionTestPassed => '测试通过，本机模型已识别示例图片。';
+  String get budgetPeriodRangeLabel => '预算期间';
 
   @override
-  String get aiOnDeviceVisionRemove => '移除视觉扩展';
+  String get budgetStatTypeLabel => '统计类型';
 
   @override
-  String get aiOnDeviceVisionRemoveConfirm => '移除视觉扩展后，本机图片理解会暂停使用。重新下载后可继续使用。';
+  String get budgetStatExpense => '支出';
 
   @override
-  String get aiOnDeviceVisionChooseHint => '在「能力绑定 → 图片理解」选择本机后，可离线识别照片中的账单。';
+  String get budgetStatIncome => '收入';
 
   @override
-  String get aiOnDeviceVisionRecovery => '本机图片理解暂不可用。请在 AI 设置中检查基础模型和视觉扩展，或选择其他图片服务商。';
+  String get budgetNameLabel => '预算名称';
 
   @override
-  String get aiOnDeviceInvalidImage => '无法读取这张图片，请换一张重试。';
+  String get budgetNameHint => '可不填';
 
   @override
-  String aiOnDeviceSpeechSize(String size) {
-    return '语音模型 · 约 $size';
-  }
+  String get budgetCategoryMultiHint => '选择分类，不选则为总预算';
 
   @override
-  String get aiOnDeviceSpeechDownload => '下载语音模型';
+  String get budgetTxAmountLabel => '交易金额';
 
   @override
-  String get aiOnDeviceSpeechTest => '测试语音转文字';
+  String get budgetTxAmountAny => '不限';
 
   @override
-  String aiOnDeviceSpeechTestPassed(String transcript) {
-    return '示例转写：$transcript';
-  }
+  String get budgetRepeatLabel => '重复预算';
 
   @override
-  String get aiOnDeviceSpeechRemove => '移除语音模型';
+  String get budgetRepeatTimes => '重复次数';
 
   @override
-  String get aiOnDeviceSpeechRemoveConfirm => '移除后，本机语音转文字会暂停使用。重新下载后可继续使用。';
+  String get budgetRepeatHint => '根据预算期间长度向后顺延，重复执行指定次数';
 
   @override
-  String get aiOnDeviceSpeechChooseHint => '在「能力绑定 → 语音转文字」选择本机。将「文本对话」也选为本机，即可离线完成语音记账。';
+  String get budgetTimesUnit => '次';
 
   @override
-  String get aiOnDeviceSpeechRecovery => '本机语音转文字暂不可用。请在 AI 设置中检查语音模型，或选择其他语音服务商。';
+  String get budgetSelectAll => '全选';
 
   @override
-  String get aiOnDeviceInvalidAudio => '无法读取这段录音，请重新录制。';
+  String get budgetDone => '完成';
 
   @override
-  String get aiOnDevicePending => '待下载';
+  String get budgetCategoryTitle => '预算分类';
 
   @override
-  String get aiOnDeviceDownloading => '正在下载模型';
+  String get budgetTxAmountRange => '区间';
 
   @override
-  String get aiOnDevicePaused => '下载已暂停';
+  String get budgetTxMinHint => '最小金额';
 
   @override
-  String get aiOnDeviceVerifying => '正在校验模型文件';
+  String get budgetTxMaxHint => '最大金额';
 
   @override
-  String get aiOnDeviceReady => '可使用';
+  String get budgetPeriodInvalid => '结束月份不能早于开始月份';
 
   @override
-  String get aiOnDeviceDownloadFailed => '下载中断，请检查网络后继续。';
+  String get budgetAmountRangeInvalid => '金额区间无效（最低不能大于最高）';
 
   @override
-  String get aiOnDeviceIntegrityFailed => '模型文件校验失败，请重新下载。';
+  String get budgetTotalDefaultName => '总预算';
 
   @override
-  String get aiOnDeviceStorageFailed => '无法存取模型，请检查设备空间后重试。';
+  String get budgetIncomeAchieved => '已达成';
 
   @override
-  String get aiOnDeviceDownload => '下载模型';
+  String get budgetIncomeRemaining => '距离目标';
 
   @override
-  String get aiOnDeviceResume => '继续下载';
+  String get budgetIncomeCategoryTitle => '收入预算';
 
   @override
-  String get aiOnDevicePause => '暂停';
+  String get budgetIncomeTotalDefaultName => '收入目标';
 
   @override
-  String get aiOnDeviceRemove => '移除模型';
+  String get loanTitle => '借贷';
 
   @override
-  String get aiOnDeviceRemoveConfirm => '移除模型会释放存储空间。若已选用本机，重新下载后可继续使用，也可以手动切换服务商。';
+  String get loanCenterTitle => '借入借出';
 
   @override
-  String get aiOnDeviceTest => '测试模型';
+  String get loanCenterSubtitle => '在这里跟踪待收待还。借贷只是资金往来，不计入收支。';
 
   @override
-  String get aiOnDeviceTestPassed => '测试通过，本机模型已完成示例工具调用。';
+  String get loanLend => '借出';
 
   @override
-  String get aiOnDeviceDownloadHint => '安装模型后，文本对话可在离线时运行。';
+  String get loanBorrow => '借入';
 
   @override
-  String get aiOnDeviceChooseHint => '在「能力绑定 → 文本对话」选择本机后，AI 助手会使用此模型。';
+  String get loanTabLend => '借出 · 别人欠我';
 
   @override
-  String get aiOnDeviceUnsupported => '当前设备或 App 版本无法运行本机模型。';
+  String get loanTabBorrow => '借入 · 我欠别人';
 
   @override
-  String get aiOnDeviceRecovery => '本机模型无法使用。请在 AI 设置中检查模型，或选择其他文本服务商。';
+  String get loanLendHint => '钱从资金账户出去，以后收回；不计入支出，不影响预算。';
 
   @override
-  String get aiOnDeviceContextTooLong => '这次对话超出本机模型的处理长度。请缩短问题或开启新对话。';
+  String get loanBorrowHint => '钱进到资金账户，以后要还；不计入收入。';
 
   @override
-  String get aiOnDeviceTimedOut => '本机模型处理超时，请重试。';
+  String get loanCounterparty => '对方';
 
   @override
-  String get aiOnDeviceFailed => '本机模型未能完成这次请求，请重试。';
+  String get loanCounterpartyHint => '借给谁 / 向谁借';
 
   @override
-  String get aiOnDeviceSourceTitle => '下载源';
+  String get loanCounterpartyRequired => '请填写对方';
 
   @override
-  String aiOnDeviceSourceRow(String source) {
-    return '$source · 连不上时换下一个站点';
-  }
+  String get loanDueDateOptional => '到期日（选填）';
 
   @override
-  String get aiOnDeviceSourceAutomatic => '自动';
+  String get loanDueDateClear => '清除';
 
   @override
-  String get aiOnDeviceSourceAutomaticHint => '优先使用上次连通的站点';
+  String get loanDuePrefix => '到期';
 
   @override
-  String get aiOnDeviceSourceModelScope => '魔搭 ModelScope';
+  String get loanSaveSuccess => '借贷已记录';
 
   @override
-  String get aiOnDeviceSourceModelScopeHint => '国内网络可以直接连接';
+  String get loanSaveFailed => '借贷保存失败';
 
   @override
-  String get aiOnDeviceSourceHuggingFace => 'Hugging Face';
+  String get loanSelectFundsAccountHint => '请选择收付款的资金账户';
 
   @override
-  String get aiOnDeviceSourceHuggingFaceHint => '模型原作者发布的站点';
+  String get loanPendingCollection => '待收回';
 
   @override
-  String aiOnDeviceConnectingSource(String source) {
-    return '正在连接 $source…';
-  }
+  String get loanPendingRepayment => '待归还';
 
   @override
-  String aiOnDeviceDownloadSource(String source) {
-    return '下载源: $source';
-  }
+  String get loanOutstanding => '剩余';
 
   @override
-  String get smartBillingGroupAiAndTasks => 'AI 与任务';
+  String get loanSettled => '已结清';
 
   @override
-  String get smartBillingGroupExecution => '识别与入账方式';
+  String get loanPartiallyCollected => '部分收回';
 
   @override
-  String get smartBillingGroupAutomation => '系统自动化触发';
+  String get loanPartiallyRepaid => '部分归还';
 
   @override
-  String get smartBillingGroupPreferences => '记账偏好';
+  String get loanRecordCollection => '记收款';
 
   @override
-  String get smartBillingGroupGuide => '使用指南';
+  String get loanRecordRepayment => '记还款';
 
   @override
-  String get smartBillingGuideAccordionTitle => '触发方式说明';
+  String get loanCollectTitle => '记收款';
 
   @override
-  String get smartBillingGuideAccordionSubtitle => '长按底部「记账」可使用拍照、相册、语音记账';
+  String get loanRepayTitle => '记还款';
 
   @override
-  String get smartBillingBackgroundModeTitle => '后台静默执行';
+  String get loanAmountLabel => '金额';
 
   @override
-  String get smartBillingBackgroundModeDesc => '选图、拍照或语音后立即返回，识别完成后通知结果';
+  String get loanAmountTooLarge => '金额不能超过剩余待收/待还金额';
 
   @override
-  String get smartBillingReviewModeTitle => '识别结果先进入待确认区';
+  String get loanAmountInvalid => '请输入大于 0 的金额';
 
   @override
-  String get smartBillingReviewModeDesc => '默认自动识别并自动记账；开启后先在任务中心核对再入账';
+  String get loanSettleFull => '结清';
 
   @override
-  String get smartBillingModeSummaryDefault => '当前生效：前台识别 · 自动入账（默认）\n提交后弹窗等待并直接写入账本；耗时较久时可点「转入后台」。';
+  String get loanAccountLabel => '账户';
 
   @override
-  String get smartBillingModeSummaryBgAuto => '当前生效：后台静默执行 · 自动入账\n提交后立即返回原页，后台完成自动记账并通知；异常项留存任务中心可重试。';
+  String get loanDateLabel => '日期';
 
   @override
-  String get smartBillingModeSummaryFgReview => '当前生效：前台识别 · 先入待确认区\n识别完成后不直接写账本，统一进入任务中心待确认区核对后一键或编辑入账。';
+  String get loanNoteLabel => '备注';
 
   @override
-  String get smartBillingModeSummaryBgReview => '当前生效：后台静默执行 · 待确认区核对\n提交秒返不阻塞，后台完成后首页提醒；集中核对原图/原文后一键或编辑入账。';
+  String get loanEventOpeningLend => '借出本金';
 
   @override
-  String get smartBillingAiStatusEnabled => '已启用';
+  String get loanEventOpeningBorrow => '借入本金';
 
   @override
-  String get smartBillingAiStatusDisabled => '未启用';
+  String get loanEventCollect => '收回';
 
   @override
-  String get smartBillingAutoStatusOn => '已开启';
+  String get loanEventRepay => '还款';
 
   @override
-  String get smartBillingAutoStatusOff => '未开启';
+  String get loanEventHistory => '记录';
 
   @override
-  String get aiTaskCenterTitle => 'AI 任务中心';
+  String get loanDetailTitle => '借贷详情';
 
   @override
-  String get aiTaskCenterSubtitle => '查看后台进度、待确认账单与近 7 天记录';
+  String get loanDetailRecords => '流水记录';
 
   @override
-  String aiTaskBadgePending(int count) {
-    return '$count 笔待确认';
-  }
+  String get loanEditTitle => '编辑借贷';
 
   @override
-  String aiTaskBadgeRunning(int count) {
-    return '$count 项识别中';
-  }
+  String get loanEditSaved => '借贷已更新';
 
   @override
-  String aiTaskBadgeFailed(int count) {
-    return '$count 项未完成';
-  }
+  String get loanDeleteTitle => '删除这笔借贷？';
 
   @override
-  String get aiTaskBadgeHistory => '近 7 天记录';
+  String get loanDeleteMessage => '这笔借贷关联的本金与所有收还款流水会一并删除，且无法恢复。';
 
   @override
-  String get aiTaskTabPending => '待确认';
+  String get loanDeleted => '借贷已删除';
 
   @override
-  String get aiTaskTabRunning => '进行中';
+  String get loanEmptyTitle => '还没有借贷记录';
 
   @override
-  String get aiTaskTabAnomaly => '异常';
+  String get loanEmptyMessage => '借出一笔或借入一笔，在这里跟踪待收待还；不计入收支统计。';
 
   @override
-  String get aiTaskTabDone => '已处理';
+  String get loanNew => '记一笔借贷';
 
   @override
-  String aiTaskHomeBannerPendingTitle(int count) {
-    return '$count 笔 AI 账单待确认';
-  }
+  String get loanOverdue => '已逾期';
 
   @override
-  String get aiTaskHomeBannerPendingDetail => '点击核对原图、语音原文与分类后入账';
+  String get loanRepaySuccess => '还款已记录';
 
   @override
-  String aiTaskHomeBannerPendingWithRunning(int runningCount) {
-    return '另有 $runningCount 项正在后台识别 · 核对后入账';
-  }
+  String get loanCollectSuccess => '收款已记录';
 
   @override
-  String aiTaskHomeBannerRunningTitle(int count) {
-    return 'AI 正在后台识别（$count）';
-  }
+  String get loanPrincipal => '本金';
 
   @override
-  String aiTaskHomeBannerRunningDetail(String source) {
-    return '$source · 可继续浏览或记其他账';
-  }
+  String get loanCollectedAmount => '已收回';
 
   @override
-  String aiTaskHomeBannerFailedTitle(int count) {
-    return '$count 项 AI 识别未完成';
-  }
+  String get loanRepaidAmount => '已归还';
 
   @override
-  String get aiTaskHomeBannerFailedDetail => '可一键重新识别或带原图手动补记';
+  String get loanFilterAll => '全部';
 
   @override
-  String get aiTaskHomeBannerGoReview => '去确认';
+  String get loanFilterLend => '借出';
 
   @override
-  String get aiTaskHomeBannerView => '查看';
+  String get loanFilterBorrow => '借入';
 
   @override
-  String get aiTaskSourceImage => '相册图片';
+  String get loanFilterSettled => '已结清';
 
   @override
-  String get aiTaskSourceCamera => '拍照记账';
+  String get loanUnsupportedShared => '加入的共享账本暂不支持借贷记账。';
 
   @override
-  String get aiTaskSourceVoice => '语音记账';
+  String get loanChooseAccountFirst => '请先选择资金账户';
 
   @override
-  String get aiTaskSourceScreenshot => '自动截图';
+  String get loanAccountLendPrefix => '借出·';
 
   @override
-  String get aiTaskSourceShare => '分享图片';
+  String get loanAccountBorrowPrefix => '借入·';
 
   @override
-  String get aiTaskSourceShortcut => '快捷指令';
+  String get loanCollectAccountLabel => '收款账户';
 
   @override
-  String aiTaskStageQueued(int ahead) {
-    return '排队等待中（前方还有 $ahead 项）';
-  }
+  String get loanRepayAccountLabel => '付款账户';
 
   @override
-  String get aiTaskStagePreparing => '正在准备识别数据…';
+  String get loanNetPosition => '净往来';
 
   @override
-  String get aiTaskStageTranscribing => '正在将语音转为文字…';
+  String get loanFundsAccount => '资金账户';
 
   @override
-  String get aiTaskStageInferring => 'AI 正在解析账单内容…';
+  String get reimbursementManage => '报销管理';
 
   @override
-  String get aiTaskStageMatching => '正在匹配分类与账户…';
+  String get reimbursementEntryEmpty => '暂无待报销';
 
   @override
-  String get aiTaskRunningHintReview => '完成后将放入待确认区，可安全离开当前页';
+  String get reimbursementGoRecord => '记一笔垫付';
 
   @override
-  String get aiTaskRunningHintAuto => '完成后将自动入账并通知，可安全离开当前页';
+  String get accountTypePayable => '应付款';
 
   @override
-  String get aiTaskQueueSerialHint => '串行执行，保护本机内存稳定';
+  String get loanManagedInCenter => '这笔流水由「借入借出」生成，请到借入借出中心管理';
 
   @override
-  String get aiTaskEvidenceImageTitle => '已暂存原始凭证图片';
+  String get recordingNoteLabel => '备注';
 
   @override
-  String get aiTaskEvidenceImageSubtitle => '点击放大核对原图 · 入账自动附为附件';
+  String get recordingAttachmentLabel => '附件';
 
   @override
-  String get aiTaskEvidenceImageNoAttach => '点击放大核对原图';
+  String get recordingSaveNextShort => '再记';
 
   @override
-  String get aiTaskEvidenceVoiceSubtitle => '语音转写原文 · 核对后可直接入账';
+  String get transferTypeWithdraw => '提现';
 
   @override
-  String get aiTaskEvidenceTextSubtitle => '快捷指令传入原文';
+  String get transferTypeCashOut => '套现';
 
   @override
-  String get aiTaskWarningFallbackCategory => '兜底分类';
+  String get transferTypeWithdrawal => '取款';
 
   @override
-  String get aiTaskWarningMissingAccount => '未匹配账户';
+  String get transferTypeDeposit => '存款';
 
   @override
-  String get aiTaskWarningMissingRate => '外币暂缺汇率（1:1 暂记）';
+  String get transferTypeCreditCardRepayment => '信用卡还款';
 
   @override
-  String get aiTaskWarningPossibleDuplicate => '疑似重复账单';
+  String get transferTypeInvestmentBuy => '理财买入';
 
   @override
-  String get aiTaskWarningLedgerMissing => '目标账本已失效，请修改';
+  String get transferTypeInvestmentRedeem => '理财赎回';
 
   @override
-  String get aiTaskActionConfirm => '确认入账';
+  String get transferCategoryLabel => '转账分类';
 
   @override
-  String aiTaskActionConfirmSelected(int count) {
-    return '确认勾选（$count笔）';
-  }
+  String get budgetFilterAll => '全部预算';
 
   @override
-  String get aiTaskActionConfirmAll => '全部确认入账';
+  String get budgetFilterExpense => '支出预算';
 
   @override
-  String get aiTaskActionEdit => '修改';
+  String get budgetFilterIncome => '收入预算';
 
   @override
-  String get aiTaskActionDiscard => '忽略';
+  String get budgetFilterTotal => '总预算';
 
   @override
-  String get aiTaskActionDiscardGroup => '忽略整组';
+  String get budgetFilterCategory => '分类预算';
 
   @override
-  String get aiTaskActionCancel => '取消任务';
+  String get budgetFilterTypeLabel => '预算类型';
 
   @override
-  String get aiTaskActionRetry => '重新识别';
+  String get budgetPeriodPrev => '上一期';
 
   @override
-  String get aiTaskActionManualBook => '手动补记';
+  String get budgetPeriodNext => '下一期';
 
   @override
-  String get aiTaskActionDelete => '删除';
+  String get budgetEmptyFiltered => '当前筛选下暂无预算';
 
   @override
-  String get aiTaskActionClearDone => '清空记录';
+  String get budgetDetailTitle => '预算详情';
 
   @override
-  String get aiTaskActionMoveToBackground => '转入后台';
+  String get budgetTransactionsTitle => '查看交易';
 
   @override
-  String get aiTaskActionViewOriginal => '看原图';
+  String get budgetTransactionsEmpty => '该预算本期暂无交易';
 
   @override
-  String aiTaskBatchSummary(int count) {
-    return '已选 $count 笔待确认';
-  }
+  String get budgetTransferTitle => '预算转移';
 
   @override
-  String get aiTaskBatchSub => '确认后写入账本并同步';
+  String get budgetTransferEntryUnit => '个预算转移';
 
   @override
-  String get aiTaskConfirmAllDialogTitle => '全部确认入账？';
+  String get budgetTransferEmpty => '暂无预算转移';
 
   @override
-  String aiTaskConfirmAllDialogBody(int count) {
-    return '将把当前 $count 笔待确认草稿写入对应账本并触发同步。';
-  }
+  String get budgetTransferFrom => '转出预算';
 
   @override
-  String get aiTaskStatusFailedBadge => '识别失败';
+  String get budgetTransferTo => '转入预算';
 
   @override
-  String get aiTaskStatusNoBillBadge => '未检测到账单';
+  String get budgetTransferNoBudget => '无预算';
 
   @override
-  String get aiTaskStatusConfirmedBadge => '已确认入账';
+  String get budgetTransferAmount => '转移金额';
 
   @override
-  String get aiTaskStatusAutoBookedBadge => '自动入账';
+  String get budgetTransferAmountHint => '请输入大于 0 的金额';
 
   @override
-  String get aiTaskStatusDiscardedBadge => '已忽略';
+  String get budgetTransferNote => '备注';
 
   @override
-  String get aiTaskStatusCancelledBadge => '已取消';
+  String get budgetTransferNoteHint => '选填';
 
   @override
-  String get aiTaskNoBillReason => '未检测到有效支付账单（可能是非账单截图或录音不清）';
+  String get budgetTransferPeriod => '期间';
 
   @override
-  String get aiTaskDoneRetentionHint => '本地保留 7 天，过期自动清理暂存文件';
+  String get budgetTransferCreateTitle => '新增预算转移';
 
   @override
-  String get aiTaskEmptyPendingTitle => '暂无待确认账单';
+  String get budgetTransferSaveSuccess => '预算转移成功';
 
   @override
-  String get aiTaskEmptyPendingDescReview => '新的 AI 识别完成后会出现在这里，核对后可一键入账或进完整记账页修改。';
+  String get budgetTransferDeleteConfirm => '删除这条预算转移？';
 
   @override
-  String get aiTaskEmptyPendingDescAuto => '当前为默认自动记账模式；如需先核对再入账，可在智能记账设置中开启待确认区。';
+  String get budgetTransferDeleteSuccess => '已删除预算转移';
 
   @override
-  String get aiTaskEmptyRunningTitle => '当前没有进行中的识别任务';
+  String get budgetTransferInvalidPair => '请选择不同的转出与转入预算';
 
   @override
-  String get aiTaskEmptyRunningDesc => '开启「后台静默执行」后，选图或语音会在这里按序执行，不阻塞前台操作。';
+  String get budgetTransferExceeds => '转出金额超过该预算可用金额';
 
   @override
-  String get aiTaskEmptyAnomalyTitle => '暂无异常或未识别任务';
+  String get budgetDetailBase => '初始预算';
 
   @override
-  String get aiTaskEmptyAnomalyDesc => '后台超时、失败或未识别出账单的条目会暂存于此，方便重跑或带原图补记。';
+  String get budgetDetailTransfersIn => '转入';
 
   @override
-  String get aiTaskEmptyDoneTitle => '近 7 天暂无已处理记录';
+  String get budgetDetailTransfersOut => '转出';
 
   @override
-  String get aiTaskEmptyDoneDesc => '已确认入账、后台自动入账及已忽略的任务会在这里保留 7 天。';
+  String get budgetDetailEffective => '本期预算';
 
   @override
-  String get aiTaskToastQueuedReview => '已转入后台识别，完成后将放入待确认区';
+  String get budgetDetailRange => '生效期间';
 
   @override
-  String get aiTaskToastQueuedAuto => '已转入后台识别，完成后将自动记账并通知';
+  String get budgetDetailTransfers => '本期预算转移';
 
   @override
-  String aiTaskToastConfirmedCount(int count) {
-    return '已确认入账 $count 笔';
-  }
+  String get budgetGuideTitle => '使用说明';
 
   @override
-  String aiTaskToastConfirmedPartial(int confirmed, int skipped) {
-    return '已确认 $confirmed 笔，跳过 $skipped 笔异常项';
-  }
+  String get budgetGuide1 => '点击列表项可对预算进行查看详情、查看交易、转移、编辑或删除等操作。';
 
   @override
-  String get aiTaskToastDiscarded => '已忽略并清理暂存文件';
+  String get budgetGuide2 => '预算按预算期间、预算对象和统计类型分组汇总显示。';
 
   @override
-  String get aiTaskToastRetried => '已重新加入后台识别队列';
+  String get budgetGuide3 => '主页预算面板优先显示总预算，无总预算则取一级预算之和显示。';
 
   @override
-  String get aiTaskToastRetryMediaMissing => '原始凭证文件已失效，请手动补记';
+  String get budgetGuide4 => '对于重复预算，可在预算详情页查看所有期间执行情况。';
 
   @override
-  String get aiTaskToastCancelled => '已取消该识别任务';
+  String get budgetGuide5 => '对于重复预算，无需改变初始金额和重复规则，通过无预算转入或转出，即可调整某期预算金额。';
 
   @override
-  String get aiTaskToastDoneCleared => '已清空历史记录';
+  String get budgetGuide6 => '在账本设置中可设置每月起始日，预算周期跟随账本起始日。';
 
   @override
-  String aiTaskToastPendingReady(int count) {
-    return 'AI 识别完成，有 $count 笔账单待确认';
-  }
+  String get budgetGuide7 => '长按预算可拖动排序。';
 
   @override
-  String aiTaskToastAutoBooked(String amount) {
-    return '后台自动记账成功：$amount';
-  }
+  String get budgetDetailNotFound => '未找到该预算';
 
   @override
-  String get aiTaskToastFailed => '后台识别未完成，可在任务中心重试';
+  String get budgetSwitchPeriod => '切换期数';
 
   @override
-  String aiTaskEditorBannerVoice(String text) {
-    return '语音原文：$text';
-  }
+  String get budgetTransferNoTargets => '本期没有可选的预算';
 
   @override
-  String aiTaskEditorBannerImage(String source) {
-    return '已关联$source原始凭证，保存后自动作为附件';
-  }
+  String get budgetTransferBudgetPickerTitle => '选择预算';
 
   @override
-  String aiTaskEditorBannerText(String text) {
-    return '识别原文：$text';
-  }
+  String get budgetTransferPeriodFixedHint => '仅调整所选期间';
 
   @override
-  String get aiTaskNotifyChannelName => 'AI 识别任务通知';
+  String get budgetReorderHint => '拖动排序';
 
   @override
-  String get aiTaskNotifyChannelDesc => '后台 AI 识别进度、待确认提醒与自动记账结果';
+  String get budgetRangeForever => '长期有效';
 
   @override
-  String get aiTaskBgServiceTitle => '蜜蜂记账正在识别账单';
+  String get budgetPeriodProgressTitle => '期数';
 
   @override
-  String aiTaskBgServiceBody(int count) {
-    return '后台队列剩余 $count 项任务，完成后将自动停止';
-  }
+  String get budgetDetailPeriods => '各期执行情况';
 
   @override
-  String aiTaskNotifyPendingTitle(int count) {
-    return '$count 笔 AI 账单待确认';
-  }
+  String get budgetTrackManage => '自定义追踪';
 
   @override
-  String aiTaskNotifyPendingBody(String amount, String note) {
-    return '金额 $amount · $note，点击进入任务中心核对';
-  }
+  String get budgetTrackSettingsTitle => '自定义预算追踪';
 
   @override
-  String get aiTaskNotifyTapToReview => '点击打开 AI 任务中心核对并入账';
+  String get budgetTrackSettingsIntro => '选择首页「预算追踪」要显示的预算；也可以添加自定义预算（名称、金额、周期、关联分类）。配置只保存在本机、按账本区分，不会改动原有预算或账单。';
 
   @override
-  String get aiTaskNotifyIosPausedTitle => '后台识别已暂存';
+  String get budgetTrackExistingTitle => '已有预算';
 
   @override
-  String get aiTaskNotifyIosPausedBody => '受系统后台时长限制，下次打开蜜蜂记账将自动继续识别';
+  String get budgetTrackDailyBudget => '独立每日预算';
 
   @override
-  String get aiTaskErrorInterrupted => '应用在识别途中被系统关闭，可点击重新识别';
+  String get budgetTrackDailyNotSet => '未设置（可在首页预算环设置）';
 
   @override
-  String get aiTaskErrorMediaMissing => '原始图片或录音文件已不存在';
+  String get budgetTrackPerDay => '每日';
 
   @override
-  String get aiTaskAccountUnmatched => '未指定账户';
+  String get budgetTrackPerMonth => '每月';
 
   @override
-  String get storageAiTaskCache => 'AI 任务暂存文件';
+  String get budgetTrackAllExpense => '全部支出';
 
   @override
-  String storageClearAiTaskCacheMessage(String size) {
-    return '将清理已完成或过期的 AI 任务暂存文件（$size），不会影响进行中或待确认的任务。';
-  }
+  String get budgetTrackNoBudgetsHint => '还没有预算。可去预算页添加预算，或添加自定义预算。';
 
   @override
-  String get accountTypeDeposit => '定期存款';
+  String get budgetTrackCustomSection => '自定义预算';
 
   @override
-  String get loanOverpayment => '贷款溢缴';
+  String get budgetTrackAddCustom => '添加自定义预算';
 
   @override
-  String get accountGroupDaily => '日常资金';
+  String get budgetTrackCustomEmpty => '还没有自定义预算';
 
   @override
-  String get accountGroupLiability => '信用与负债';
+  String get budgetTrackCustomNote => '自定义预算只用于首页追踪展示，不写入预算表，也不参与云同步。';
 
   @override
-  String get accountGroupInvestment => '投资与储蓄';
+  String get budgetTrackName => '名称';
 
   @override
-  String get accountGroupFixedReceivable => '固定与应收';
+  String get budgetTrackNameHint => '例如：餐饮日预算';
 
   @override
-  String get accountExcludeFromTotal => '不计入总资产';
+  String get budgetTrackAmount => '金额';
 
   @override
-  String get accountExcludeFromTotalDesc => '开启后该账户余额不计入净资产、总资产/总负债、资产构成与净值趋势，仍可正常记账和转账';
+  String get budgetTrackPeriod => '周期';
 
   @override
-  String get accountExcludedTag => '不计入';
+  String get budgetTrackCategory => '关联分类';
 
   @override
-  String accountExcludedSummaryCount(int count) {
-    return '$count 个账户不计入总资产';
-  }
+  String get budgetTrackCategoryAll => '全部支出（不限分类）';
 
   @override
-  String get accountGroupHasExcluded => '含不计入';
+  String get budgetTrackAddCustomTitle => '添加自定义预算';
 
   @override
-  String accountMoreAccountsCount(int count) {
-    return '更多账户 +$count';
-  }
+  String get budgetTrackEditCustomTitle => '编辑自定义预算';
 
   @override
-  String get accountGroupCollapsedHint => '默认折叠';
+  String get budgetTrackInvalidName => '请填写名称';
 
   @override
-  String get accountReconcileUpdateMarketValue => '更新市值';
+  String get budgetTrackInvalidAmount => '请输入大于 0 的金额';
 
   @override
-  String get accountReconcileUpdateValuation => '更新估值';
+  String get budgetTrackDeleteCustomTitle => '删除这个自定义预算？';
 
   @override
-  String get accountReconcileUpdateDebt => '更新欠款';
+  String get budgetTrackDeleteCustomBody => '只删除首页追踪项，不会影响原有预算或账单。';
 
   @override
-  String get accountReconcileAdjustBalance => '校准余额';
+  String get budgetTrackEmptyTracked => '还没有追踪的预算，点这里去预算页或右上角管理添加';
 
   @override
-  String get accountReconcileActionRepay => '还本/转账';
+  String get budgetTrackGoBudget => '去预算页管理预算';
 
   @override
-  String get accountReconcileActionCollect => '收款/借出';
+  String get budgetTrackCategoryDeleted => '分类已删除';
 
   @override
-  String accountReconcileTargetLedger(String name) {
-    return '账本: $name';
-  }
+  String get budgetTrackDailyLabel => '每日预算';
 
   @override
-  String get accountReconcileSelectLedger => '选择平账流水记入的账本';
+  String get budgetTrackMonthlyLabel => '月度预算';
 
   @override
-  String accountReconcileCategoryChip(String name) {
-    return '分类: $name';
-  }
+  String get budgetTrackSelectCategory => '选择分类';
 
   @override
-  String get accountReconcileExcludeStats => '不计入收支';
+  String get autoBillingProgressChannelName => '后台识别进度';
 
   @override
-  String get accountReconcileExcludeBudget => '不计入预算';
+  String get autoBillingProgressChannelDescription => '截图识别时的安静进度提示，不会发出声音或震动';
 
   @override
-  String get accountReconcileLoanInputHint => '直接输入当前剩余欠款正数，系统内部自动按负债记录。';
+  String get refundAction => '退款 / 部分退款';
 
   @override
-  String accountReconcileLoanOverpayNotice(String amount) {
-    return '当前贷款账户余额已转正（$amount），将作为正资产统计，不会冲抵其他负债。';
-  }
+  String get refundSheetTitle => '退款金额';
 
   @override
-  String accountBalanceAdjustmentNote(String oldBalance, String newBalance) {
-    return '平账：$oldBalance → $newBalance';
-  }
+  String get refundAmountHint => '本次退款金额';
 
   @override
-  String get accountTypeSwitchAssetOnlyHint => '资产类可自由切换，禁止与负债跨向互改';
+  String get refundMaxLabel => '最多可退';
 
   @override
-  String get accountTypeSwitchLiabilityOnlyHint => '负债类禁止直接改为资产类账户';
+  String get refundInvalidAmount => '请输入大于 0 且不超过可退余额的金额';
 
   @override
-  String accountLegacyFlowBannerTitle(int count, String delta) {
-    return '升级核对：检测到 $count 笔历史遗留流水（$delta）';
-  }
+  String get refundCreated => '已记入退款收入';
 
   @override
-  String get accountLegacyFlowBannerBody => '已开启云同步，为防止多设备重复扣减未自动改写初始基线，请一键确认：';
+  String get refundNotePrefix => '退款 · ';
 
   @override
-  String accountLegacyFlowKeepOld(String amount) {
-    return '保持原估值 $amount';
-  }
+  String get refundFullyRefunded => '已全额退款';
 
   @override
-  String accountLegacyFlowRecalc(String amount) {
-    return '按流水重算 $amount';
-  }
+  String get transactionDetailRefunded => '已退款';
 
   @override
-  String get accountSharedBalanceHidden => '共享可用';
+  String get transactionDetailRemainingRefundable => '剩余可退';
 
   @override
-  String accountReconcileCreateDescExcludeBoth(String category) {
-    return '同时新增一笔「$category」流水留痕，不计入收支与预算统计。';
-  }
+  String get transactionDetailRefundOf => '原账单';
 
   @override
-  String accountReconcileCreateDescExcludeStats(String category) {
-    return '同时新增一笔「$category」流水，不计入收支统计，计入预算统计。';
-  }
-
-  @override
-  String accountReconcileCreateDescExcludeBudget(String category) {
-    return '同时新增一笔「$category」流水，计入收支统计，不计入预算统计。';
-  }
-
-  @override
-  String accountReconcileCreateDescIncludeBoth(String category) {
-    return '同时新增一笔「$category」流水，计入收支和预算统计。';
-  }
-
-  @override
-  String get accountReconcileNoWritableLedgerHint => '当前无自有可写账本，暂仅支持「仅修改余额」；创建个人账本后可生成平账流水。';
-
-  @override
-  String get accountDetailNoOwnedLedgerHint => '当前无自有可写账本，请先创建个人账本后再记录该账户流水。';
-
-  @override
-  String get accountIncludedInNetWorth => '该账户余额计入净资产、总资产/总负债、资产构成与净值趋势';
-
-  @override
-  String get v4AssetsHiddenAllExcluded => '以下隐藏账户均不计入净资产';
-
-  @override
-  String get v4AssetsHiddenPartialIncluded => '未设为不计入的隐藏账户仍计入净资产';
-
-  @override
-  String get widgetGuideExpand => '展开步骤';
-
-  @override
-  String get widgetGuideCollapse => '收起';
-
-  @override
-  String get widgetAndroidRomTip => '小米澎湃 OS / MIUI 提示：若首页未见「蜜蜂记账」，请点击右上角「全部」→ 底部「安卓小部件」查找。';
-
-  @override
-  String get widgetCategoryAll => '全部';
-
-  @override
-  String get widgetCategoryFlow => '收支明细';
-
-  @override
-  String get widgetCategoryAsset => '资产预算';
-
-  @override
-  String get widgetCategoryHabit => '快捷与习惯';
-
-  @override
-  String get widgetHotzoneGlance => '点击左半记支出 · 右半记收入';
-
-  @override
-  String get widgetHotzoneQuickAdd => '轻点卡片直接记一笔支出';
-
-  @override
-  String get widgetHotzoneDashboard => '上方看明细 · 底部按钮记一笔';
-
-  @override
-  String get widgetHotzoneNetWorth => '轻点打开资产账户总览';
-
-  @override
-  String get widgetHotzoneBudget => '轻点打开预算管理详情';
-
-  @override
-  String get widgetHotzoneRecent => '轻点回到账单流水页';
-
-  @override
-  String get widgetHotzoneRhythm => '轻点查看统计洞察图表';
-
-  @override
-  String get widgetHotzoneBeeTrail => '轻点记一笔点亮今日蜂巢';
-
-  @override
-  String get widgetStageWallpaper => '桌面壁纸';
-
-  @override
-  String get widgetStageWhite => '纯白底';
-
-  @override
-  String widgetGridLabel(String grid) {
-    return '桌面网格 $grid';
-  }
-
-  @override
-  String get widgetRhythmLess => '少';
-
-  @override
-  String get widgetRhythmMore => '多';
-
-  @override
-  String get widgetBeeTrailActive => '连记中';
-
-  @override
-  String widgetRecentCount(int count) {
-    return '近 $count 笔';
-  }
-
-  @override
-  String widgetBudgetDaysLeft(int days) {
-    return '剩 $days 天';
-  }
-
-  @override
-  String get assetCompositionByType => '按类型';
-
-  @override
-  String get assetCompositionByGroup => '按分组';
-
-  @override
-  String assetCompositionOtherCount(int count) {
-    return '其他 ($count项)';
-  }
-
-  @override
-  String assetCompositionGroupCount(int count) {
-    return '$count 大分组';
-  }
-
-  @override
-  String aiTaskHomeBannerPendingWithAnomaly(int anomalyCount) {
-    return '另有 $anomalyCount 项识别异常 · 点击核对';
-  }
-
-  @override
-  String aiTaskBadgePendingAndAnomaly(int pendingCount, int anomalyCount) {
-    return '$pendingCount 待确认 · $anomalyCount 异常';
-  }
-
-  @override
-  String get aiOnDeviceTestStatusPassed => '测试通过';
-
-  @override
-  String get aiOnDeviceTestStatusFailed => '测试失败';
-
-  @override
-  String get aiOnDeviceTestInputLabel => '测试输入';
-
-  @override
-  String get aiOnDeviceTestOutputLabel => '模型输出';
-
-  @override
-  String aiOnDeviceTestExpectedHint(String expected) {
-    return '预期：$expected';
-  }
-
-  @override
-  String aiOnDeviceSpeechTestInput(String sample) {
-    return '内置中文示例音频（$sample）';
-  }
-
-  @override
-  String get aiOnDeviceVisionTestImageLabel => '224×224 纯色测试图';
-
-  @override
-  String get accountReconcileLedgerLabel => '记入账本';
-
-  @override
-  String get accountReconcileCategoryLabel => '平账分类';
-
-  @override
-  String get accountReconcileSelectCategory => '选择平账分类';
+  String get refundOriginalMissing => '原账单已不存在';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
 class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw(): super('zh_TW');
-
-  @override
-  String get galleryBatchTitle => '相簿多選記帳';
-
-  @override
-  String gallerySelected(int total) {
-    return '已選 $total 張圖片';
-  }
-
-  @override
-  String get galleryComplete => '記帳完成';
-
-  @override
-  String get galleryResult => '記帳結果';
-
-  @override
-  String galleryRetryOne(int index) {
-    return '重試第 $index 張';
-  }
-
-  @override
-  String get galleryRetrying => '正在重新辨識';
-
-  @override
-  String galleryRetryDetail(int index) {
-    return '第 $index 張圖片 · 已儲存的帳單不會重複記帳';
-  }
-
-  @override
-  String galleryProgress(int done, int total) {
-    return '已處理 $done/$total 張圖片';
-  }
-
-  @override
-  String gallerySummary(int success, int total, int bills) {
-    return '$total 張圖片中有 $success 張已記帳，共儲存 $bills 筆。';
-  }
-
-  @override
-  String galleryImageIssue(int index, String issue) {
-    return '第 $index 張：$issue';
-  }
-
-  @override
-  String get galleryRecognitionFailed => '辨識失敗。';
-
-  @override
-  String get galleryAttachmentFailed => '帳單已儲存，但附件儲存失敗。';
-
-  @override
-  String get galleryRetry => '重試辨識失敗的圖片';
 
   @override
   String agentQueryFlowCount(int count, String flow) {
@@ -12389,13 +11968,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get aiConsentTitle => '使用雲端 AI 服務前';
+  String get aiConsentTitle => '開啟 AI 功能前,請知悉';
 
   @override
-  String get aiConsentBody => '雲端 AI 功能會將相關資料傳送給你所設定的第三方 AI 服務商進行處理:\n\n• 傳送給誰:預設「智譜 GLM」(open.bigmodel.cn,由智譜華章營運);若你自行設定了其它第三方 AI 服務商,則傳送給你填寫的服務商。\n• 傳送什麼:你主動用於辨識/對話的內容 —— 帳單圖片、語音錄音、你輸入的文字,以及為完成辨識/分析所需的分類名稱、帳戶名稱和相關交易記錄。\n• 用途:僅用於帳單辨識、記帳與你發起的對話分析;蜜蜂記帳本身不收集、不儲存這些資料。\n\n資料由該第三方服務商依其隱私政策處理。同意後可使用雲端 AI 服務。';
+  String get aiConsentBody => 'AI 功能需將相關資料傳送給你所設定的第三方 AI 服務商進行處理:\n\n• 傳送給誰:預設「智譜 GLM」(open.bigmodel.cn,由智譜華章營運);若你自行設定了其它第三方 AI 服務商,則傳送給你填寫的服務商。\n• 傳送什麼:你主動用於辨識/對話的內容 —— 帳單圖片、語音錄音、你輸入的文字,以及為完成辨識/分析所需的分類名稱、帳戶名稱和相關交易記錄。\n• 用途:僅用於帳單辨識、記帳與你發起的對話分析;蜜蜂記帳本身不收集、不儲存這些資料。\n\n資料由該第三方服務商依其隱私政策處理。開啟即表示你同意上述資料共享。';
 
   @override
-  String get aiConsentAgree => '同意';
+  String get aiConsentAgree => '同意並開啟';
 
   @override
   String get aboutPrivacyPolicy => '隱私政策';
@@ -14334,7 +13913,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get categoryNameRequired => '請輸入分類名稱';
 
   @override
-  String get categoryNameTooLong => '分類名稱不能超過10個字';
+  String get categoryNameTooLong => '分類名稱不能超過4個字';
 
   @override
   String get categoryNameDuplicate => '分類名稱已存在';
@@ -14392,6 +13971,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get categoryShare => '分享分類';
+
+  @override
+  String get categoryStarterKit => '匯入內建推薦分類包';
 
   @override
   String get categoryImport => '匯入分類';
@@ -15259,53 +14841,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get exportTitle => '匯出';
 
   @override
-  String get exportDescription => '將所選帳本的帳單匯出為 CSV。';
-
-  @override
-  String get exportDateRange => '時間範圍';
-
-  @override
-  String get exportAllDates => '全部時間';
-
-  @override
-  String get exportThisMonth => '本月';
-
-  @override
-  String get exportLastMonth => '上月';
-
-  @override
-  String get exportCustomDates => '自訂';
-
-  @override
-  String get exportCustomDateRangeTitle => '自訂時間範圍';
-
-  @override
-  String get exportCountingTransactions => '正在統計帳單…';
-
-  @override
-  String get exportRetryCount => '重試';
-
-  @override
-  String get exportCountFailed => '無法統計帳單筆數。';
-
-  @override
-  String get exportEmptyRange => '該時間範圍內沒有帳單，CSV 將保留表頭。';
-
-  @override
-  String exportCountedButton(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '匯出 $countString 筆';
-  }
-
-  @override
-  String exportCountedShareButton(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '匯出並分享 $countString 筆';
-  }
+  String get exportDescription => '支援匯出的資料類型：\n• 交易記錄（收入／支出／轉帳）\n• 分類資訊\n• 帳戶資訊\n\n點擊下方按鈕選擇儲存位置，開始匯出目前帳本為 CSV 檔案。';
 
   @override
   String get exportButtonIOS => '匯出並分享';
@@ -15584,7 +15120,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get updateCannotOpenLink => '無法開啟連結';
 
   @override
-  String get updateManualVisit => '請手動在瀏覽器中存取：\\nhttps://github.com/TNT-Likely/BeeCount/releases';
+  String get updateManualVisit => '請手動在瀏覽器中存取：\\nhttps://github.com/mohanli1/beecount-fork/releases';
 
   @override
   String get updateNoLocalApkTitle => '未找到更新包';
@@ -16866,7 +16402,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aiSettingsTitle => 'AI 小助手';
 
   @override
-  String get aiSettingsSubtitle => '設定 AI 服務商和能力綁定';
+  String get aiSettingsSubtitle => '設定 AI 模型和識別策略';
 
   @override
   String get aiEnableTitle => '啟用 AI 小助手';
@@ -17035,6 +16571,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get autoBillingNotifySuccessSingleBodyDefault => '已自動建立記錄';
+
+  @override
+  String autoBillingNotifySuccessSingleBodyCategory(String category) {
+    return '分類：$category';
+  }
+
+  @override
+  String autoBillingNotifySuccessSingleBodyCategoryNote(String category, String note) {
+    return '分類：$category · 備註：$note';
+  }
 
   @override
   String get aiOcrNoLedger => '未找到帳本';
@@ -17339,7 +16885,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aboutBeeAssetsSubtitle => '視覺化你的全部資產配置';
 
   @override
-  String get aboutBeeAssetsIntro => '蜜蜂記帳側重日常流水,蜜蜂家當是它的開源姐妹產品,專注資產配置視覺化:跨帳戶淨資產趨勢、房產 / 投資 / 加密資產分類、收益率與持倉時長、配置占比一目了然。完全開源免費,資料本機加密,不上傳任何個人資訊。';
+  String get aboutBeeAssetsIntro => '蜜蜂記帳側重日常流水,蜜蜂家當是它的姐妹產品,專注資產配置視覺化:跨帳戶淨資產趨勢、房產 / 投資 / 加密資產分類、收益率與持倉時長、配置占比一目了然。';
 
   @override
   String get aboutBeeDNS => '蜜蜂域名 BeeDNS';
@@ -17349,21 +16895,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aboutBeeDNSIntro => '如果你的域名分散在 Cloudflare 和阿里雲,蜜蜂域名把它們聚合在一處管理:批次改記錄、A/AAAA 切換、解析遷移、子網域批次管理 — 不用在兩家控制台來回切。';
-
-  @override
-  String get aboutSunkept => '曦紀 Sunkept';
-
-  @override
-  String get aboutSunkeptSubtitle => '倒數日與紀念日';
-
-  @override
-  String get aboutSunkeptIntro => '用主畫面小工具查看倒數和紀念日。iPhone 支援動態島和鎖定畫面的即時動態。';
-
-  @override
-  String get aboutSunkeptAndroidBetaGuide => '1. 點「寄送郵件」，附上 Google Play 登入信箱。\n2. 獲准後用同一帳號在測試頁點「成為測試人員」。\n3. 前往 Google Play 安裝曦紀。';
-
-  @override
-  String get aboutSunkeptJoinAndroidBeta => '開啟 Google Play 測試頁面';
 
   @override
   String get productPromoAndroidTitle => '申請加入內測';
@@ -17474,6 +17005,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get logCenterResetFilters => '清除篩選，查看全部';
+
+  @override
+  String get logShareModeCompact => '精簡診斷';
+
+  @override
+  String get logShareModeFull => '完整日誌';
+
+  @override
+  String get logShareCompactHint => '保留最近 3 次識別的關鍵步驟與錯誤，方便對比失敗與成功。';
+
+  @override
+  String logShareCompactScope(int count) {
+    return '精簡診斷：最近幾次識別共 $count 條關鍵日誌。';
+  }
+
+  @override
+  String get logShareCopy => '複製精簡診斷';
+
+  @override
+  String get logShareCopied => '已複製';
 
   @override
   String get logShareTitle => '分享日誌';
@@ -18330,7 +17881,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aiPromptAdvancedSettings => '進階設定';
 
   @override
-  String get aiAdvancedSettingsDesc => '自訂帳單辨識提示詞';
+  String get aiAdvancedSettingsDesc => '模型選擇、執行策略、本地模型、提示詞';
 
   @override
   String get aiPromptEditEntry => '提示詞編輯';
@@ -18694,46 +18245,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get budgetRemaining => '剩餘';
-
-  @override
-  String get budgetReserveToggle => '預留本期週期支出';
-
-  @override
-  String get budgetReserved => '週期支出預留';
-
-  @override
-  String get budgetDisposable => '可支配';
-
-  @override
-  String get budgetReserveUnavailable => '暫時無法估算本期週期支出';
-
-  @override
-  String get budgetReserveDetails => '明細';
-
-  @override
-  String get budgetReserveTitle => '本期預留明細';
-
-  @override
-  String get budgetReservePending => '尚未入帳';
-
-  @override
-  String budgetReserveCount(int count) {
-    return '共 $count 筆 · 合計';
-  }
-
-  @override
-  String get budgetReserveTotal => '合計';
-
-  @override
-  String get budgetReserveEmpty => '本期沒有待入帳的週期支出';
-
-  @override
-  String get budgetReserveNoItems => '目前服務僅提供預留合計，暫時無法查看明細。';
-
-  @override
-  String budgetReserveDays(int days) {
-    return '剩餘 $days 天（含今天）';
-  }
 
   @override
   String budgetDaysRemaining(int days) {
@@ -21179,11 +20690,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get v4RecordingCalculationHint => '支援 + − × ÷ 四則運算';
 
   @override
-  String v4RecordingActualAmount(String amount) {
-    return '實際入帳：$amount';
-  }
-
-  @override
   String get v4RecordingSaveNext => '再記一筆';
 
   @override
@@ -21406,7 +20912,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get welcomeAttachmentRestoreTitle => '把回憶也帶回來。';
 
   @override
-  String get welcomeAttachmentRestoreDescription => '先還原附件檔案。匯入帳單 CSV 或進行雲端同步後，附件會連結到對應帳單。';
+  String get welcomeAttachmentRestoreDescription => '恢復票據與帳單的關聯，也可以稍後再匯入。';
 
   @override
   String get welcomeAttachmentBackupDescription => 'TAR.GZ · 票據、截圖等附件';
@@ -21788,32 +21294,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get v4HomeUseStandardSummary => '切換為完整彙總';
 
   @override
-  String get v4HomeSummaryStyle => '彙總樣式';
-
-  @override
-  String get v4HomeSummaryFull => '完整';
-
-  @override
-  String get v4HomeSummaryCompact => '精簡';
-
-  @override
-  String get v4HomeSummarySliding => '滑動';
-
-  @override
-  String v4HomeSummaryStyleOption(String style) {
-    return '$style彙總';
-  }
-
-  @override
-  String get v4HomeSummaryFullDescription => '突出支出，顯示收入、結餘和預算';
-
-  @override
-  String get v4HomeSummaryCompactDescription => '預算環與支出、收入、結餘同頁顯示';
-
-  @override
-  String get v4HomeSummarySlidingDescription => '固定預算環，橫滑檢視收支與結餘';
-
-  @override
   String get v4HomeBudgetExceeded => '超支';
 
   @override
@@ -21832,100 +21312,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get recordingProgressSlow => '這次處理時間稍長，仍在繼續處理。';
 
   @override
-  String get v4RecurringNotGeneratedYet => '尚未產生';
-
-  @override
-  String v4RecurringNextToday(String date) {
-    return '下次 $date · 今天';
-  }
-
-  @override
-  String v4RecurringNextTomorrow(String date) {
-    return '下次 $date · 明天';
-  }
-
-  @override
-  String v4RecurringNextInDays(String date, int days) {
-    return '下次 $date · $days天後';
-  }
-
-  @override
-  String get v4RecurringStatusPaused => '已暫停';
-
-  @override
-  String get v4RecurringStatusCompleted => '已完結';
-
-  @override
-  String get v4RecurringStatusBlocked => '等待帳戶恢復';
-
-  @override
-  String v4RecurringAccountHiddenWarning(String account) {
-    return '關聯帳戶「$account」已隱藏，暫停自動記帳';
-  }
-
-  @override
-  String v4RecurringToAccountHiddenWarning(String account) {
-    return '轉入帳戶「$account」已隱藏，暫停自動記帳';
-  }
-
-  @override
-  String get v4RecurringAccountMissingWarning => '關聯帳戶不存在，請重新選擇帳戶';
-
-  @override
-  String v4RecurringMonthlyOnDay(String freq, int day) {
-    return '$freq $day 日';
-  }
-
-  @override
-  String v4RecurringWithAnchor(String freq, String anchor) {
-    return '$freq · $anchor';
-  }
-
-  @override
   String get v4RecurringPreviewTitle => '接下來的記帳日期';
-
-  @override
-  String v4RecurringPreviewCount(int count) {
-    return '接下來 $count 次';
-  }
-
-  @override
-  String get v4RecurringPreviewEmptyEnded => '已超過結束日期，後續不再產生新的記帳排程。';
-
-  @override
-  String get v4RecurringPreviewPausedHint => '目前規則處於已暫停狀態，開啟後將按週期恢復自動記帳。';
-
-  @override
-  String get v4RecurringPreviewDueToday => '今天 · 儲存後立即產生';
-
-  @override
-  String get v4RecurringPreviewPendingCatchUp => '待補記 · 儲存後立即產生';
-
-  @override
-  String get v4RecurringPreviewTomorrow => '明天';
-
-  @override
-  String v4RecurringPreviewInDays(int days) {
-    return '$days天後';
-  }
-
-  @override
-  String v4RecurringPreviewMonthEndTag(String when) {
-    return '$when · 月末對齊';
-  }
-
-  @override
-  String v4RecurringPreviewPreservedNote(String date) {
-    return '已保留上次進度（$date），修改金額或備註不會重複產生當期帳單。';
-  }
-
-  @override
-  String v4RecurringPreviewMonthEndNote(int day) {
-    return '月末對齊：遇到天數不足的月份，自動在該月最後一天記帳，次月恢復 $day 日。';
-  }
-
-  @override
-  String get v4RecurringAccountHiddenBadge => '（已隱藏）';
 
   @override
   String get v4RecurringAmountExpense => '每次支出';
@@ -21946,55 +21333,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get v4RecurringUsageSummary => '開啟或回到 App 時，自動補記到期帳單。點擊卡片可編輯規則。';
-
-  @override
-  String get fullDataExportTitle => '匯出全部資料';
-
-  @override
-  String get fullDataExportSubtitle => '所有帳本、圖片附件和設定 · ZIP';
-
-  @override
-  String get fullDataExportDescription => '將此裝置上的所有帳本打包成一個 ZIP。解壓後可按帳本名稱瀏覽帳單 CSV 和圖片附件。';
-
-  @override
-  String get fullDataExportLedgers => '所有帳本與帳單';
-
-  @override
-  String get fullDataExportAttachments => '圖片附件';
-
-  @override
-  String get fullDataExportConfiguration => '帳戶、分類、標籤與其他設定';
-
-  @override
-  String get fullDataExportPrivacy => 'ZIP 包含個人記帳資料，請妥善保管。';
-
-  @override
-  String get fullDataExportGenerate => '產生 ZIP';
-
-  @override
-  String get fullDataExportGenerating => '正在產生 ZIP…';
-
-  @override
-  String fullDataExportReady(int ledgers, int attachments) {
-    return 'ZIP 已產生 · $ledgers 個帳本 · $attachments 個圖片檔案';
-  }
-
-  @override
-  String fullDataExportMissing(int count) {
-    return '$count 項檔案未能加入。缺失項見 missing_files.csv。';
-  }
-
-  @override
-  String get fullDataExportShare => '儲存或分享 ZIP';
-
-  @override
-  String get fullDataExportAgain => '重新產生';
-
-  @override
-  String get fullDataExportError => '產生 ZIP 失敗。請檢查可用儲存空間後重試。';
-
-  @override
-  String get fullDataExportShareError => '無法開啟系統分享，請重試。';
 
   @override
   String get transactionMoveAction => '移至帳本';
@@ -23239,911 +22577,665 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get categoryDetailDirectOnlyHint => '僅一級直屬交易';
 
   @override
-  String get updateBannerAction => '去更新';
+  String get reimbursement => '報銷';
 
   @override
-  String updateAvailablePill(String version) {
-    return '新版本 $version';
-  }
+  String get reimbursementNone => '非報銷';
 
   @override
-  String get agentRecordNotSaved => '這筆帳未寫入帳本，請重試。';
+  String get reimbursementPending => '報銷中';
 
   @override
-  String get aiCloudConsentRequired => '請在 AI 設定中選擇雲端服務商並同意資料共享。';
+  String get reimbursementDone => '已報銷';
 
   @override
-  String get aiOnDeviceProvider => '本機';
+  String get reimbursementAdvancePending => '墊付待報銷';
 
   @override
-  String aiOnDeviceModelSize(String size) {
-    return '文字模型 · 約 $size';
-  }
+  String get reimbursementReceivedAmount => '已收金額';
 
   @override
-  String aiOnDeviceBaseSize(String size) {
-    return '基礎模型 · 約 $size';
-  }
+  String get reimbursementTitle => '報銷管理';
 
   @override
-  String get aiOnDeviceBaseRemoveConfirm => '移除基礎模型後，本機文字對話和圖片理解會暫停使用。重新下載後可繼續使用。';
+  String get reimbursementAll => '全部';
 
   @override
-  String get aiOnDeviceVisionTitle => '視覺擴充';
+  String get reimbursementPendingTotal => '待報銷合計';
 
   @override
-  String aiOnDeviceVisionSize(String size) {
-    return '約 $size · 與基礎模型搭配使用';
-  }
+  String get reimbursementEmpty => '暫無報銷記錄';
 
   @override
-  String get aiOnDeviceVisionNeedsBase => '請先下載基礎模型';
+  String get reimbursementEmptyHint => '在記帳頁的「報銷」一欄把支出標記為「報銷中」，就會在這裡彙總管理';
 
   @override
-  String get aiOnDeviceVisionDownload => '下載視覺擴充';
+  String get reimbursementMarkDone => '標記已報銷';
 
   @override
-  String get aiOnDeviceVisionTest => '測試圖片理解';
+  String get reimbursementReceivedHint => '實際收到金額（留空視為全額報銷）';
 
   @override
-  String get aiOnDeviceVisionTestPassed => '測試通過，本機模型已辨識示例圖片。';
+  String get budgetPeriodRangeLabel => '預算期間';
 
   @override
-  String get aiOnDeviceVisionRemove => '移除視覺擴充';
+  String get budgetStatTypeLabel => '統計類型';
 
   @override
-  String get aiOnDeviceVisionRemoveConfirm => '移除視覺擴充後，本機圖片理解會暫停使用。重新下載後可繼續使用。';
+  String get budgetStatExpense => '支出';
 
   @override
-  String get aiOnDeviceVisionChooseHint => '在「能力綁定 → 圖片理解」選擇本機後，可離線辨識照片中的帳單。';
+  String get budgetStatIncome => '收入';
 
   @override
-  String get aiOnDeviceVisionRecovery => '本機圖片理解暫時無法使用。請在 AI 設定中檢查基礎模型和視覺擴充，或選擇其他圖片服務商。';
+  String get budgetNameLabel => '預算名稱';
 
   @override
-  String get aiOnDeviceInvalidImage => '無法讀取這張圖片，請換一張重試。';
+  String get budgetNameHint => '可不填';
 
   @override
-  String aiOnDeviceSpeechSize(String size) {
-    return '語音模型 · 約 $size';
-  }
+  String get budgetCategoryMultiHint => '選擇分類，不選則為總預算';
 
   @override
-  String get aiOnDeviceSpeechDownload => '下載語音模型';
+  String get budgetTxAmountLabel => '交易金額';
 
   @override
-  String get aiOnDeviceSpeechTest => '測試語音轉文字';
+  String get budgetTxAmountAny => '不限';
 
   @override
-  String aiOnDeviceSpeechTestPassed(String transcript) {
-    return '範例轉寫：$transcript';
-  }
+  String get budgetRepeatLabel => '重複預算';
 
   @override
-  String get aiOnDeviceSpeechRemove => '移除語音模型';
+  String get budgetRepeatTimes => '重複次數';
 
   @override
-  String get aiOnDeviceSpeechRemoveConfirm => '移除後，本機語音轉文字會暫停使用。重新下載後可繼續使用。';
+  String get budgetRepeatHint => '根據預算期間長度向後順延，重複執行指定次數';
 
   @override
-  String get aiOnDeviceSpeechChooseHint => '在「能力綁定 → 語音轉文字」選擇本機。將「文字對話」也選為本機，即可離線完成語音記帳。';
+  String get budgetTimesUnit => '次';
 
   @override
-  String get aiOnDeviceSpeechRecovery => '本機語音轉文字暫時無法使用。請在 AI 設定中檢查語音模型，或選擇其他語音服務商。';
+  String get budgetSelectAll => '全選';
 
   @override
-  String get aiOnDeviceInvalidAudio => '無法讀取這段錄音，請重新錄製。';
+  String get budgetDone => '完成';
 
   @override
-  String get aiOnDevicePending => '待下載';
+  String get budgetCategoryTitle => '預算分類';
 
   @override
-  String get aiOnDeviceDownloading => '正在下載模型';
+  String get budgetTxAmountRange => '區間';
 
   @override
-  String get aiOnDevicePaused => '下載已暫停';
+  String get budgetTxMinHint => '最小金額';
 
   @override
-  String get aiOnDeviceVerifying => '正在驗證模型檔案';
+  String get budgetTxMaxHint => '最大金額';
 
   @override
-  String get aiOnDeviceReady => '可使用';
+  String get budgetPeriodInvalid => '結束月份不能早於開始月份';
 
   @override
-  String get aiOnDeviceDownloadFailed => '下載中斷，請檢查網路後繼續。';
+  String get budgetAmountRangeInvalid => '金額區間無效（最低不能大於最高）';
 
   @override
-  String get aiOnDeviceIntegrityFailed => '模型檔案驗證失敗，請重新下載。';
+  String get budgetTotalDefaultName => '總預算';
 
   @override
-  String get aiOnDeviceStorageFailed => '無法存取模型，請檢查裝置空間後重試。';
+  String get budgetIncomeAchieved => '已達成';
 
   @override
-  String get aiOnDeviceDownload => '下載模型';
+  String get budgetIncomeRemaining => '距離目標';
 
   @override
-  String get aiOnDeviceResume => '繼續下載';
+  String get budgetIncomeCategoryTitle => '收入預算';
 
   @override
-  String get aiOnDevicePause => '暫停';
+  String get budgetIncomeTotalDefaultName => '收入目標';
 
   @override
-  String get aiOnDeviceRemove => '移除模型';
+  String get loanTitle => '借貸';
 
   @override
-  String get aiOnDeviceRemoveConfirm => '移除模型會釋放儲存空間。若已選用本機，重新下載後可繼續使用，也可以手動切換服務商。';
+  String get loanCenterTitle => '借入借出';
 
   @override
-  String get aiOnDeviceTest => '測試模型';
+  String get loanCenterSubtitle => '在這裡追蹤待收待還。借貸只是資金往來，不計入收支。';
 
   @override
-  String get aiOnDeviceTestPassed => '測試通過，本機模型已完成範例工具呼叫。';
+  String get loanLend => '借出';
 
   @override
-  String get aiOnDeviceDownloadHint => '安裝模型後，文字對話可在離線時執行。';
+  String get loanBorrow => '借入';
 
   @override
-  String get aiOnDeviceChooseHint => '在「能力綁定 → 文字對話」選擇本機後，AI 助手會使用此模型。';
+  String get loanTabLend => '借出 · 別人欠我';
 
   @override
-  String get aiOnDeviceUnsupported => '目前裝置或 App 版本無法執行本機模型。';
+  String get loanTabBorrow => '借入 · 我欠別人';
 
   @override
-  String get aiOnDeviceRecovery => '本機模型無法使用。請在 AI 設定中檢查模型，或選擇其他文字服務商。';
+  String get loanLendHint => '錢從資金帳戶出去，以後收回；不計入支出，不影響預算。';
 
   @override
-  String get aiOnDeviceContextTooLong => '這次對話超出本機模型的處理長度。請縮短問題或開啟新對話。';
+  String get loanBorrowHint => '錢進到資金帳戶，以後要還；不計入收入。';
 
   @override
-  String get aiOnDeviceTimedOut => '本機模型處理逾時，請重試。';
+  String get loanCounterparty => '對方';
 
   @override
-  String get aiOnDeviceFailed => '本機模型未能完成這次請求，請重試。';
+  String get loanCounterpartyHint => '借給誰 / 向誰借';
 
   @override
-  String get aiOnDeviceSourceTitle => '下載源';
+  String get loanCounterpartyRequired => '請填寫對方';
 
   @override
-  String aiOnDeviceSourceRow(String source) {
-    return '$source · 連不上時換下一個站點';
-  }
+  String get loanDueDateOptional => '到期日（選填）';
 
   @override
-  String get aiOnDeviceSourceAutomatic => '自動';
+  String get loanDueDateClear => '清除';
 
   @override
-  String get aiOnDeviceSourceAutomaticHint => '優先使用上次連通的站點';
+  String get loanDuePrefix => '到期';
 
   @override
-  String get aiOnDeviceSourceModelScope => '魔搭 ModelScope';
+  String get loanSaveSuccess => '借貸已記錄';
 
   @override
-  String get aiOnDeviceSourceModelScopeHint => '國內網路可以直接連線';
+  String get loanSaveFailed => '借貸儲存失敗';
 
   @override
-  String get aiOnDeviceSourceHuggingFace => 'Hugging Face';
+  String get loanSelectFundsAccountHint => '請選擇收付款的資金帳戶';
 
   @override
-  String get aiOnDeviceSourceHuggingFaceHint => '模型原作者發布的站點';
+  String get loanPendingCollection => '待收回';
 
   @override
-  String aiOnDeviceConnectingSource(String source) {
-    return '正在連接 $source…';
-  }
+  String get loanPendingRepayment => '待歸還';
 
   @override
-  String aiOnDeviceDownloadSource(String source) {
-    return '下載源: $source';
-  }
+  String get loanOutstanding => '剩餘';
 
   @override
-  String get smartBillingGroupAiAndTasks => 'AI 與任務';
+  String get loanSettled => '已結清';
 
   @override
-  String get smartBillingGroupExecution => '辨識與入帳方式';
+  String get loanPartiallyCollected => '部分收回';
 
   @override
-  String get smartBillingGroupAutomation => '系統自動化觸發';
+  String get loanPartiallyRepaid => '部分歸還';
 
   @override
-  String get smartBillingGroupPreferences => '記帳偏好';
+  String get loanRecordCollection => '記收款';
 
   @override
-  String get smartBillingGroupGuide => '使用指南';
+  String get loanRecordRepayment => '記還款';
 
   @override
-  String get smartBillingGuideAccordionTitle => '觸發方式說明';
+  String get loanCollectTitle => '記收款';
 
   @override
-  String get smartBillingGuideAccordionSubtitle => '長按底部「記帳」可使用拍照、相簿、語音記帳';
+  String get loanRepayTitle => '記還款';
 
   @override
-  String get smartBillingBackgroundModeTitle => '背景靜默執行';
+  String get loanAmountLabel => '金額';
 
   @override
-  String get smartBillingBackgroundModeDesc => '選圖、拍照或語音後立即返回，辨識完成後通知結果';
+  String get loanAmountTooLarge => '金額不能超過剩餘待收/待還金額';
 
   @override
-  String get smartBillingReviewModeTitle => '辨識結果先進入待確認區';
+  String get loanAmountInvalid => '請輸入大於 0 的金額';
 
   @override
-  String get smartBillingReviewModeDesc => '預設自動辨識並自動記帳；開啟後先在任務中心核對再入帳';
+  String get loanSettleFull => '結清';
 
   @override
-  String get smartBillingModeSummaryDefault => '目前生效：前景辨識 · 自動入帳（預設）\n提交後彈窗等待並直接寫入帳本；耗時較久時可點「轉入背景」。';
+  String get loanAccountLabel => '帳戶';
 
   @override
-  String get smartBillingModeSummaryBgAuto => '目前生效：背景靜默執行 · 自動入帳\n提交後立即返回原頁，背景完成自動記帳並通知；異常項留存任務中心可重試。';
+  String get loanDateLabel => '日期';
 
   @override
-  String get smartBillingModeSummaryFgReview => '目前生效：前景辨識 · 先入待確認區\n辨識完成後不直接寫入帳本，統一進入任務中心待確認區核對後一鍵或編輯入帳。';
+  String get loanNoteLabel => '備註';
 
   @override
-  String get smartBillingModeSummaryBgReview => '目前生效：背景靜默執行 · 待確認區核對\n提交即返不阻塞，背景完成後首頁提醒；集中核對原圖/原文後一鍵或編輯入帳。';
+  String get loanEventOpeningLend => '借出本金';
 
   @override
-  String get smartBillingAiStatusEnabled => '已啟用';
+  String get loanEventOpeningBorrow => '借入本金';
 
   @override
-  String get smartBillingAiStatusDisabled => '未啟用';
+  String get loanEventCollect => '收回';
 
   @override
-  String get smartBillingAutoStatusOn => '已開啟';
+  String get loanEventRepay => '還款';
 
   @override
-  String get smartBillingAutoStatusOff => '未開啟';
+  String get loanEventHistory => '記錄';
 
   @override
-  String get aiTaskCenterTitle => 'AI 任務中心';
+  String get loanDetailTitle => '借貸詳情';
 
   @override
-  String get aiTaskCenterSubtitle => '檢視背景進度、待確認帳單與近 7 天紀錄';
+  String get loanDetailRecords => '流水記錄';
 
   @override
-  String aiTaskBadgePending(int count) {
-    return '$count 筆待確認';
-  }
+  String get loanEditTitle => '編輯借貸';
 
   @override
-  String aiTaskBadgeRunning(int count) {
-    return '$count 項辨識中';
-  }
+  String get loanEditSaved => '借貸已更新';
 
   @override
-  String aiTaskBadgeFailed(int count) {
-    return '$count 項未完成';
-  }
+  String get loanDeleteTitle => '刪除這筆借貸？';
 
   @override
-  String get aiTaskBadgeHistory => '近 7 天紀錄';
+  String get loanDeleteMessage => '這筆借貸關聯的本金與所有收還款流水會一併刪除，且無法恢復。';
 
   @override
-  String get aiTaskTabPending => '待確認';
+  String get loanDeleted => '借貸已刪除';
 
   @override
-  String get aiTaskTabRunning => '進行中';
+  String get loanEmptyTitle => '還沒有借貸記錄';
 
   @override
-  String get aiTaskTabAnomaly => '異常';
+  String get loanEmptyMessage => '借出一筆或借入一筆，在這裡追蹤待收待還；不計入收支統計。';
 
   @override
-  String get aiTaskTabDone => '已處理';
+  String get loanNew => '記一筆借貸';
 
   @override
-  String aiTaskHomeBannerPendingTitle(int count) {
-    return '$count 筆 AI 帳單待確認';
-  }
+  String get loanOverdue => '已逾期';
 
   @override
-  String get aiTaskHomeBannerPendingDetail => '點擊核對原圖、語音原文與分類後入帳';
+  String get loanRepaySuccess => '還款已記錄';
 
   @override
-  String aiTaskHomeBannerPendingWithRunning(int runningCount) {
-    return '另有 $runningCount 項正在背景辨識 · 核對後入帳';
-  }
+  String get loanCollectSuccess => '收款已記錄';
 
   @override
-  String aiTaskHomeBannerRunningTitle(int count) {
-    return 'AI 正在背景辨識（$count）';
-  }
+  String get loanPrincipal => '本金';
 
   @override
-  String aiTaskHomeBannerRunningDetail(String source) {
-    return '$source · 可繼續瀏覽或記其他帳';
-  }
+  String get loanCollectedAmount => '已收回';
 
   @override
-  String aiTaskHomeBannerFailedTitle(int count) {
-    return '$count 項 AI 辨識未完成';
-  }
+  String get loanRepaidAmount => '已歸還';
 
   @override
-  String get aiTaskHomeBannerFailedDetail => '可一鍵重新辨識或帶原圖手動補記';
+  String get loanFilterAll => '全部';
 
   @override
-  String get aiTaskHomeBannerGoReview => '去確認';
+  String get loanFilterLend => '借出';
 
   @override
-  String get aiTaskHomeBannerView => '檢視';
+  String get loanFilterBorrow => '借入';
 
   @override
-  String get aiTaskSourceImage => '相簿圖片';
+  String get loanFilterSettled => '已結清';
 
   @override
-  String get aiTaskSourceCamera => '拍照記帳';
+  String get loanUnsupportedShared => '加入的共享帳本暫不支援借貸記帳。';
 
   @override
-  String get aiTaskSourceVoice => '語音記帳';
+  String get loanChooseAccountFirst => '請先選擇資金帳戶';
 
   @override
-  String get aiTaskSourceScreenshot => '自動截圖';
+  String get loanAccountLendPrefix => '借出·';
 
   @override
-  String get aiTaskSourceShare => '分享圖片';
+  String get loanAccountBorrowPrefix => '借入·';
 
   @override
-  String get aiTaskSourceShortcut => '捷徑指令';
+  String get loanCollectAccountLabel => '收款帳戶';
 
   @override
-  String aiTaskStageQueued(int ahead) {
-    return '排隊等待中（前方還有 $ahead 項）';
-  }
+  String get loanRepayAccountLabel => '付款帳戶';
 
   @override
-  String get aiTaskStagePreparing => '正在準備辨識資料…';
+  String get loanNetPosition => '淨往來';
 
   @override
-  String get aiTaskStageTranscribing => '正在將語音轉為文字…';
+  String get loanFundsAccount => '資金帳戶';
 
   @override
-  String get aiTaskStageInferring => 'AI 正在解析帳單內容…';
+  String get reimbursementManage => '報銷管理';
 
   @override
-  String get aiTaskStageMatching => '正在配對分類與帳戶…';
+  String get reimbursementEntryEmpty => '暫無待報銷';
 
   @override
-  String get aiTaskRunningHintReview => '完成後將放入待確認區，可安全離開目前頁面';
+  String get reimbursementGoRecord => '記一筆墊付';
 
   @override
-  String get aiTaskRunningHintAuto => '完成後將自動入帳並通知，可安全離開目前頁面';
+  String get accountTypePayable => '應付款';
 
   @override
-  String get aiTaskQueueSerialHint => '串行執行，保護本機記憶體穩定';
+  String get loanManagedInCenter => '這筆流水由「借入借出」生成，請到借入借出中心管理';
 
   @override
-  String get aiTaskEvidenceImageTitle => '已暫存原始憑證圖片';
+  String get recordingNoteLabel => '備註';
 
   @override
-  String get aiTaskEvidenceImageSubtitle => '點擊放大核對原圖 · 入帳自動附為附件';
+  String get recordingAttachmentLabel => '附件';
 
   @override
-  String get aiTaskEvidenceImageNoAttach => '點擊放大核對原圖';
+  String get recordingSaveNextShort => '再記';
 
   @override
-  String get aiTaskEvidenceVoiceSubtitle => '語音轉寫原文 · 核對後可直接入帳';
+  String get transferTypeWithdraw => '提現';
 
   @override
-  String get aiTaskEvidenceTextSubtitle => '捷徑傳入原文';
+  String get transferTypeCashOut => '套現';
 
   @override
-  String get aiTaskWarningFallbackCategory => '預設分類';
+  String get transferTypeWithdrawal => '取款';
 
   @override
-  String get aiTaskWarningMissingAccount => '未配對帳戶';
+  String get transferTypeDeposit => '存款';
 
   @override
-  String get aiTaskWarningMissingRate => '外幣暫缺匯率（1:1 暫記）';
+  String get transferTypeCreditCardRepayment => '信用卡還款';
 
   @override
-  String get aiTaskWarningPossibleDuplicate => '疑似重複帳單';
+  String get transferTypeInvestmentBuy => '理財買入';
 
   @override
-  String get aiTaskWarningLedgerMissing => '目標帳本已失效，請修改';
+  String get transferTypeInvestmentRedeem => '理財贖回';
 
   @override
-  String get aiTaskActionConfirm => '確認入帳';
+  String get transferCategoryLabel => '轉帳分類';
 
   @override
-  String aiTaskActionConfirmSelected(int count) {
-    return '確認勾選（$count筆）';
-  }
+  String get budgetFilterAll => '全部預算';
 
   @override
-  String get aiTaskActionConfirmAll => '全部確認入帳';
+  String get budgetFilterExpense => '支出預算';
 
   @override
-  String get aiTaskActionEdit => '修改';
+  String get budgetFilterIncome => '收入預算';
 
   @override
-  String get aiTaskActionDiscard => '忽略';
+  String get budgetFilterTotal => '總預算';
 
   @override
-  String get aiTaskActionDiscardGroup => '忽略整組';
+  String get budgetFilterCategory => '分類預算';
 
   @override
-  String get aiTaskActionCancel => '取消任務';
+  String get budgetFilterTypeLabel => '預算類型';
 
   @override
-  String get aiTaskActionRetry => '重新辨識';
+  String get budgetPeriodPrev => '上一期';
 
   @override
-  String get aiTaskActionManualBook => '手動補記';
+  String get budgetPeriodNext => '下一期';
 
   @override
-  String get aiTaskActionDelete => '刪除';
+  String get budgetEmptyFiltered => '目前篩選下暫無預算';
 
   @override
-  String get aiTaskActionClearDone => '清空紀錄';
+  String get budgetDetailTitle => '預算詳情';
 
   @override
-  String get aiTaskActionMoveToBackground => '轉入背景';
+  String get budgetTransactionsTitle => '查看交易';
 
   @override
-  String get aiTaskActionViewOriginal => '看原圖';
+  String get budgetTransactionsEmpty => '該預算本期暫無交易';
 
   @override
-  String aiTaskBatchSummary(int count) {
-    return '已選 $count 筆待確認';
-  }
+  String get budgetTransferTitle => '預算轉移';
 
   @override
-  String get aiTaskBatchSub => '確認後寫入帳本並同步';
+  String get budgetTransferEntryUnit => '個預算轉移';
 
   @override
-  String get aiTaskConfirmAllDialogTitle => '全部確認入帳？';
+  String get budgetTransferEmpty => '暫無預算轉移';
 
   @override
-  String aiTaskConfirmAllDialogBody(int count) {
-    return '將把目前 $count 筆待確認草稿寫入對應帳本並觸發同步。';
-  }
+  String get budgetTransferFrom => '轉出預算';
 
   @override
-  String get aiTaskStatusFailedBadge => '辨識失敗';
+  String get budgetTransferTo => '轉入預算';
 
   @override
-  String get aiTaskStatusNoBillBadge => '未偵測到帳單';
+  String get budgetTransferNoBudget => '無預算';
 
   @override
-  String get aiTaskStatusConfirmedBadge => '已確認入帳';
+  String get budgetTransferAmount => '轉移金額';
 
   @override
-  String get aiTaskStatusAutoBookedBadge => '自動入帳';
+  String get budgetTransferAmountHint => '請輸入大於 0 的金額';
 
   @override
-  String get aiTaskStatusDiscardedBadge => '已忽略';
+  String get budgetTransferNote => '備註';
 
   @override
-  String get aiTaskStatusCancelledBadge => '已取消';
+  String get budgetTransferNoteHint => '選填';
 
   @override
-  String get aiTaskNoBillReason => '未偵測到有效支付帳單（可能是非帳單截圖或錄音不清）';
+  String get budgetTransferPeriod => '期間';
 
   @override
-  String get aiTaskDoneRetentionHint => '本機保留 7 天，過期自動清理暫存檔案';
+  String get budgetTransferCreateTitle => '新增預算轉移';
 
   @override
-  String get aiTaskEmptyPendingTitle => '暫無待確認帳單';
+  String get budgetTransferSaveSuccess => '預算轉移成功';
 
   @override
-  String get aiTaskEmptyPendingDescReview => '新的 AI 辨識完成後會出現在這裡，核對後可一鍵入帳或進完整記帳頁修改。';
+  String get budgetTransferDeleteConfirm => '刪除這條預算轉移？';
 
   @override
-  String get aiTaskEmptyPendingDescAuto => '目前為預設自動記帳模式；如需先核對再入帳，可在智慧記帳設定中開啟待確認區。';
+  String get budgetTransferDeleteSuccess => '已刪除預算轉移';
 
   @override
-  String get aiTaskEmptyRunningTitle => '目前沒有進行中的辨識任務';
+  String get budgetTransferInvalidPair => '請選擇不同的轉出與轉入預算';
 
   @override
-  String get aiTaskEmptyRunningDesc => '開啟「背景靜默執行」後，選圖或語音會在這裡依序執行，不阻塞前景操作。';
+  String get budgetTransferExceeds => '轉出金額超過該預算可用金額';
 
   @override
-  String get aiTaskEmptyAnomalyTitle => '暫無異常或未辨識任務';
+  String get budgetDetailBase => '初始預算';
 
   @override
-  String get aiTaskEmptyAnomalyDesc => '背景逾時、失敗或未辨識出帳單的項目會暫存於此，方便重跑或帶原圖補記。';
+  String get budgetDetailTransfersIn => '轉入';
 
   @override
-  String get aiTaskEmptyDoneTitle => '近 7 天暫無已處理紀錄';
+  String get budgetDetailTransfersOut => '轉出';
 
   @override
-  String get aiTaskEmptyDoneDesc => '已確認入帳、背景自動入帳及已忽略的任務會在這裡保留 7 天。';
+  String get budgetDetailEffective => '本期預算';
 
   @override
-  String get aiTaskToastQueuedReview => '已轉入背景辨識，完成後將放入待確認區';
+  String get budgetDetailRange => '生效期間';
 
   @override
-  String get aiTaskToastQueuedAuto => '已轉入背景辨識，完成後將自動記帳並通知';
+  String get budgetDetailTransfers => '本期預算轉移';
 
   @override
-  String aiTaskToastConfirmedCount(int count) {
-    return '已確認入帳 $count 筆';
-  }
+  String get budgetGuideTitle => '使用說明';
 
   @override
-  String aiTaskToastConfirmedPartial(int confirmed, int skipped) {
-    return '已確認 $confirmed 筆，跳過 $skipped 筆異常項';
-  }
+  String get budgetGuide1 => '點擊列表項可對預算進行查看詳情、查看交易、轉移、編輯或刪除等操作。';
 
   @override
-  String get aiTaskToastDiscarded => '已忽略並清理暫存檔案';
+  String get budgetGuide2 => '預算按預算期間、預算對象和統計類型分組彙總顯示。';
 
   @override
-  String get aiTaskToastRetried => '已重新加入背景辨識佇列';
+  String get budgetGuide3 => '主頁預算面板優先顯示總預算，無總預算則取一級預算之和顯示。';
 
   @override
-  String get aiTaskToastRetryMediaMissing => '原始憑證檔案已失效，請手動補記';
+  String get budgetGuide4 => '對於重複預算，可在預算詳情頁查看所有期間執行情況。';
 
   @override
-  String get aiTaskToastCancelled => '已取消該辨識任務';
+  String get budgetGuide5 => '對於重複預算，無需改變初始金額和重複規則，透過無預算轉入或轉出，即可調整某期預算金額。';
 
   @override
-  String get aiTaskToastDoneCleared => '已清空歷史紀錄';
+  String get budgetGuide6 => '在帳本設定中可設定每月起始日，預算週期跟隨帳本起始日。';
 
   @override
-  String aiTaskToastPendingReady(int count) {
-    return 'AI 辨識完成，有 $count 筆帳單待確認';
-  }
+  String get budgetGuide7 => '長按預算可拖動排序。';
 
   @override
-  String aiTaskToastAutoBooked(String amount) {
-    return '背景自動記帳成功：$amount';
-  }
+  String get budgetDetailNotFound => '未找到該預算';
 
   @override
-  String get aiTaskToastFailed => '背景辨識未完成，可在任務中心重試';
+  String get budgetSwitchPeriod => '切換期數';
 
   @override
-  String aiTaskEditorBannerVoice(String text) {
-    return '語音原文：$text';
-  }
+  String get budgetTransferNoTargets => '本期沒有可選的預算';
 
   @override
-  String aiTaskEditorBannerImage(String source) {
-    return '已關聯$source原始憑證，儲存後自動作為附件';
-  }
+  String get budgetTransferBudgetPickerTitle => '選擇預算';
 
   @override
-  String aiTaskEditorBannerText(String text) {
-    return '辨識原文：$text';
-  }
+  String get budgetTransferPeriodFixedHint => '僅調整所選期間';
 
   @override
-  String get aiTaskNotifyChannelName => 'AI 辨識任務通知';
+  String get budgetReorderHint => '拖動排序';
 
   @override
-  String get aiTaskNotifyChannelDesc => '背景 AI 辨識進度、待確認提醒與自動記帳結果';
+  String get budgetRangeForever => '長期有效';
 
   @override
-  String get aiTaskBgServiceTitle => '蜜蜂記帳正在辨識帳單';
+  String get budgetPeriodProgressTitle => '期數';
 
   @override
-  String aiTaskBgServiceBody(int count) {
-    return '背景佇列剩餘 $count 項任務，完成後將自動停止';
-  }
+  String get budgetDetailPeriods => '各期執行情況';
 
   @override
-  String aiTaskNotifyPendingTitle(int count) {
-    return '$count 筆 AI 帳單待確認';
-  }
+  String get budgetTrackManage => '自訂追蹤';
 
   @override
-  String aiTaskNotifyPendingBody(String amount, String note) {
-    return '金額 $amount · $note，點擊進入任務中心核對';
-  }
+  String get budgetTrackSettingsTitle => '自訂預算追蹤';
 
   @override
-  String get aiTaskNotifyTapToReview => '點擊開啟 AI 任務中心核對並入帳';
+  String get budgetTrackSettingsIntro => '選擇首頁「預算追蹤」要顯示的預算；也可以新增自訂預算（名稱、金額、週期、關聯分類）。設定只儲存在本機、依帳本區分，不會改動原有預算或帳單。';
 
   @override
-  String get aiTaskNotifyIosPausedTitle => '背景辨識已暫存';
+  String get budgetTrackExistingTitle => '已有預算';
 
   @override
-  String get aiTaskNotifyIosPausedBody => '受系統背景時長限制，下次開啟蜜蜂記帳將自動繼續辨識';
+  String get budgetTrackDailyBudget => '獨立每日預算';
 
   @override
-  String get aiTaskErrorInterrupted => '應用程式在辨識途中被系統關閉，可點擊重新辨識';
+  String get budgetTrackDailyNotSet => '未設定（可在首頁預算環設定）';
 
   @override
-  String get aiTaskErrorMediaMissing => '原始圖片或錄音檔案已不存在';
+  String get budgetTrackPerDay => '每日';
 
   @override
-  String get aiTaskAccountUnmatched => '未指定帳戶';
+  String get budgetTrackPerMonth => '每月';
 
   @override
-  String get storageAiTaskCache => 'AI 任務暫存檔案';
+  String get budgetTrackAllExpense => '全部支出';
 
   @override
-  String storageClearAiTaskCacheMessage(String size) {
-    return '將清理已完成或過期的 AI 任務暫存檔案（$size），不會影響進行中或待確認的任務。';
-  }
+  String get budgetTrackNoBudgetsHint => '還沒有預算。可前往預算頁新增，或新增自訂預算。';
 
   @override
-  String get accountTypeDeposit => '定期存款';
+  String get budgetTrackCustomSection => '自訂預算';
 
   @override
-  String get loanOverpayment => '貸款溢繳';
+  String get budgetTrackAddCustom => '新增自訂預算';
 
   @override
-  String get accountGroupDaily => '日常資金';
+  String get budgetTrackCustomEmpty => '還沒有自訂預算';
 
   @override
-  String get accountGroupLiability => '信用與負債';
+  String get budgetTrackCustomNote => '自訂預算只用於首頁追蹤展示，不寫入預算表，也不參與雲端同步。';
 
   @override
-  String get accountGroupInvestment => '投資與儲蓄';
+  String get budgetTrackName => '名稱';
 
   @override
-  String get accountGroupFixedReceivable => '固定與應收';
+  String get budgetTrackNameHint => '例如：餐飲日預算';
 
   @override
-  String get accountExcludeFromTotal => '不計入總資產';
+  String get budgetTrackAmount => '金額';
 
   @override
-  String get accountExcludeFromTotalDesc => '開啟後該帳戶餘額不計入淨資產、總資產/總負債、資產構成與淨值趨勢，仍可正常記帳和轉帳';
+  String get budgetTrackPeriod => '週期';
 
   @override
-  String get accountExcludedTag => '不計入';
+  String get budgetTrackCategory => '關聯分類';
 
   @override
-  String accountExcludedSummaryCount(int count) {
-    return '$count 個帳戶不計入總資產';
-  }
+  String get budgetTrackCategoryAll => '全部支出（不限分類）';
 
   @override
-  String get accountGroupHasExcluded => '含不計入';
+  String get budgetTrackAddCustomTitle => '新增自訂預算';
 
   @override
-  String accountMoreAccountsCount(int count) {
-    return '更多帳戶 +$count';
-  }
+  String get budgetTrackEditCustomTitle => '編輯自訂預算';
 
   @override
-  String get accountGroupCollapsedHint => '預設摺疊';
+  String get budgetTrackInvalidName => '請填寫名稱';
 
   @override
-  String get accountReconcileUpdateMarketValue => '更新市值';
+  String get budgetTrackInvalidAmount => '請輸入大於 0 的金額';
 
   @override
-  String get accountReconcileUpdateValuation => '更新估值';
+  String get budgetTrackDeleteCustomTitle => '刪除這個自訂預算？';
 
   @override
-  String get accountReconcileUpdateDebt => '更新欠款';
+  String get budgetTrackDeleteCustomBody => '只刪除首頁追蹤項，不會影響原有預算或帳單。';
 
   @override
-  String get accountReconcileAdjustBalance => '校準餘額';
+  String get budgetTrackEmptyTracked => '還沒有追蹤的預算，點這裡前往預算頁或右上角管理新增';
 
   @override
-  String get accountReconcileActionRepay => '還本/轉帳';
+  String get budgetTrackGoBudget => '前往預算頁管理預算';
 
   @override
-  String get accountReconcileActionCollect => '收款/借出';
+  String get budgetTrackCategoryDeleted => '分類已刪除';
 
   @override
-  String accountReconcileTargetLedger(String name) {
-    return '帳本: $name';
-  }
+  String get budgetTrackDailyLabel => '每日預算';
 
   @override
-  String get accountReconcileSelectLedger => '選擇平帳流水記入的帳本';
+  String get budgetTrackMonthlyLabel => '月度預算';
 
   @override
-  String accountReconcileCategoryChip(String name) {
-    return '分類: $name';
-  }
+  String get budgetTrackSelectCategory => '選擇分類';
 
   @override
-  String get accountReconcileExcludeStats => '不計入收支';
+  String get autoBillingProgressChannelName => '背景辨識進度';
 
   @override
-  String get accountReconcileExcludeBudget => '不計入預算';
+  String get autoBillingProgressChannelDescription => '截圖辨識時的安靜進度提示，不會發出聲音或震動';
 
   @override
-  String get accountReconcileLoanInputHint => '直接輸入目前剩餘欠款正數，系統內部自動按負債記錄。';
+  String get refundAction => '退款 / 部分退款';
 
   @override
-  String accountReconcileLoanOverpayNotice(String amount) {
-    return '目前貸款帳戶餘額已轉正（$amount），將作為正資產統計，不會沖抵其他負債。';
-  }
+  String get refundSheetTitle => '退款金額';
 
   @override
-  String accountBalanceAdjustmentNote(String oldBalance, String newBalance) {
-    return '平帳：$oldBalance → $newBalance';
-  }
+  String get refundAmountHint => '本次退款金額';
 
   @override
-  String get accountTypeSwitchAssetOnlyHint => '資產類可自由切換，禁止與負債跨向互改';
+  String get refundMaxLabel => '最多可退';
 
   @override
-  String get accountTypeSwitchLiabilityOnlyHint => '負債類禁止直接改為資產類帳戶';
+  String get refundInvalidAmount => '請輸入大於 0 且不超過可退餘額的金額';
 
   @override
-  String accountLegacyFlowBannerTitle(int count, String delta) {
-    return '升級核對：偵測到 $count 筆歷史遺留流水（$delta）';
-  }
+  String get refundCreated => '已記入退款收入';
 
   @override
-  String get accountLegacyFlowBannerBody => '已開啟雲端同步，為防止多裝置重複扣減未自動改寫初始基準，請一鍵確認：';
+  String get refundNotePrefix => '退款 · ';
 
   @override
-  String accountLegacyFlowKeepOld(String amount) {
-    return '保持原估值 $amount';
-  }
+  String get refundFullyRefunded => '已全額退款';
 
   @override
-  String accountLegacyFlowRecalc(String amount) {
-    return '按流水重算 $amount';
-  }
+  String get transactionDetailRefunded => '已退款';
 
   @override
-  String get accountSharedBalanceHidden => '共享可用';
+  String get transactionDetailRemainingRefundable => '剩餘可退';
 
   @override
-  String accountReconcileCreateDescExcludeBoth(String category) {
-    return '同時新增一筆「$category」流水留痕，不計入收支與預算統計。';
-  }
+  String get transactionDetailRefundOf => '原帳單';
 
   @override
-  String accountReconcileCreateDescExcludeStats(String category) {
-    return '同時新增一筆「$category」流水，不計入收支統計，計入預算統計。';
-  }
-
-  @override
-  String accountReconcileCreateDescExcludeBudget(String category) {
-    return '同時新增一筆「$category」流水，計入收支統計，不計入預算統計。';
-  }
-
-  @override
-  String accountReconcileCreateDescIncludeBoth(String category) {
-    return '同時新增一筆「$category」流水，計入收支和預算統計。';
-  }
-
-  @override
-  String get accountReconcileNoWritableLedgerHint => '目前無自有可寫帳本，暫僅支援「僅修改餘額」；建立個人帳本後可產生平帳流水。';
-
-  @override
-  String get accountDetailNoOwnedLedgerHint => '目前無自有可寫帳本，請先建立個人帳本後再記錄該帳戶流水。';
-
-  @override
-  String get accountIncludedInNetWorth => '該帳戶餘額計入淨資產、總資產/總負債、資產構成與淨值趨勢';
-
-  @override
-  String get v4AssetsHiddenAllExcluded => '以下隱藏帳戶均不計入淨資產';
-
-  @override
-  String get v4AssetsHiddenPartialIncluded => '未設為不計入的隱藏帳戶仍計入淨資產';
-
-  @override
-  String get widgetGuideExpand => '展開步驟';
-
-  @override
-  String get widgetGuideCollapse => '收起';
-
-  @override
-  String get widgetAndroidRomTip => '小米澎湃 OS / MIUI 提示：若首頁未見「蜜蜂記帳」，請點擊右上角「全部」→ 底部「Android 小工具」尋找。';
-
-  @override
-  String get widgetCategoryAll => '全部';
-
-  @override
-  String get widgetCategoryFlow => '收支明細';
-
-  @override
-  String get widgetCategoryAsset => '資產預算';
-
-  @override
-  String get widgetCategoryHabit => '快捷與習慣';
-
-  @override
-  String get widgetHotzoneGlance => '點擊左半記支出 · 右半記收入';
-
-  @override
-  String get widgetHotzoneQuickAdd => '輕點卡片直接記一筆支出';
-
-  @override
-  String get widgetHotzoneDashboard => '上方看明細 · 底部按鈕記一筆';
-
-  @override
-  String get widgetHotzoneNetWorth => '輕點開啟資產帳戶總覽';
-
-  @override
-  String get widgetHotzoneBudget => '輕點開啟預算管理詳情';
-
-  @override
-  String get widgetHotzoneRecent => '輕點回到帳單明細頁';
-
-  @override
-  String get widgetHotzoneRhythm => '輕點查看統計洞察圖表';
-
-  @override
-  String get widgetHotzoneBeeTrail => '輕點記一筆點亮今日蜂巢';
-
-  @override
-  String get widgetStageWallpaper => '桌面桌布';
-
-  @override
-  String get widgetStageWhite => '純白底';
-
-  @override
-  String widgetGridLabel(String grid) {
-    return '桌面網格 $grid';
-  }
-
-  @override
-  String get widgetRhythmLess => '少';
-
-  @override
-  String get widgetRhythmMore => '多';
-
-  @override
-  String get widgetBeeTrailActive => '連記中';
-
-  @override
-  String widgetRecentCount(int count) {
-    return '近 $count 筆';
-  }
-
-  @override
-  String widgetBudgetDaysLeft(int days) {
-    return '剩 $days 天';
-  }
-
-  @override
-  String get assetCompositionByType => '按類型';
-
-  @override
-  String get assetCompositionByGroup => '按分組';
-
-  @override
-  String assetCompositionOtherCount(int count) {
-    return '其他 ($count項)';
-  }
-
-  @override
-  String assetCompositionGroupCount(int count) {
-    return '$count 大分組';
-  }
-
-  @override
-  String aiTaskHomeBannerPendingWithAnomaly(int anomalyCount) {
-    return '另有 $anomalyCount 項辨識異常 · 點擊核對';
-  }
-
-  @override
-  String aiTaskBadgePendingAndAnomaly(int pendingCount, int anomalyCount) {
-    return '$pendingCount 待確認 · $anomalyCount 異常';
-  }
-
-  @override
-  String get aiOnDeviceTestStatusPassed => '測試通過';
-
-  @override
-  String get aiOnDeviceTestStatusFailed => '測試失敗';
-
-  @override
-  String get aiOnDeviceTestInputLabel => '測試輸入';
-
-  @override
-  String get aiOnDeviceTestOutputLabel => '模型輸出';
-
-  @override
-  String aiOnDeviceTestExpectedHint(String expected) {
-    return '預期：$expected';
-  }
-
-  @override
-  String aiOnDeviceSpeechTestInput(String sample) {
-    return '內建中文範例音訊（$sample）';
-  }
-
-  @override
-  String get aiOnDeviceVisionTestImageLabel => '224×224 純色測試圖';
-
-  @override
-  String get accountReconcileLedgerLabel => '記入帳本';
-
-  @override
-  String get accountReconcileCategoryLabel => '平帳分類';
-
-  @override
-  String get accountReconcileSelectCategory => '選擇平帳分類';
+  String get refundOriginalMissing => '原帳單已不存在';
 }

@@ -56,7 +56,8 @@ abstract class AccountRepository {
     String? cardLastFour,
     String? note,
     String? syncId,
-    bool excludeFromTotal = false,
+    /// 自定义图标(`svg:<内置类型>` / `md:<material 名>`);null = 按 type 走内置。
+    String? icon,
   });
 
   /// 按 name 取账户(name 全局唯一,账户跨账本可用);不存在则建一条。
@@ -91,7 +92,10 @@ abstract class AccountRepository {
     String? note,
     bool clearMetadataFields = false,
     bool? hidden,
-    bool? excludeFromTotal,
+    /// 自定义图标(`svg:<内置类型>` / `md:<material 名>`)。
+    /// null = 不改动;[clearIcon] 为 true 时清空回落到 type 内置图标。
+    String? icon,
+    bool clearIcon = false,
   });
 
   /// 隐藏 / 恢复账户(账户隐藏 #240)。内部走 [updateAccount] → 记
@@ -99,9 +103,6 @@ abstract class AccountRepository {
   /// 状态不会 push 到云端(同 `updateAccountSortOrders` / `updateAccountValuation`
   /// 的教训)。
   Future<void> setAccountHidden(int id, bool hidden);
-
-  /// 切换账户是否不计入总资产(#651)。内部走 [updateAccount] 同步。
-  Future<void> setAccountExcludeFromTotal(int id, bool excludeFromTotal);
 
   /// 获取所有信用卡账户
   Future<List<Account>> getCreditCardAccounts();
@@ -136,16 +137,6 @@ abstract class AccountRepository {
 
   /// 批量获取所有账户余额
   Future<Map<int, double>> getAllAccountBalances(int ledgerId);
-
-  /// 单次 SQL GROUP BY 批量计算账户实时余额（零 N+1，排除他人共享账本流水）。
-  /// [accountIds] 为 null 时计算全部本地账户。
-  Future<Map<int, double>> getAccountBalancesBatch({Iterable<int>? accountIds});
-
-  /// 读取某旧估值账户在 v40 云同步升级时的待确认历史流水提示（纯本地，无则返回 null）。
-  Future<LegacyValuationNotice?> getLegacyValuationNotice(int accountId);
-
-  /// 消除某账户的 v40 旧估值历史流水一次性核对提示。
-  Future<void> dismissLegacyValuationNotice(int accountId);
 
   /// 获取账户的交易数量
   Future<int> getTransactionCountByAccount(int accountId);

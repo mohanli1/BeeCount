@@ -1,5 +1,5 @@
 {
-  "source": "https://github.com/TNT-Likely/BeeCount-Design/blob/766f0a5dfdb6f114ec7f1fb57b3d9daf785a475f/card-refresh/prototype/demo.html?page=home&viewport=398x844, brand hidden, skin none",
+  "source": "V0.4 home: summary + always-visible reimbursement/loans quick entries (measured 2026-12-20); previous HTML reference kept for summary internals",
   "referenceCommit": "5bb4d32",
   "measurement": "Chromium DOM bounding boxes, border 1, safe top 37",
   "viewport": {
@@ -21,12 +21,12 @@
     },
     "stream": {
       "x": 18,
-      "y": 409.796875,
+      "y": 466.915491,
       "width": 362
     },
     "streamHeader": {
       "x": 33,
-      "y": 413.796875,
+      "y": 470.915491,
       "width": 332,
       "height": 43
     }

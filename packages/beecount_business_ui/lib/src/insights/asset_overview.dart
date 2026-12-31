@@ -144,7 +144,6 @@ class BeeAssetChartSection<T> extends StatelessWidget {
     required this.segments,
     required this.selected,
     required this.onSelected,
-    this.titleAccessory,
     this.detailLabel,
     this.onDetails,
     this.compact = false,
@@ -152,7 +151,6 @@ class BeeAssetChartSection<T> extends StatelessWidget {
   final String title;
   final bool compact;
   final Widget child;
-  final Widget? titleAccessory;
   final List<BeeSegment<T>> segments;
   final T selected;
   final ValueChanged<T> onSelected;
@@ -163,89 +161,37 @@ class BeeAssetChartSection<T> extends StatelessWidget {
   Widget build(BuildContext context) => compact
       ? BeeSurface(
           padding: const EdgeInsets.fromLTRB(17, 12, 17, 12),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final titleWidget = Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            );
-            final tabs = segments.length > 1
-                ? SizedBox(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(
+                  child: Text(title,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600))),
+              if (segments.length > 1)
+                SizedBox(
                     width: 128,
                     child: BeeCompactTabs<T>(
-                      items: segments,
-                      value: selected,
-                      onChanged: onSelected,
-                      trackHeight: 28,
-                      fontSize: 10,
-                    ),
-                  )
-                : null;
-            final wrapAccessory = titleAccessory != null &&
-                tabs != null &&
-                ((MediaQuery.textScalerOf(context).scale(13) > 16 &&
-                        constraints.maxWidth < 320) ||
-                    constraints.maxWidth < 240);
-            return Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
-                Expanded(
-                  child: wrapAccessory
-                      ? titleWidget
-                      : Row(mainAxisSize: MainAxisSize.min, children: [
-                          Flexible(child: titleWidget),
-                          if (titleAccessory != null) ...[
-                            const SizedBox(width: 6),
-                            titleAccessory!,
-                          ],
-                        ]),
-                ),
-                if (tabs != null) ...[
-                  const SizedBox(width: 6),
-                  tabs,
-                ],
-              ]),
-              if (wrapAccessory)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: titleAccessory!,
-                  ),
-                ),
-              child,
-            ]);
-          }))
+                        items: segments,
+                        value: selected,
+                        onChanged: onSelected,
+                        trackHeight: 28,
+                        fontSize: 10))
+            ]),
+            child,
+          ]))
       : BeeSurface(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Expanded(
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                child: Text(title,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (titleAccessory != null) ...[
-                  const SizedBox(width: 8),
-                  titleAccessory!,
-                ],
-              ]),
-            ),
-            if (onDetails != null && detailLabel != null) ...[
-              const SizedBox(width: 8),
+                        fontSize: 16, fontWeight: FontWeight.w600))),
+            if (onDetails != null && detailLabel != null)
               BeeButton(
                   label: detailLabel!,
                   kind: BeeButtonKind.quiet,
                   compact: true,
                   onPressed: onDetails),
-            ],
           ]),
           if (segments.length > 1) ...[
             const SizedBox(height: 12),

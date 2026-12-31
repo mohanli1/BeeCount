@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import '../utils/app_localizations_resolver.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -123,6 +124,29 @@ class CategoryPackageService {
 
     logger.info(_tag, '分类包已导出: $outputPath');
     return outputPath;
+  }
+
+  /// 内置推荐分类包（来自 beecount-starter-kit 的精简日常版，MIT）。
+  static const String starterKitAsset =
+      'assets/starter_kit/beecount-categories-lite.zip';
+
+  /// 导入内置推荐分类包，不依赖用户选择文件。
+  static Future<CategoryImportResult> importStarterKit({
+    required BaseRepository repository,
+    required String mode,
+  }) async {
+    final data = await rootBundle.load(starterKitAsset);
+    final tempDir = await getTemporaryDirectory();
+    final file = File('${tempDir.path}/beecount-starter-kit-lite.zip');
+    await file.writeAsBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      flush: true,
+    );
+    return importPackage(
+      filePath: file.path,
+      repository: repository,
+      mode: mode,
+    );
   }
 
   /// 导入分类包

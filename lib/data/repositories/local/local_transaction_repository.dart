@@ -404,8 +404,9 @@ class LocalTransactionRepository implements TransactionRepository {
       cardLastFour: s.cardLastFour,
       note: s.note,
       syncId: s.syncId,
-      hidden: s.hidden,
-      excludeFromTotal: s.excludeFromTotal,
+      // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧个人状态,
+      // 不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+      hidden: false,
     );
   }
 
@@ -501,6 +502,16 @@ class LocalTransactionRepository implements TransactionRepository {
   static const _uuid = Uuid();
 
   @override
+  Future<Transaction?> getReimbursementIncomeForExpense(int expenseId) async {
+    final rows = await (db.select(db.transactions)
+          ..where((t) => t.reimbursementOfTxId.equals(expenseId))
+          ..orderBy([(t) => d.OrderingTerm.desc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.firstOrNull;
+  }
+
+  @override
   Future<int> addTransaction({
     required int ledgerId,
     required String type,
@@ -519,6 +530,10 @@ class LocalTransactionRepository implements TransactionRepository {
     int? recurringId,
     String? currencyCode,
     double? nativeAmount,
+    int reimbursementStatus = 0,
+    double reimbursedAmount = 0,
+    int? refundOfTxId,
+    int? reimbursementOfTxId,
   }) async {
     // v30:子仓收「已定值」直写;带折算的兜底(查账户/汇率)在聚合
     // LocalRepository 包装层(子仓拿不到汇率)。
@@ -540,6 +555,10 @@ class LocalTransactionRepository implements TransactionRepository {
           excludeFromBudget: d.Value(excludeFromBudget),
           currencyCode: d.Value(currencyCode),
           nativeAmount: d.Value(nativeAmount),
+          reimbursementStatus: d.Value(reimbursementStatus),
+          reimbursedAmount: d.Value(reimbursedAmount),
+          refundOfTxId: d.Value(refundOfTxId),
+          reimbursementOfTxId: d.Value(reimbursementOfTxId),
         ));
   }
 
@@ -658,6 +677,8 @@ class LocalTransactionRepository implements TransactionRepository {
     bool? excludeFromBudget,
     String? currencyCode,
     double? nativeAmount,
+    int? reimbursementStatus,
+    double? reimbursedAmount,
   }) async {
     // 处理 accountId 参数
     final d.Value<int?> accountIdValue;
@@ -695,6 +716,12 @@ class LocalTransactionRepository implements TransactionRepository {
         nativeAmount: nativeAmount == null
             ? const d.Value.absent()
             : d.Value(nativeAmount),
+        reimbursementStatus: reimbursementStatus == null
+            ? const d.Value.absent()
+            : d.Value(reimbursementStatus),
+        reimbursedAmount: reimbursedAmount == null
+            ? const d.Value.absent()
+            : d.Value(reimbursedAmount),
       ),
     );
   }
@@ -839,31 +866,6 @@ class LocalTransactionRepository implements TransactionRepository {
     return _getTxJoinWithSharedHydration(q);
   }
 
-  d.Expression<bool> _ledgerDateFilter(
-    $TransactionsTable table,
-    int ledgerId,
-    TransactionDateRange? range,
-  ) {
-    final ledger = table.ledgerId.equals(ledgerId);
-    if (range == null) return ledger;
-    return ledger &
-        table.happenedAt.isBiggerOrEqualValue(range.start) &
-        table.happenedAt.isSmallerThanValue(range.endExclusive);
-  }
-
-  @override
-  Stream<int> watchTransactionCount({
-    required int ledgerId,
-    TransactionDateRange? range,
-  }) {
-    final transactions = db.transactions;
-    final count = transactions.id.count();
-    final query = db.selectOnly(transactions)
-      ..addColumns([count])
-      ..where(_ledgerDateFilter(transactions, ledgerId, range));
-    return query.watchSingle().map((row) => row.read(count) ?? 0).distinct();
-  }
-
   @override
   Future<
       List<
@@ -879,7 +881,9 @@ class LocalTransactionRepository implements TransactionRepository {
   }) {
     final q = (db.select(db.transactions)
           ..where((t) =>
-              _ledgerDateFilter(t, ledgerId, (start: start, endExclusive: end)))
+              t.ledgerId.equals(ledgerId) &
+              t.happenedAt.isBiggerOrEqualValue(start) &
+              t.happenedAt.isSmallerThanValue(end))
           ..orderBy([
             (t) => d.OrderingTerm(
                   expression: t.happenedAt,
@@ -1186,7 +1190,7 @@ class LocalTransactionRepository implements TransactionRepository {
       SELECT
         strftime('%Y-%m-%d', happened_at, 'unixepoch', 'localtime') as date,
         SUM(CASE WHEN type = 'income' AND exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as income,
-        SUM(CASE WHEN type = 'expense' AND exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as expense
+        SUM(CASE WHEN type = 'expense' AND exclude_from_stats = 0 THEN (CASE reimbursement_status WHEN 1 THEN 0 WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount) ELSE COALESCE(native_amount, amount) END) ELSE 0 END) as expense
       FROM transactions
       WHERE ledger_id = ?
         AND happened_at >= ?
@@ -1471,8 +1475,9 @@ class LocalTransactionRepository implements TransactionRepository {
               createdAt: DateTime.now(),
               updatedAt: DateTime.now(),
               syncId: s.syncId,
-              hidden: s.hidden,
-              excludeFromTotal: s.excludeFromTotal,
+              // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧
+              // 个人状态,不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+              hidden: false,
             );
           }
         }

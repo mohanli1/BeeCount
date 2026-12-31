@@ -29,7 +29,7 @@ void main() {
       'Cloud rules are edited on both clients and executed once by Cloud',
       (tester) async {
     final package = await PackageInfo.fromPlatform();
-    expect(package.packageName, 'com.tntlikely.beecount.qa');
+    expect(package.packageName, 'com.svjiu.beecount.qa');
     const resume = String.fromEnvironment('QA_RECURRING_RESULT');
     if (resume.isEmpty) {
       await registerQa(email);
@@ -37,7 +37,7 @@ void main() {
       expect((await qaRequest('GET', '/__qa__/identity'))['run_id'], runId);
     }
 
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setString('noteDisplayMode', 'note');

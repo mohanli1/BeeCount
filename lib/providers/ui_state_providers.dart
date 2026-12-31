@@ -13,7 +13,6 @@ import 'statistics_providers.dart';
 import 'budget_providers.dart';
 import 'font_scale_provider.dart';
 import 'update_providers.dart';
-import 'app_update_providers.dart';
 import 'smart_billing_providers.dart';
 import '../data/db.dart';
 import '../utils/month_range.dart';
@@ -43,12 +42,9 @@ final pendingNewTransactionTypeProvider = StateProvider<String?>((ref) => null);
 final pendingNewTransactionCategoryIdProvider =
     StateProvider<int?>((ref) => null);
 
-// beecount://open?page=... 深链的待处理目标页面（assets/budget/detail/ai_tasks），
+// beecount://open?page=... 深链的待处理目标页面（assets/budget/detail），
 // 配合 AppLinkAction.open 使用
 final pendingOpenPageProvider = StateProvider<String?>((ref) => null);
-
-// beecount://open?page=ai_tasks&taskId=... 携带的可选任务 ID
-final pendingOpenTaskIdProvider = StateProvider<String?>((ref) => null);
 
 // 首页滚动到顶部触发器（每次改变值时触发滚动）
 final homeScrollToTopProvider = StateProvider<int>((ref) => 0);
@@ -221,16 +217,11 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
       ref.watch(noteHistoryPreferencesInitProvider.future),
       ref.watch(smartBillingAutoTagsInitProvider.future),
       ref.watch(smartBillingAutoAttachmentInitProvider.future),
-      ref.watch(smartBillingBackgroundModeInitProvider.future),
-      ref.watch(smartBillingReviewBeforeSaveInitProvider.future),
       ref.watch(incomeExpenseColorSchemeInitProvider.future),
       ref.watch(displayNameInitProvider.future),
       ref.watch(baseCurrencyInitProvider.future),
       ref.watch(headerSkinInitProvider.future),
       ref.watch(securityInitProvider.future),
-      // APK 渠道的升级提醒只恢复本地缓存（无网络），首页首帧即带结果。
-      // 延后一个事件再启动：Riverpod 不允许在 provider 初始化期间修改其他 provider。
-      Future<void>(() => ref.read(appUpdateStateProvider.notifier).loadCached()),
     ]);
     logger.info(tag,
         '基础配置初始化完成: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
@@ -417,7 +408,7 @@ final aiAssistantEnabledProvider =
   final prefs = await SharedPreferences.getInstance();
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
-  return prefs.getBool(AIConstants.keyAiBillExtractionEnabled) ?? false; // 默认关闭，与 AIConfigNotifier 一致
+  return prefs.getBool(AIConstants.keyAiBillExtractionEnabled) ?? true; // 默认开启
 });
 
 class AIAssistantSetter {

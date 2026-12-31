@@ -7,13 +7,9 @@ import 'package:flutter_ai_kit/flutter_ai_kit.dart';
 ///
 /// 支持智谱AI的GLM系列模型
 ///
-/// 示例:
-/// ```dart
-/// final provider = ZhipuGLMProvider(
-///   apiKey: 'your_api_key',
-///   model: 'glm-4.6v-flash', // 默认使用免费的glm-4.6v-flash
-/// );
-/// ```
+/// v0.9.3：新增可选 [trace] 回调（App 层注入，同时写 App logger 与
+/// bg_share.log）与完整 HTTP/解析阶段日志；默认超时缩短为
+/// connect 15s / send 30s / receive 45s（小于后台服务 90s 总超时）。
 class ZhipuGLMProvider implements AIProvider<String, String> {
   @override
   String get id => 'zhipu_glm_$model';
@@ -30,7 +26,7 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
   /// API密钥
   final String apiKey;
 
-  /// 模型名称（默认: glm-4-flash 免费）
+  /// 模型名称（默认: glm-4.6v-flash）
   final String model;
 
   /// 温度参数（0.0 - 1.0，越低越确定性）
@@ -44,14 +40,17 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
 
   late final Dio _dio;
 
-  /// 连接超时（默认 30s）
+  /// 连接超时（默认 15s）
   final Duration connectTimeout;
 
-  /// 接收超时（默认 60s，对齐 app 层 OpenAI 兼容路径）
+  /// 接收超时（默认 45s，必须小于后台服务 90s 总超时）
   final Duration receiveTimeout;
 
-  /// 发送超时（默认 60s，上传 base64 大图/音频时有用）
+  /// 发送超时（默认 30s，上传 base64 大图时使用）
   final Duration sendTimeout;
+
+  /// v0.9.3 诊断 trace（stage, message）；默认 null，不影响原有调用方。
+  final void Function(String stage, String message)? trace;
 
   ZhipuGLMProvider({
     required this.apiKey,
@@ -59,15 +58,22 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
     this.temperature = 0.1,
     this.imageFile,
     this.audioFile,
-    this.connectTimeout = const Duration(seconds: 30),
-    this.receiveTimeout = const Duration(seconds: 60),
-    this.sendTimeout = const Duration(seconds: 60),
+    this.connectTimeout = const Duration(seconds: 15),
+    this.receiveTimeout = const Duration(seconds: 45),
+    this.sendTimeout = const Duration(seconds: 30),
+    this.trace,
   }) {
     _dio = Dio(BaseOptions(
       connectTimeout: connectTimeout,
       receiveTimeout: receiveTimeout,
       sendTimeout: sendTimeout,
     ));
+  }
+
+  void _trace(String stage, String message) {
+    try {
+      trace?.call(stage, message);
+    } catch (_) {}
   }
 
   @override
@@ -87,10 +93,18 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
   @override
   Future<AIResult<String>> execute(AITask<String, String> task) async {
     final startTime = DateTime.now();
+    final sw = Stopwatch()..start();
 
     try {
+      _trace(
+        'glm.execute.start',
+        'model=$model hasImage=${imageFile != null} hasAudio=${audioFile != null}',
+      );
+      _trace('glm.prepare.start', 'model=$model textChars=${task.input.length}');
+
       // 准备消息内容
       final messageContent = await _prepareMessageContent(task.input);
+      _trace('glm.prepare.done', 'elapsed=${sw.elapsedMilliseconds}ms');
 
       // 构建消息列表
       final messages = <Map<String, dynamic>>[];
@@ -99,7 +113,8 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
       if (audioFile != null) {
         messages.add({
           'role': 'system',
-          'content': '你是一个专业的账单信息提取助手。用户会提供语音输入和提取要求，你必须严格按照要求返回JSON格式的结果，不要返回其他任何文字或解释。'
+          'content':
+              '你是一个专业的账单信息提取助手。用户会提供语音输入和提取要求，你必须严格按照要求返回JSON格式的结果，不要返回其他任何文字或解释。'
         });
       }
 
@@ -120,6 +135,14 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
       }).toList();
 
       print('🔍 [GLM] 请求: model=$model, messages=${simplifiedMessages.length}条, temperature=$temperature');
+      _trace(
+        'glm.http.start',
+        'model=$model url=https://open.bigmodel.cn/api/paas/v4/chat/completions '
+            'connectTimeout=${connectTimeout.inSeconds}s '
+            'sendTimeout=${sendTimeout.inSeconds}s '
+            'receiveTimeout=${receiveTimeout.inSeconds}s '
+            'messages=${messages.length}',
+      );
 
       final response = await _dio.post(
         'https://open.bigmodel.cn/api/paas/v4/chat/completions',
@@ -134,10 +157,36 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
         },
       );
 
-      print('📦 [GLM] 响应数据: ${jsonEncode(response.data)}');
+      final status = response.statusCode;
+      _trace(
+        'glm.http.status',
+        'glm.http.status=${status ?? 0} elapsed=${sw.elapsedMilliseconds}ms',
+      );
 
-      final content = response.data['choices'][0]['message']['content'];
-      final tokens = response.data['usage']['total_tokens'];
+      final rawData = response.data;
+      print('📦 [GLM] 响应数据: ${jsonEncode(rawData)}');
+      _trace(
+        'glm.parse.start',
+        'responseType=${rawData.runtimeType} elapsed=${sw.elapsedMilliseconds}ms',
+      );
+      final dynamic data = rawData is String ? jsonDecode(rawData) : rawData;
+      final content = data['choices'][0]['message']['content'];
+      final tokens = data['usage']?['total_tokens'];
+      final finishReason = data['choices'][0]['finish_reason'];
+      if (content is! String) {
+        throw FormatException('GLM response missing choices[0].message.content');
+      }
+      // V0.9.10：空/短响应时没有原文就无法判断是模型返回空数组、被截断还是拒识，
+      // 这里保留前 240 字符到后台日志（转义换行）。
+      final contentPreview = content.length > 240
+          ? '${content.substring(0, 240)}…'
+          : content;
+      _trace(
+        'glm.parse.done',
+        'contentChars=${content.length} tokens=$tokens '
+            'finishReason=$finishReason elapsed=${sw.elapsedMilliseconds}ms '
+            'content=${jsonEncode(contentPreview)}',
+      );
 
       return AIResult.success(
         content,
@@ -149,6 +198,14 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
         ),
       );
     } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final body = e.response?.data?.toString() ?? '';
+      final preview = body.length > 300 ? '${body.substring(0, 300)}...' : body;
+      _trace(
+        'glm.http.error',
+        'glm.http.error=${e.type}: ${e.message} status=$status '
+            'elapsed=${sw.elapsedMilliseconds}ms body=$preview',
+      );
       print('❌ [GLM] DioException: ${e.type} - ${e.message}');
       if (e.response != null) {
         print('❌ [GLM] 响应状态码: ${e.response?.statusCode}');
@@ -160,6 +217,10 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
         metadata: AIResultMetadata(providerName: name),
       );
     } catch (e, stackTrace) {
+      _trace(
+        'glm.error',
+        'glm.error=${e.runtimeType}: $e elapsed=${sw.elapsedMilliseconds}ms',
+      );
       print('❌ [GLM] Exception: $e');
       print('❌ [GLM] Stack trace: $stackTrace');
       return AIResult.failure(
@@ -195,6 +256,10 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
     print('📝 [GLM] 准备消息内容，文本长度: ${text.length}');
     print('📝 [GLM] 音频文件: ${audioFile?.path ?? "无"}');
     print('📝 [GLM] 图片文件: ${imageFile?.path ?? "无"}');
+    _trace(
+      'glm.prepare.content',
+      'textChars=${text.length} image=${imageFile?.path ?? "none"} audio=${audioFile?.path ?? "none"}',
+    );
 
     final List<Map<String, dynamic>> content = [];
 
@@ -202,6 +267,7 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
     if (audioFile != null) {
       try {
         final audioBytes = await audioFile!.readAsBytes();
+        _trace('audio.bytes', 'audio.bytes=${audioBytes.length}');
         final base64Audio = base64Encode(audioBytes);
 
         // 检测音频格式（GLM API 支持 wav 和 mp3）
@@ -222,6 +288,7 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
           }
         });
       } catch (e) {
+        _trace('audio.error', '${e.runtimeType}: $e');
         print('⚠️ [GLM] 音频编码失败: $e');
       }
     }
@@ -230,7 +297,12 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
     if (imageFile != null) {
       try {
         final imageBytes = await imageFile!.readAsBytes();
+        _trace(
+          'image.bytes',
+          'image.bytes=${imageBytes.length} path=${imageFile!.path}',
+        );
         final base64Image = base64Encode(imageBytes);
+        _trace('glm.image.base64', 'base64Chars=${base64Image.length}');
 
         // 检测图片格式
         final extension = imageFile!.path.split('.').last.toLowerCase();
@@ -250,7 +322,10 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
           }
         });
       } catch (e) {
+        // v0.9.3：图片读/编码失败必须显式失败，不能静默变成纯文本请求。
+        _trace('glm.image.error', '${e.runtimeType}: $e');
         print('⚠️ [GLM] 图片编码失败: $e');
+        rethrow;
       }
     }
 
@@ -270,6 +345,7 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
     // 如果有多模态内容，返回数组
     if (content.isNotEmpty) {
       print('📝 [GLM] 返回多模态内容数组（${content.length}个块）');
+      _trace('glm.prepare.content', 'contentBlocks=${content.length}');
       return content;
     }
 
@@ -281,19 +357,28 @@ class ZhipuGLMProvider implements AIProvider<String, String> {
   String _parseDioError(DioException e) {
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
+        return '网络连接超时（15s）';
       case DioExceptionType.sendTimeout:
+        return '上传图片超时（30s）';
       case DioExceptionType.receiveTimeout:
-        return 'Request timeout';
+        return 'AI 响应超时（45s）';
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
-        final message = e.response?.data?['error']?['message'];
-        return 'API error ($statusCode): ${message ?? "Unknown error"}';
+        final rawData = e.response?.data;
+        String? message;
+        if (rawData is Map) {
+          final err = rawData['error'];
+          if (err is Map && err['message'] != null) {
+            message = err['message'].toString();
+          }
+        }
+        return 'AI 服务错误（$statusCode）：${message ?? "Unknown error"}';
       case DioExceptionType.cancel:
-        return 'Request cancelled';
+        return '请求已取消';
       case DioExceptionType.connectionError:
-        return 'Connection error: ${e.message}';
+        return '网络不可用：${e.message ?? "连接失败"}';
       default:
-        return 'Network error: ${e.message}';
+        return '网络错误：${e.message ?? e.type.name}';
     }
   }
 }

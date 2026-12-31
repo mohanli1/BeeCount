@@ -1,71 +1,4 @@
 {
-  "galleryBatchTitle": "Multi-image billing",
-  "gallerySelected": "Selected {total} images",
-  "@gallerySelected": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "galleryComplete": "Bills saved",
-  "galleryResult": "Batch results",
-  "galleryRetryOne": "Retry image {index}",
-  "@galleryRetryOne": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "galleryRetrying": "Retrying recognition",
-  "galleryRetryDetail": "Image {index} · Saved bills will not be duplicated",
-  "@galleryRetryDetail": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "galleryProgress": "Processed {done} of {total} images",
-  "@galleryProgress": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "gallerySummary": "Recorded bills from {success} of {total} images. Saved {bills} bills.",
-  "@gallerySummary": {
-    "placeholders": {
-      "success": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      },
-      "bills": {
-        "type": "int"
-      }
-    }
-  },
-  "galleryImageIssue": "Image {index}: {issue}",
-  "@galleryImageIssue": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      },
-      "issue": {
-        "type": "String"
-      }
-    }
-  },
-  "galleryRecognitionFailed": "Recognition failed.",
-  "galleryAttachmentFailed": "Bill saved, but the attachment could not be saved.",
-  "galleryRetry": "Retry failed recognition",
   "agentQueryFlowCount": "{flow} · {count} transactions",
   "@agentQueryFlowCount": {
     "placeholders": {
@@ -294,9 +227,9 @@
       }
     }
   },
-  "aiConsentTitle": "Before using cloud AI",
-  "aiConsentBody": "Cloud AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; BeeCount itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. By agreeing, you consent to the data sharing above.",
-  "aiConsentAgree": "Agree",
+  "aiConsentTitle": "Before enabling AI features",
+  "aiConsentBody": "AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; BeeCount itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.",
+  "aiConsentAgree": "Agree & enable",
   "aboutPrivacyPolicy": "Privacy Policy",
   "aboutChangelog": "Changelog",
   "appTitle": "Bee Accounting",
@@ -1187,6 +1120,7 @@
     }
   },
   "categoryShare": "Share Categories",
+  "categoryStarterKit": "Import built-in starter pack",
   "categoryImport": "Import Categories",
   "categoryClearUnused": "Clear Unused Categories",
   "categoryClearUnusedTitle": "Clear Unused Categories",
@@ -1496,35 +1430,7 @@
   "authErrorWeakPassword": "Password is too simple, please include letters and numbers, at least 6 characters.",
   "importSelectCsvFile": "Please select a file to import (CSV/TSV/XLSX supported)",
   "exportTitle": "Export",
-  "exportDescription": "Export transactions from the selected ledger to CSV.",
-  "exportDateRange": "Time range",
-  "exportAllDates": "All time",
-  "exportThisMonth": "This month",
-  "exportLastMonth": "Last month",
-  "exportCustomDates": "Custom",
-  "exportCustomDateRangeTitle": "Custom time range",
-  "exportCountingTransactions": "Counting transactions…",
-  "exportRetryCount": "Retry",
-  "exportCountFailed": "Couldn’t count the transactions.",
-  "exportEmptyRange": "There are no transactions in this period. The CSV will contain the header row.",
-  "exportCountedButton": "{count, plural, =1{Export 1 transaction} other{Export {count} transactions}}",
-  "@exportCountedButton": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "exportCountedShareButton": "{count, plural, =1{Export & share 1 transaction} other{Export & share {count} transactions}}",
-  "@exportCountedShareButton": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
+  "exportDescription": "Supported export types:\n• Transactions (Income/Expense/Transfer)\n• Categories\n• Accounts\n\nClick the button below to select save location and export current ledger to CSV file.",
   "exportButtonIOS": "Export and Share",
   "exportButtonAndroid": "Export Data",
   "exportSavedTo": "Saved to: {path}",
@@ -1674,7 +1580,7 @@
   "updateDownloadFailedTitle": "Download Failed",
   "updateGoToGitHub": "Go to GitHub",
   "updateCannotOpenLink": "Cannot open link",
-  "updateManualVisit": "Please manually visit in browser:\\nhttps://github.com/TNT-Likely/BeeCount/releases",
+  "updateManualVisit": "Please manually visit in browser:\\nhttps://github.com/mohanli1/beecount-fork/releases",
   "updateNoLocalApkTitle": "No Update Package Found",
   "updateInstallPackageTitle": "Install Update Package",
   "updateMultiplePackagesTitle": "Found Multiple Update Packages",
@@ -2246,7 +2152,7 @@
   "iosAutoManualConfigTitle": "Manual Setup (Advanced)",
   "iosAutoManualConfigDesc": "If one-tap import isn't available, follow these steps to create the shortcut manually.",
   "aiSettingsTitle": "AI Assistant",
-  "aiSettingsSubtitle": "Manage AI providers and capability bindings",
+  "aiSettingsSubtitle": "Configure AI models and recognition strategy",
   "aiEnableTitle": "Enable AI Assistant",
   "aiEnableSubtitle": "Use AI vision to recognize bill screenshots, extract amount, merchant, time, and support natural language conversation",
   "aiEnableToastOn": "AI Assistant enabled",
@@ -2341,6 +2247,25 @@
     }
   },
   "autoBillingNotifySuccessSingleBodyDefault": "Record created automatically",
+  "autoBillingNotifySuccessSingleBodyCategory": "Category: {category}",
+  "autoBillingNotifySuccessSingleBodyCategoryNote": "Category: {category} · Note: {note}",
+  "@autoBillingNotifySuccessSingleBodyCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "@autoBillingNotifySuccessSingleBodyCategoryNote": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
   "aiOcrNoLedger": "Ledger not found",
   "aiBillingRateMissingHint": "⚠️ No {currency} rate available — recorded 1:1 for now; use “Reconvert” on the stats page to fix.",
   "@aiBillingRateMissingHint": {
@@ -2492,15 +2417,10 @@
   "aboutRelatedProducts": "More Products",
   "aboutBeeAssets": "BeeAssets",
   "aboutBeeAssetsSubtitle": "Visualize your full asset portfolio",
-  "aboutBeeAssetsIntro": "BeeCount focuses on daily cash flow; BeeAssets is its open-source sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown. Free and open source, encrypted on your device, with no personal data uploaded.",
+  "aboutBeeAssetsIntro": "BeeCount focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.",
   "aboutBeeDNS": "BeeDNS",
   "aboutBeeDNSSubtitle": "Simple and efficient DNS management tool",
   "aboutBeeDNSIntro": "Got domains across Cloudflare and Aliyun? BeeDNS unifies them in one place: batch edit records, A/AAAA toggles, resolution migration, subdomain bulk management — no more switching between provider consoles.",
-  "aboutSunkept": "Sunkept",
-  "aboutSunkeptSubtitle": "Countdowns and anniversaries",
-  "aboutSunkeptIntro": "Add widgets to your Home Screen. On iPhone, you can also use Live Activities.",
-  "aboutSunkeptAndroidBetaGuide": "1. Tap Send Email, add your Google Play email address, and send.\n2. Once approved, open the test page with that account and select Become a tester.\n3. Install Sunkept from Google Play.",
-  "aboutSunkeptJoinAndroidBeta": "Open Google Play test page",
   "productPromoAndroidTitle": "Request Beta Access",
   "productPromoAndroidMessage": "This app is still in closed testing on Google Play — invitation only.\n\nHow to apply: email us with your Google account address (required) and a brief use case (optional). We'll reply within 1-3 days and add you to the beta whitelist.",
   "productPromoOpenStore": "Open in App Store",
@@ -2563,6 +2483,19 @@
     }
   },
   "logCenterResetFilters": "Reset filters and view all",
+  "logShareModeCompact": "Compact",
+  "logShareModeFull": "Full",
+  "logShareCompactHint": "Keeps the key steps and errors from the last 3 recognition runs so failures and successes can be compared.",
+  "logShareCompactScope": "Compact diagnostics: {count} key entries from recent runs.",
+  "@logShareCompactScope": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logShareCopy": "Copy compact diagnostics",
+  "logShareCopied": "Copied",
   "logShareTitle": "Share logs",
   "logShareScope": "All {count} log entries will be shared as recorded.",
   "@logShareScope": {
@@ -2981,7 +2914,7 @@
   "aiPromptEditTitle": "Prompt Editor",
   "aiPromptEditSubtitle": "Customize AI bill recognition prompt",
   "aiPromptAdvancedSettings": "Advanced Settings",
-  "aiAdvancedSettingsDesc": "Customize the bill recognition prompt",
+  "aiAdvancedSettingsDesc": "Model selection, strategy, local model, prompt",
   "aiPromptEditEntry": "Prompt Editor",
   "aiPromptEditEntryDesc": "Customize AI bill recognition prompt, shareable with others",
   "aiPromptVariables": "Variables",
@@ -3141,32 +3074,6 @@
   "budgetMonthlyBudget": "Monthly Budget",
   "budgetUsed": "Used",
   "budgetRemaining": "Remaining",
-  "budgetReserveToggle": "Reserve recurring expenses for this period",
-  "budgetReserved": "Reserved for recurring expenses",
-  "budgetDisposable": "Available to spend",
-  "budgetReserveUnavailable": "Recurring expenses cannot be estimated right now",
-  "budgetReserveDetails": "Details",
-  "budgetReserveTitle": "Reserved expenses",
-  "budgetReservePending": "Not yet posted",
-  "budgetReserveCount": "{count} scheduled · Total",
-  "budgetReserveTotal": "Total",
-  "budgetReserveEmpty": "No pending recurring expenses this period",
-  "budgetReserveNoItems": "Only the reserved total is available from this server.",
-  "@budgetReserveCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "budgetReserveDays": "{days} days left, including today",
-  "@budgetReserveDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "budgetDaysRemaining": "{days} days remaining",
   "@budgetDaysRemaining": {
     "placeholders": {
@@ -4761,14 +4668,6 @@
   "v4RecordingCategorySortRecent": "Recent",
   "v4RecordingCategorySortHint": "Recent uses transaction dates in the current ledger",
   "v4RecordingCalculationHint": "Calculate with + − × ÷",
-  "v4RecordingActualAmount": "Recorded amount: {amount}",
-  "@v4RecordingActualAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "v4RecordingSaveNext": "Save & add another",
   "v4RecordingClearAmount": "Clear amount",
   "v4RecordingSelectCategory": "Choose a category",
@@ -4884,7 +4783,7 @@
   "welcomeRestoreCategoriesTags": "Categories and tags",
   "welcomeRestoreSettings": "App settings and preferences",
   "welcomeAttachmentRestoreTitle": "Bring your memories back, too.",
-  "welcomeAttachmentRestoreDescription": "Restore the attachment files. Import your ledger CSV or sync from the cloud to link them to their transactions.",
+  "welcomeAttachmentRestoreDescription": "Restore receipts and their transaction links, or import them later.",
   "welcomeAttachmentBackupDescription": "TAR.GZ · Receipts, screenshots and attachments",
   "welcomeImportAttachmentsContinue": "Import attachments and finish",
   "v4QuickAddSlideHint": "Hold, slide to an action, and release",
@@ -6174,664 +6073,225 @@
   "analyticsCategoryUnspecified": "Unspecified",
   "categoryDetailBackToFamily": "View all",
   "categoryDetailDirectOnlyHint": "Direct transactions only",
-  "updateBannerAction": "Update",
-  "updateAvailablePill": "New {version}",
-  "@updateAvailablePill": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "agentRecordNotSaved": "This transaction was not saved. Please try again.",
-  "aiCloudConsentRequired": "Choose a cloud provider in AI Settings and consent to data sharing.",
-  "aiOnDeviceProvider": "On-device",
-  "aiOnDeviceModelSize": "Text model · about {size}",
-  "@aiOnDeviceModelSize": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceBaseSize": "Base model · about {size}",
-  "@aiOnDeviceBaseSize": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceBaseRemoveConfirm": "Removing the base model pauses on-device text and image understanding. Download it again to resume.",
-  "aiOnDeviceVisionTitle": "Vision extension",
-  "aiOnDeviceVisionSize": "About {size} · requires the base model",
-  "@aiOnDeviceVisionSize": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceVisionNeedsBase": "Download the base model first.",
-  "aiOnDeviceVisionDownload": "Download vision extension",
-  "aiOnDeviceVisionTest": "Test image understanding",
-  "aiOnDeviceVisionTestPassed": "Test passed. The on-device model recognized the sample image.",
-  "aiOnDeviceVisionRemove": "Remove vision extension",
-  "aiOnDeviceVisionRemoveConfirm": "Removing the vision extension pauses on-device image understanding. Download it again to resume.",
-  "aiOnDeviceVisionChooseHint": "Choose On device under Image understanding to recognize bills offline.",
-  "aiOnDeviceVisionRecovery": "On-device image understanding is unavailable. Check the base model and vision extension in AI Settings, or choose another image provider.",
-  "aiOnDeviceInvalidImage": "Couldn't read this image. Choose another image and try again.",
-  "aiOnDeviceSpeechSize": "Speech model · about {size}",
-  "@aiOnDeviceSpeechSize": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceSpeechDownload": "Download speech model",
-  "aiOnDeviceSpeechTest": "Test speech to text",
-  "aiOnDeviceSpeechTestPassed": "Sample transcript: {transcript}",
-  "@aiOnDeviceSpeechTestPassed": {
-    "placeholders": {
-      "transcript": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceSpeechRemove": "Remove speech model",
-  "aiOnDeviceSpeechRemoveConfirm": "Removing the speech model pauses on-device transcription. Download it again to resume.",
-  "aiOnDeviceSpeechChooseHint": "Select On-device under Capability Binding → Speech to Text. Select On-device for Text Chat as well to record expenses entirely offline.",
-  "aiOnDeviceSpeechRecovery": "On-device transcription is unavailable. Check the speech model in AI Settings or select another speech provider.",
-  "aiOnDeviceInvalidAudio": "Couldn't read the recording. Please record a new clip.",
-  "aiOnDevicePending": "Download required",
-  "aiOnDeviceDownloading": "Downloading model",
-  "aiOnDevicePaused": "Download paused",
-  "aiOnDeviceVerifying": "Verifying model file",
-  "aiOnDeviceReady": "Ready",
-  "aiOnDeviceDownloadFailed": "Download interrupted. Check your connection and try again.",
-  "aiOnDeviceIntegrityFailed": "Model verification failed. Download the model again.",
-  "aiOnDeviceStorageFailed": "Couldn't access the model. Check available storage and try again.",
-  "aiOnDeviceDownload": "Download model",
-  "aiOnDeviceResume": "Resume download",
-  "aiOnDevicePause": "Pause",
-  "aiOnDeviceRemove": "Remove model",
-  "aiOnDeviceRemoveConfirm": "Removing the model frees storage. If you selected on-device, download it again to continue or choose another provider.",
-  "aiOnDeviceTest": "Test model",
-  "aiOnDeviceTestPassed": "Test passed. The on-device model completed the sample tool call.",
-  "aiOnDeviceDownloadHint": "Once installed, the model can run text chat offline.",
-  "aiOnDeviceChooseHint": "Select On-device under Capability Binding → Text Chat to use this model in the AI assistant.",
-  "aiOnDeviceUnsupported": "On-device models are unavailable on this device or app build.",
-  "aiOnDeviceRecovery": "The on-device model is unavailable. Check the model in AI Settings or select another text provider.",
-  "aiOnDeviceContextTooLong": "This conversation is too long for the on-device model. Shorten your request or start a new chat.",
-  "aiOnDeviceTimedOut": "The on-device model timed out. Try again.",
-  "aiOnDeviceFailed": "The on-device model couldn't complete the request. Try again.",
-  "aiOnDeviceSourceTitle": "Download Source",
-  "aiOnDeviceSourceRow": "{source} · switches to the next site if one is unreachable",
-  "@aiOnDeviceSourceRow": {
-    "placeholders": {
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceSourceAutomatic": "Automatic",
-  "aiOnDeviceSourceAutomaticHint": "Uses the site that worked last time",
-  "aiOnDeviceSourceModelScope": "ModelScope",
-  "aiOnDeviceSourceModelScopeHint": "Reachable from mainland China without a proxy",
-  "aiOnDeviceSourceHuggingFace": "Hugging Face",
-  "aiOnDeviceSourceHuggingFaceHint": "Where the model authors publish the files",
-  "aiOnDeviceConnectingSource": "Connecting to {source}…",
-  "@aiOnDeviceConnectingSource": {
-    "placeholders": {
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceDownloadSource": "Source: {source}",
-  "@aiOnDeviceDownloadSource": {
-    "placeholders": {
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "smartBillingGroupAiAndTasks": "AI & Tasks",
-  "smartBillingGroupExecution": "Recognition & Saving",
-  "smartBillingGroupAutomation": "System Automation",
-  "smartBillingGroupPreferences": "Bookkeeping Preferences",
-  "smartBillingGroupGuide": "Usage Guide",
-  "smartBillingGuideAccordionTitle": "How to Trigger",
-  "smartBillingGuideAccordionSubtitle": "Long-press the bottom \"Add\" button for camera, gallery, or voice",
-  "smartBillingBackgroundModeTitle": "Run silently in background",
-  "smartBillingBackgroundModeDesc": "Return immediately after picking media or speaking; get notified when done",
-  "smartBillingReviewModeTitle": "Review before saving",
-  "smartBillingReviewModeDesc": "Auto-save is on by default; enable to hold AI results in the Task Center for review",
-  "smartBillingModeSummaryDefault": "Active: Foreground · Auto-save (default)\nWaits in a dialog and saves automatically; tap \"Background\" if it takes long.",
-  "smartBillingModeSummaryBgAuto": "Active: Background · Auto-save\nReturns immediately and saves in the background with a notification; errors stay retryable in Task Center.",
-  "smartBillingModeSummaryFgReview": "Active: Foreground · Review before saving\nHolds recognized entries in the AI Task Center for review before writing to the ledger.",
-  "smartBillingModeSummaryBgReview": "Active: Background · Review before saving\nNever blocks the UI; notifies you when ready to review receipts/transcripts and confirm in Task Center.",
-  "smartBillingAiStatusEnabled": "Enabled",
-  "smartBillingAiStatusDisabled": "Disabled",
-  "smartBillingAutoStatusOn": "On",
-  "smartBillingAutoStatusOff": "Off",
-  "aiTaskCenterTitle": "AI Task Center",
-  "aiTaskCenterSubtitle": "Background progress, pending confirmations, and 7-day history",
-  "aiTaskBadgePending": "{count} to review",
-  "@aiTaskBadgePending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskBadgeRunning": "{count} running",
-  "@aiTaskBadgeRunning": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskBadgeFailed": "{count} failed",
-  "@aiTaskBadgeFailed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskBadgeHistory": "7-day history",
-  "aiTaskTabPending": "Review",
-  "aiTaskTabRunning": "Running",
-  "aiTaskTabAnomaly": "Issues",
-  "aiTaskTabDone": "Done",
-  "aiTaskHomeBannerPendingTitle": "{count} AI bill(s) to confirm",
-  "@aiTaskHomeBannerPendingTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskHomeBannerPendingDetail": "Tap to check receipt or transcript and save",
-  "aiTaskHomeBannerPendingWithRunning": "{runningCount} more running in background",
-  "@aiTaskHomeBannerPendingWithRunning": {
-    "placeholders": {
-      "runningCount": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskHomeBannerRunningTitle": "AI recognizing in background ({count})",
-  "@aiTaskHomeBannerRunningTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskHomeBannerRunningDetail": "{source} · You can keep using the app",
-  "@aiTaskHomeBannerRunningDetail": {
-    "placeholders": {
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskHomeBannerFailedTitle": "{count} AI task(s) need attention",
-  "@aiTaskHomeBannerFailedTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskHomeBannerFailedDetail": "Retry or record manually with the original receipt",
-  "aiTaskHomeBannerGoReview": "Review",
-  "aiTaskHomeBannerView": "View",
-  "aiTaskSourceImage": "Gallery",
-  "aiTaskSourceCamera": "Camera",
-  "aiTaskSourceVoice": "Voice",
-  "aiTaskSourceScreenshot": "Screenshot",
-  "aiTaskSourceShare": "Shared Image",
-  "aiTaskSourceShortcut": "Shortcut",
-  "aiTaskStageQueued": "Queued ({ahead} ahead)",
-  "@aiTaskStageQueued": {
-    "placeholders": {
-      "ahead": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskStagePreparing": "Preparing input…",
-  "aiTaskStageTranscribing": "Transcribing audio…",
-  "aiTaskStageInferring": "Extracting bill details…",
-  "aiTaskStageMatching": "Matching category & account…",
-  "aiTaskRunningHintReview": "Results will wait in Review; you can leave this page",
-  "aiTaskRunningHintAuto": "Will auto-save and notify you; you can leave this page",
-  "aiTaskQueueSerialHint": "Runs serially to keep device memory safe",
-  "aiTaskEvidenceImageTitle": "Original receipt saved locally",
-  "aiTaskEvidenceImageSubtitle": "Tap to inspect · Attached automatically on save",
-  "aiTaskEvidenceImageNoAttach": "Tap to inspect original image",
-  "aiTaskEvidenceVoiceSubtitle": "Voice transcript · Verify before saving",
-  "aiTaskEvidenceTextSubtitle": "Original shortcut text",
-  "aiTaskWarningFallbackCategory": "Fallback category",
-  "aiTaskWarningMissingAccount": "No account matched",
-  "aiTaskWarningMissingRate": "No local FX rate (1:1)",
-  "aiTaskWarningPossibleDuplicate": "Possible duplicate",
-  "aiTaskWarningLedgerMissing": "Target ledger removed — please edit",
-  "aiTaskActionConfirm": "Confirm",
-  "aiTaskActionConfirmSelected": "Confirm ({count})",
-  "@aiTaskActionConfirmSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskActionConfirmAll": "Confirm All",
-  "aiTaskActionEdit": "Edit",
-  "aiTaskActionDiscard": "Ignore",
-  "aiTaskActionDiscardGroup": "Ignore All",
-  "aiTaskActionCancel": "Cancel",
-  "aiTaskActionRetry": "Retry",
-  "aiTaskActionManualBook": "Record Manually",
-  "aiTaskActionDelete": "Delete",
-  "aiTaskActionClearDone": "Clear History",
-  "aiTaskActionMoveToBackground": "Run in Background",
-  "aiTaskActionViewOriginal": "View Image",
-  "aiTaskBatchSummary": "{count} selected to confirm",
-  "@aiTaskBatchSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskBatchSub": "Saves to ledger and syncs immediately",
-  "aiTaskConfirmAllDialogTitle": "Confirm all pending bills?",
-  "aiTaskConfirmAllDialogBody": "{count} pending draft(s) will be written to your ledger and synced.",
-  "@aiTaskConfirmAllDialogBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskStatusFailedBadge": "Failed",
-  "aiTaskStatusNoBillBadge": "No bill detected",
-  "aiTaskStatusConfirmedBadge": "Confirmed",
-  "aiTaskStatusAutoBookedBadge": "Auto-saved",
-  "aiTaskStatusDiscardedBadge": "Ignored",
-  "aiTaskStatusCancelledBadge": "Cancelled",
-  "aiTaskNoBillReason": "No valid payment bill was detected in this input",
-  "aiTaskDoneRetentionHint": "Kept locally for 7 days, then cleaned automatically",
-  "aiTaskEmptyPendingTitle": "Nothing to review",
-  "aiTaskEmptyPendingDescReview": "Recognized AI drafts will appear here for quick confirmation or editing.",
-  "aiTaskEmptyPendingDescAuto": "Auto-save mode is active. Enable \"Review before saving\" in Smart Billing to hold results here.",
-  "aiTaskEmptyRunningTitle": "No active recognition tasks",
-  "aiTaskEmptyRunningDesc": "Enable \"Run silently in background\" to queue image or voice recognition without blocking the UI.",
-  "aiTaskEmptyAnomalyTitle": "No issues",
-  "aiTaskEmptyAnomalyDesc": "Timed-out, failed, or unrecognized items stay here so you can retry or record manually.",
-  "aiTaskEmptyDoneTitle": "No history in the last 7 days",
-  "aiTaskEmptyDoneDesc": "Confirmed, auto-saved, and ignored tasks are kept locally for 7 days.",
-  "aiTaskToastQueuedReview": "Queued in background; results will wait for review",
-  "aiTaskToastQueuedAuto": "Queued in background; will auto-save and notify you",
-  "aiTaskToastConfirmedCount": "Saved {count} bill(s)",
-  "@aiTaskToastConfirmedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskToastConfirmedPartial": "Saved {confirmed}, skipped {skipped} needing attention",
-  "@aiTaskToastConfirmedPartial": {
-    "placeholders": {
-      "confirmed": {
-        "type": "int"
-      },
-      "skipped": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskToastDiscarded": "Ignored and cleaned staged media",
-  "aiTaskToastRetried": "Re-queued for recognition",
-  "aiTaskToastRetryMediaMissing": "Original media is no longer available",
-  "aiTaskToastCancelled": "Recognition task cancelled",
-  "aiTaskToastDoneCleared": "History cleared",
-  "aiTaskToastPendingReady": "AI finished: {count} bill(s) ready to review",
-  "@aiTaskToastPendingReady": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskToastAutoBooked": "Auto-saved in background: {amount}",
-  "@aiTaskToastAutoBooked": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskToastFailed": "Background recognition failed; retry in Task Center",
-  "aiTaskEditorBannerVoice": "Transcript: {text}",
-  "@aiTaskEditorBannerVoice": {
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskEditorBannerImage": "{source} receipt attached automatically on save",
-  "@aiTaskEditorBannerImage": {
-    "placeholders": {
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskEditorBannerText": "Source text: {text}",
-  "@aiTaskEditorBannerText": {
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskNotifyChannelName": "AI Recognition Tasks",
-  "aiTaskNotifyChannelDesc": "Background AI progress, pending reviews, and auto-book results",
-  "aiTaskBgServiceTitle": "BeeCount is recognizing bills",
-  "aiTaskBgServiceBody": "{count} task(s) remaining in background queue",
-  "@aiTaskBgServiceBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskNotifyPendingTitle": "{count} AI bill(s) to confirm",
-  "@aiTaskNotifyPendingTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskNotifyPendingBody": "{amount} · {note}. Tap to review in Task Center",
-  "@aiTaskNotifyPendingBody": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "note": {
-        "type": "String"
-      }
-    }
-  },
-  "aiTaskNotifyTapToReview": "Tap to review in AI Task Center",
-  "aiTaskNotifyIosPausedTitle": "Background recognition paused",
-  "aiTaskNotifyIosPausedBody": "Open BeeCount to automatically resume remaining AI tasks",
-  "aiTaskErrorInterrupted": "Interrupted while the app was closed. Tap Retry to run again.",
-  "aiTaskErrorMediaMissing": "Original image or audio file is missing",
-  "aiTaskAccountUnmatched": "No account",
-  "storageAiTaskCache": "AI task cache",
-  "storageClearAiTaskCacheMessage": "Clears finished or expired AI task files ({size}). Active and pending tasks are kept safe.",
-  "@storageClearAiTaskCacheMessage": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "accountTypeDeposit": "Fixed Deposit",
-  "loanOverpayment": "Loan Overpayment",
-  "accountGroupDaily": "Daily Funds",
-  "accountGroupLiability": "Credit & Debt",
-  "accountGroupInvestment": "Investments & Savings",
-  "accountGroupFixedReceivable": "Fixed & Receivable",
-  "accountExcludeFromTotal": "Exclude from total assets",
-  "accountExcludeFromTotalDesc": "Excluded from net worth, total assets/liabilities, composition, and trends. Recording and transfers still work.",
-  "accountExcludedTag": "Excluded",
-  "accountExcludedSummaryCount": "{count} account(s) excluded from net worth",
-  "@accountExcludedSummaryCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "accountGroupHasExcluded": "Contains excluded",
-  "accountMoreAccountsCount": "More +{count}",
-  "@accountMoreAccountsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "accountGroupCollapsedHint": "Collapsed by default",
-  "accountReconcileUpdateMarketValue": "Update Value",
-  "accountReconcileUpdateValuation": "Update Valuation",
-  "accountReconcileUpdateDebt": "Update Debt",
-  "accountReconcileAdjustBalance": "Reconcile",
-  "accountReconcileActionRepay": "Repay / Transfer",
-  "accountReconcileActionCollect": "Collect / Lend",
-  "accountReconcileTargetLedger": "Ledger: {name}",
-  "@accountReconcileTargetLedger": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileSelectLedger": "Record adjustment in ledger",
-  "accountReconcileCategoryChip": "Category: {name}",
-  "@accountReconcileCategoryChip": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileExcludeStats": "Exclude from income/expense",
-  "accountReconcileExcludeBudget": "Exclude from budget",
-  "accountReconcileLoanInputHint": "Enter remaining debt as a positive amount (stored internally as a liability).",
-  "accountReconcileLoanOverpayNotice": "This loan now has a positive balance ({amount}), counted as an asset without offsetting other liabilities.",
-  "@accountReconcileLoanOverpayNotice": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "accountBalanceAdjustmentNote": "Balance adjustment: {oldBalance} → {newBalance}",
-  "@accountBalanceAdjustmentNote": {
-    "placeholders": {
-      "oldBalance": {
-        "type": "String"
-      },
-      "newBalance": {
-        "type": "String"
-      }
-    }
-  },
-  "accountTypeSwitchAssetOnlyHint": "Asset types can be freely switched; cross-switching with liability types is disabled.",
-  "accountTypeSwitchLiabilityOnlyHint": "Liability types cannot switch directly to asset types.",
-  "accountLegacyFlowBannerTitle": "Upgrade check: {count} historical transaction(s) detected ({delta})",
-  "@accountLegacyFlowBannerTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "delta": {
-        "type": "String"
-      }
-    }
-  },
-  "accountLegacyFlowBannerBody": "Cloud sync is active, so opening balance was not modified silently. Choose how to reconcile this former valuation account:",
-  "accountLegacyFlowKeepOld": "Keep {amount}",
-  "@accountLegacyFlowKeepOld": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "accountLegacyFlowRecalc": "Use flows ({amount})",
-  "@accountLegacyFlowRecalc": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "accountSharedBalanceHidden": "Shared account",
-  "accountReconcileCreateDescExcludeBoth": "Also records a \"{category}\" transaction for audit history, excluded from income/expense and budget statistics.",
-  "@accountReconcileCreateDescExcludeBoth": {
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileCreateDescExcludeStats": "Also records a \"{category}\" transaction, excluded from income/expense statistics but included in budgets.",
-  "@accountReconcileCreateDescExcludeStats": {
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileCreateDescExcludeBudget": "Also records a \"{category}\" transaction, included in income/expense statistics but excluded from budgets.",
-  "@accountReconcileCreateDescExcludeBudget": {
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileCreateDescIncludeBoth": "Also records a \"{category}\" transaction, included in income/expense and budget statistics.",
-  "@accountReconcileCreateDescIncludeBoth": {
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReconcileNoWritableLedgerHint": "No owned ledger available. Only balance-only updates are supported until you create a personal ledger.",
-  "accountDetailNoOwnedLedgerHint": "No owned ledger available. Please create a personal ledger before recording transactions for this account.",
-  "accountIncludedInNetWorth": "Included in net worth, total assets/liabilities, composition, and net worth trends.",
-  "v4AssetsHiddenAllExcluded": "All hidden accounts below are excluded from net worth.",
-  "v4AssetsHiddenPartialIncluded": "Hidden accounts not marked as excluded remain included in net worth.",
-  "widgetGuideExpand": "Show steps",
-  "widgetGuideCollapse": "Hide",
-  "widgetAndroidRomTip": "Xiaomi HyperOS / MIUI tip: if BeeCount is not on the first tab, tap \"All\" at top-right and scroll to \"Android widgets\".",
-  "widgetCategoryAll": "All",
-  "widgetCategoryFlow": "Cash Flow",
-  "widgetCategoryAsset": "Assets & Budget",
-  "widgetCategoryHabit": "Quick & Habits",
-  "widgetHotzoneGlance": "Tap left for expense · right for income",
-  "widgetHotzoneQuickAdd": "Tap card to add an expense",
-  "widgetHotzoneDashboard": "Tap top for details · bottom button to add",
-  "widgetHotzoneNetWorth": "Tap to open assets overview",
-  "widgetHotzoneBudget": "Tap to open budget details",
-  "widgetHotzoneRecent": "Tap to view transactions",
-  "widgetHotzoneRhythm": "Tap to view insights",
-  "widgetHotzoneBeeTrail": "Tap to record and light today's hex",
-  "widgetStageWallpaper": "Wallpaper",
-  "widgetStageWhite": "White",
-  "widgetGridLabel": "Grid {grid}",
-  "@widgetGridLabel": {
-    "placeholders": {
-      "grid": {
-        "type": "String"
-      }
-    }
-  },
-  "widgetRhythmLess": "Less",
-  "widgetRhythmMore": "More",
-  "widgetBeeTrailActive": "Active",
-  "widgetRecentCount": "Last {count}",
-  "@widgetRecentCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "widgetBudgetDaysLeft": "{days}d left",
-  "@widgetBudgetDaysLeft": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "assetCompositionByType": "By type",
-  "assetCompositionByGroup": "By group",
-  "assetCompositionOtherCount": "Other ({count})",
-  "@assetCompositionOtherCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "assetCompositionGroupCount": "{count} groups",
-  "@assetCompositionGroupCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskHomeBannerPendingWithAnomaly": "{anomalyCount} issue(s) also need attention · Tap to review",
-  "@aiTaskHomeBannerPendingWithAnomaly": {
-    "placeholders": {
-      "anomalyCount": {
-        "type": "int"
-      }
-    }
-  },
-  "aiTaskBadgePendingAndAnomaly": "{pendingCount} pending · {anomalyCount} issue(s)",
-  "@aiTaskBadgePendingAndAnomaly": {
-    "placeholders": {
-      "pendingCount": {
-        "type": "int"
-      },
-      "anomalyCount": {
-        "type": "int"
-      }
-    }
-  },
-  "aiOnDeviceTestStatusPassed": "Passed",
-  "aiOnDeviceTestStatusFailed": "Failed",
-  "aiOnDeviceTestInputLabel": "Test Input",
-  "aiOnDeviceTestOutputLabel": "Model Output",
-  "aiOnDeviceTestExpectedHint": "Expected: {expected}",
-  "@aiOnDeviceTestExpectedHint": {
-    "placeholders": {
-      "expected": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceSpeechTestInput": "Built-in Chinese sample audio ({sample})",
-  "@aiOnDeviceSpeechTestInput": {
-    "placeholders": {
-      "sample": {
-        "type": "String"
-      }
-    }
-  },
-  "aiOnDeviceVisionTestImageLabel": "224×224 solid color test image",
-  "accountReconcileLedgerLabel": "Target Ledger",
-  "accountReconcileCategoryLabel": "Adjustment Category",
-  "accountReconcileSelectCategory": "Select Adjustment Category"
+  "reimbursement": "Reimbursement",
+  "reimbursementNone": "Not reimbursed",
+  "reimbursementPending": "Pending",
+  "reimbursementDone": "Reimbursed",
+  "reimbursementAdvancePending": "Advance pending",
+  "reimbursementReceivedAmount": "Received",
+  "reimbursementTitle": "Reimbursements",
+  "reimbursementAll": "All",
+  "reimbursementPendingTotal": "Pending total",
+  "reimbursementEmpty": "No reimbursement records",
+  "reimbursementEmptyHint": "In the recording sheet, choose a status in the always-visible Reimbursement row to manage it here",
+  "reimbursementMarkDone": "Mark reimbursed",
+  "reimbursementReceivedHint": "Amount actually received (blank = fully reimbursed)",
+  "budgetPeriodRangeLabel": "Budget period",
+  "budgetStatTypeLabel": "Stat type",
+  "budgetStatExpense": "Expense",
+  "budgetStatIncome": "Income",
+  "budgetNameLabel": "Budget name",
+  "budgetNameHint": "Optional",
+  "budgetCategoryMultiHint": "Select categories, none = total budget",
+  "budgetTxAmountLabel": "Transaction amount",
+  "budgetTxAmountAny": "Any",
+  "budgetRepeatLabel": "Repeat budget",
+  "budgetRepeatTimes": "Repeat count",
+  "budgetRepeatHint": "Repeats the same budget forward by the period length for the given count",
+  "budgetTimesUnit": "x",
+  "budgetSelectAll": "Select all",
+  "budgetDone": "Done",
+  "budgetCategoryTitle": "Budget categories",
+  "budgetTxAmountRange": "Range",
+  "budgetTxMinHint": "Min amount",
+  "budgetTxMaxHint": "Max amount",
+  "budgetPeriodInvalid": "End month cannot be earlier than start month",
+  "budgetAmountRangeInvalid": "Invalid amount range",
+  "budgetTotalDefaultName": "Total budget",
+  "budgetIncomeAchieved": "Achieved",
+  "budgetIncomeRemaining": "To goal",
+  "budgetIncomeCategoryTitle": "Income budgets",
+  "budgetIncomeTotalDefaultName": "Income goal",
+  "loanTitle": "Loans",
+  "loanCenterTitle": "Loans & Borrowing",
+  "loanCenterSubtitle": "Track what you lent and borrowed. Loans never count as income or expense.",
+  "loanLend": "Lend out",
+  "loanBorrow": "Borrow",
+  "loanTabLend": "Lend · they owe me",
+  "loanTabBorrow": "Borrow · I owe them",
+  "loanLendHint": "Money leaves your account and comes back later. It is not an expense.",
+  "loanBorrowHint": "Money enters your account and is paid back later. It is not income.",
+  "loanCounterparty": "Counterparty",
+  "loanCounterpartyHint": "Who did you lend to / borrow from?",
+  "loanCounterpartyRequired": "Enter the counterparty",
+  "loanDueDateOptional": "Due date (optional)",
+  "loanDueDateClear": "Clear",
+  "loanDuePrefix": "Due",
+  "loanSaveSuccess": "Loan recorded",
+  "loanSaveFailed": "Couldn't save the loan",
+  "loanSelectFundsAccountHint": "Select the account that pays or receives the money",
+  "loanPendingCollection": "To collect",
+  "loanPendingRepayment": "To repay",
+  "loanOutstanding": "Outstanding",
+  "loanSettled": "Settled",
+  "loanPartiallyCollected": "Partially collected",
+  "loanPartiallyRepaid": "Partially repaid",
+  "loanRecordCollection": "Record collection",
+  "loanRecordRepayment": "Record repayment",
+  "loanCollectTitle": "Record collection",
+  "loanRepayTitle": "Record repayment",
+  "loanAmountLabel": "Amount",
+  "loanAmountTooLarge": "Amount cannot exceed the outstanding balance",
+  "loanAmountInvalid": "Enter an amount greater than 0",
+  "loanSettleFull": "Settle in full",
+  "loanAccountLabel": "Account",
+  "loanDateLabel": "Date",
+  "loanNoteLabel": "Note",
+  "loanEventOpeningLend": "Loan issued",
+  "loanEventOpeningBorrow": "Loan received",
+  "loanEventCollect": "Collected",
+  "loanEventRepay": "Repaid",
+  "loanEventHistory": "History",
+  "loanDetailTitle": "Loan details",
+  "loanDetailRecords": "Records",
+  "loanEditTitle": "Edit loan",
+  "loanEditSaved": "Loan updated",
+  "loanDeleteTitle": "Delete this loan?",
+  "loanDeleteMessage": "The principal and every repayment transaction linked to this loan will also be deleted. This cannot be undone.",
+  "loanDeleted": "Loan deleted",
+  "loanEmptyTitle": "No loans yet",
+  "loanEmptyMessage": "Record money you lent or borrowed and track what is still outstanding. It will not be counted as income or expense.",
+  "loanNew": "New loan",
+  "loanOverdue": "Overdue",
+  "loanRepaySuccess": "Repayment recorded",
+  "loanCollectSuccess": "Collection recorded",
+  "loanPrincipal": "Principal",
+  "loanCollectedAmount": "Collected",
+  "loanRepaidAmount": "Repaid",
+  "loanFilterAll": "All",
+  "loanFilterLend": "Lent",
+  "loanFilterBorrow": "Borrowed",
+  "loanFilterSettled": "Settled",
+  "loanUnsupportedShared": "Loans are not available in shared ledgers you joined.",
+  "loanChooseAccountFirst": "Select a funds account first",
+  "loanAccountLendPrefix": "Lent to ",
+  "loanAccountBorrowPrefix": "Borrowed from ",
+  "loanCollectAccountLabel": "Receiving account",
+  "loanRepayAccountLabel": "Paying account",
+  "loanNetPosition": "Net position",
+  "loanFundsAccount": "Funds account",
+  "reimbursementManage": "Manage",
+  "reimbursementEntryEmpty": "No pending advances",
+  "reimbursementGoRecord": "Record an advance",
+  "accountTypePayable": "Payable",
+  "loanManagedInCenter": "This entry belongs to a loan. Manage it in Loans and Borrowing.",
+  "recordingNoteLabel": "Note",
+  "recordingAttachmentLabel": "Attachment",
+  "recordingSaveNextShort": "Save & add",
+  "transferTypeWithdraw": "Withdraw",
+  "transferTypeCashOut": "Cash out",
+  "transferTypeWithdrawal": "Withdrawal",
+  "transferTypeDeposit": "Deposit",
+  "transferTypeCreditCardRepayment": "Credit card repayment",
+  "transferTypeInvestmentBuy": "Investment purchase",
+  "transferTypeInvestmentRedeem": "Investment redemption",
+  "transferCategoryLabel": "Transfer category",
+  "budgetFilterAll": "All budgets",
+  "budgetFilterExpense": "Expense budgets",
+  "budgetFilterIncome": "Income budgets",
+  "budgetFilterTotal": "Total budgets",
+  "budgetFilterCategory": "Category budgets",
+  "budgetFilterTypeLabel": "Budget type",
+  "budgetPeriodPrev": "Previous period",
+  "budgetPeriodNext": "Next period",
+  "budgetEmptyFiltered": "No budgets match this filter",
+  "budgetDetailTitle": "Budget details",
+  "budgetTransactionsTitle": "Transactions",
+  "budgetTransactionsEmpty": "No transactions in this budget for this period",
+  "budgetTransferTitle": "Budget transfer",
+  "budgetTransferEntryUnit": " budget transfers",
+  "budgetTransferEmpty": "No budget transfers yet",
+  "budgetTransferFrom": "From budget",
+  "budgetTransferTo": "To budget",
+  "budgetTransferNoBudget": "No budget",
+  "budgetTransferAmount": "Transfer amount",
+  "budgetTransferAmountHint": "Enter an amount greater than 0",
+  "budgetTransferNote": "Note",
+  "budgetTransferNoteHint": "Optional",
+  "budgetTransferPeriod": "Period",
+  "budgetTransferCreateTitle": "New budget transfer",
+  "budgetTransferSaveSuccess": "Budget transfer saved",
+  "budgetTransferDeleteConfirm": "Delete this budget transfer?",
+  "budgetTransferDeleteSuccess": "Budget transfer deleted",
+  "budgetTransferInvalidPair": "Choose two different budgets (at least one real budget)",
+  "budgetTransferExceeds": "Amount exceeds the available budget",
+  "budgetDetailBase": "Base budget",
+  "budgetDetailTransfersIn": "Transferred in",
+  "budgetDetailTransfersOut": "Transferred out",
+  "budgetDetailEffective": "Budget this period",
+  "budgetDetailRange": "Active period",
+  "budgetDetailTransfers": "Transfers this period",
+  "budgetGuideTitle": "How it works",
+  "budgetGuide1": "Tap a budget to view details, transactions, transfer, edit or delete it.",
+  "budgetGuide2": "Budgets are grouped by period, target and stat type.",
+  "budgetGuide3": "The home budget panel prefers the total budget; without one, it sums the top-level budgets.",
+  "budgetGuide4": "For repeated budgets, view the performance of all periods on the budget details page.",
+  "budgetGuide5": "For repeated budgets, adjust one period without changing the base amount or repeat rule by transferring budget in or out.",
+  "budgetGuide6": "The monthly period follows the ledger's month start day set in the ledger settings.",
+  "budgetGuide7": "Long press a budget card to drag and reorder it.",
+  "budgetDetailNotFound": "Budget not found",
+  "budgetSwitchPeriod": "Switch period",
+  "budgetTransferNoTargets": "No budgets available for this period",
+  "budgetTransferBudgetPickerTitle": "Select budget",
+  "budgetTransferPeriodFixedHint": "Applies only to the selected period",
+  "budgetReorderHint": "Drag to reorder",
+  "budgetRangeForever": "Ongoing",
+  "budgetPeriodProgressTitle": "Period",
+  "budgetDetailPeriods": "All periods",
+  "budgetTrackManage": "Customize",
+  "budgetTrackSettingsTitle": "Customize budget tracking",
+  "budgetTrackSettingsIntro": "Choose which budgets appear in Budget tracking on the home page. You can also add custom budgets with a name, amount, period and category. Settings are stored on this device per ledger and never change your budgets or transactions.",
+  "budgetTrackExistingTitle": "Existing budgets",
+  "budgetTrackDailyBudget": "Independent daily budget",
+  "budgetTrackDailyNotSet": "Not set (set it from the budget ring on Home)",
+  "budgetTrackPerDay": "Daily",
+  "budgetTrackPerMonth": "Monthly",
+  "budgetTrackAllExpense": "All expenses",
+  "budgetTrackNoBudgetsHint": "No budgets yet. Add one on the Budget page or create a custom budget.",
+  "budgetTrackCustomSection": "Custom budgets",
+  "budgetTrackAddCustom": "Add custom budget",
+  "budgetTrackCustomEmpty": "No custom budgets yet",
+  "budgetTrackCustomNote": "Custom budgets are only for home tracking. They are not written to the budget table or synced to the cloud.",
+  "budgetTrackName": "Name",
+  "budgetTrackNameHint": "e.g. Dining daily budget",
+  "budgetTrackAmount": "Amount",
+  "budgetTrackPeriod": "Period",
+  "budgetTrackCategory": "Category",
+  "budgetTrackCategoryAll": "All expenses (any category)",
+  "budgetTrackAddCustomTitle": "Add custom budget",
+  "budgetTrackEditCustomTitle": "Edit custom budget",
+  "budgetTrackInvalidName": "Please enter a name",
+  "budgetTrackInvalidAmount": "Enter an amount greater than 0",
+  "budgetTrackDeleteCustomTitle": "Delete this custom budget?",
+  "budgetTrackDeleteCustomBody": "This only removes the home tracking item; existing budgets and transactions are not affected.",
+  "budgetTrackEmptyTracked": "No tracked budgets yet. Open the Budget page or use Manage above to add one.",
+  "budgetTrackGoBudget": "Open Budget page",
+  "budgetTrackCategoryDeleted": "Category deleted",
+  "budgetTrackDailyLabel": "Daily budget",
+  "budgetTrackMonthlyLabel": "Monthly budget",
+  "budgetTrackSelectCategory": "Select category",
+  "autoBillingProgressChannelName": "Background recognition progress",
+  "autoBillingProgressChannelDescription": "Quiet progress updates while recognizing screenshots; no sound or vibration",
+  "refundAction": "Refund / Partial refund",
+  "refundSheetTitle": "Refund amount",
+  "refundAmountHint": "Refund amount this time",
+  "refundMaxLabel": "Max refundable",
+  "refundInvalidAmount": "Enter an amount greater than 0 and no more than the refundable balance",
+  "refundCreated": "Recorded as refund income",
+  "refundNotePrefix": "Refund · ",
+  "refundFullyRefunded": "Fully refunded",
+  "transactionDetailRefunded": "Refunded",
+  "transactionDetailRemainingRefundable": "Remaining refundable",
+  "transactionDetailRefundOf": "Original expense",
+  "refundOriginalMissing": "Original expense no longer exists"
 }

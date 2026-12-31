@@ -240,7 +240,10 @@ void main() {
     expect(target!.ledgerId, isNot(own));
     expect(target.amount, 0.31);
     expect(cloud.snapshots.downloads, ['new-shared']);
-    expect(cloud.pullCalls, isEmpty);
+    // v0.7：新账本水合后会从事件日志补放该账本携带扩展信息的原始 change
+    // （预算扩展字段 / 报销字段 / 自定义实体）；只允许 since=0 的只读重放，
+    // 不能推进普通增量 cursor，也不能动已有账本的数据（见下面 oldTransactions）。
+    expect(cloud.pullCalls.every((call) => call.since == 0), isTrue);
     expect(await engine.appCursor.read(), 77);
     expect(engine.syncCalls, [own.toString()]);
     expect(container!.read(lastSyncErrorProvider), isNull);
@@ -264,7 +267,8 @@ void main() {
         () async => (await db.select(db.transactions).get()).length > 1);
     expect(cloud.snapshots.downloads, ['new-shared']);
     expect(engine.syncCalls, isEmpty);
-    expect(cloud.pullCalls, isEmpty);
+    // v0.7：新账本水合后补放该账本原始 change（since=0），不推进 cursor。
+    expect(cloud.pullCalls.every((call) => call.since == 0), isTrue);
     expect(await engine.appCursor.read(), 77);
     expect((await rows('transactions')).where((row) => row['ledger_id'] == own),
         oldTransactions);
@@ -383,7 +387,8 @@ void main() {
     expect((await rows('transactions')).where((row) => row['ledger_id'] == own),
         oldTransactions);
     expect(engine.syncCalls, [own.toString()]);
-    expect(cloud.pullCalls, isEmpty);
+    // v0.7：成功水合的新账本补放原始 change（since=0）；损坏快照不会触发补放。
+    expect(cloud.pullCalls.every((call) => call.since == 0), isTrue);
   });
 
   test('provider rebuild preserves existing bootstrap single flight', () async {

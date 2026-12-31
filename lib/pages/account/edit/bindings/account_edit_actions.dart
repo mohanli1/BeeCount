@@ -20,19 +20,20 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
   bool _balanceLoaded = true;
   bool _balanceLoadFailed = false;
   bool _creditOverpayment = false;
-  bool _loanOverpayment = false;
-  bool _canToggleLoanOverpayment = false;
-  bool _excludeFromTotal = false;
   double? _loadedCurrentBalance;
   bool _isNameDuplicate = false;
   String? _nameErrorText;
-  late AccountGroup _typeGroup;
+  // 账户类型 Tab：0 = 日常账户，1 = 估值账户
+  int _typeTab = 0;
+  /// 自定义图标（`svg:` / `md:` 前缀）；null = 跟随账户类型。
+  String? _selectedIcon;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.account?.name ?? '');
-    final hasEditableCurrentBalance = widget.account != null;
+    final hasEditableCurrentBalance =
+        widget.account != null && !isValuationOnlyType(widget.account!.type);
     _balanceLoaded = !hasEditableCurrentBalance;
     _initialBalanceController = TextEditingController(
       text: !hasEditableCurrentBalance &&
@@ -53,10 +54,10 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
     _noteController = TextEditingController(text: widget.account?.note ?? '');
     _selectedType = widget.account?.type ?? 'cash';
     _selectedCurrency = widget.account?.currency ?? 'CNY';
+    _selectedIcon = widget.account?.icon;
     _billingDay = widget.account?.billingDay;
     _paymentDueDay = widget.account?.paymentDueDay;
-    _excludeFromTotal = widget.account?.excludeFromTotal ?? false;
-    _typeGroup = getAccountGroup(_selectedType);
+    _typeTab = isValuationOnlyType(_selectedType) ? 1 : 0;
     if (hasEditableCurrentBalance) _loadEditableCurrentBalance();
     _loadReminderSettings();
   }
@@ -69,11 +70,9 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
       if (!mounted) return;
       setState(() {
         _loadedCurrentBalance = balance;
-        _creditOverpayment = _selectedType == 'credit_card' && balance > 0;
-        _loanOverpayment = _selectedType == 'loan' && balance > 0;
-        _canToggleLoanOverpayment = _selectedType == 'loan' && balance > 0;
+        _creditOverpayment = balance > 0;
         _initialBalanceController.text =
-            (isLiabilityType(_selectedType) ? balance.abs() : balance)
+            (_selectedType == 'credit_card' ? balance.abs() : balance)
                 .toStringAsFixed(2);
         _balanceLoaded = true;
       });
@@ -119,13 +118,41 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
 
   bool get isEditing => widget.account != null;
 
+  /// 图标行的副标题：当前选了什么。
+  String _iconLabel(BuildContext context) {
+    final icon = _selectedIcon;
+    if (icon == null || icon.isEmpty) return '跟随账户类型';
+    if (icon.startsWith('md:')) {
+      final key = icon.substring(3);
+      return accountMaterialIconLabels[key] ?? key;
+    }
+    if (icon.startsWith('brand:')) {
+      return accountBrandIcons[icon.substring(6)] ?? '品牌图标';
+    }
+    if (icon.startsWith('svg:')) {
+      return getAccountTypeLabel(context, icon.substring(4));
+    }
+    return '跟随账户类型';
+  }
+
+  Future<void> _pickIcon() async {
+    if (_saving) return;
+    final picked = await showAccountIconPicker(
+      context,
+      type: _selectedType,
+      current: _selectedIcon,
+    );
+    if (!mounted || picked == null) return; // null = 取消
+    setState(() => _selectedIcon = picked.isEmpty ? null : picked);
+  }
+
   String? _validateBalance(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty && !isEditing) return null;
     final parsed = double.tryParse(text);
     if (parsed == null ||
         !parsed.isFinite ||
-        (isLiabilityType(_selectedType) && parsed < 0)) {
+        (_selectedType == 'credit_card' && parsed < 0)) {
       return AppLocalizations.of(context).creditCardAmountInvalid;
     }
     return null;
@@ -137,35 +164,83 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
           ? l10n.creditCardOverpayment
           : l10n.creditCardOwed;
     }
-    if (_selectedType == 'loan') {
-      return _loanOverpayment
-          ? l10n.loanOverpayment
-          : l10n.valuationCurrentDebt;
-    }
-    if (isEditing) return l10n.accountBalance;
-    if (isValuationStyleAccountType(_selectedType) &&
-        _selectedType != 'deposit' &&
-        _selectedType != 'receivable') {
-      return l10n.valuationCurrentValue;
+    if (isValuationOnlyType(_selectedType)) {
+      return isLiabilityType(_selectedType)
+          ? l10n.valuationCurrentDebt
+          : l10n.valuationCurrentValue;
     }
     return l10n.accountInitialBalance;
   }
 
   String _getInitialBalanceHint(AppLocalizations l10n) {
-    if (_selectedType == 'credit_card') {
-      return _creditOverpayment
-          ? l10n.creditCardOverpaymentHint
-          : l10n.creditCardDebtHint;
+    if (isValuationOnlyType(_selectedType)) {
+      return isLiabilityType(_selectedType)
+          ? l10n.valuationDebtHint
+          : l10n.valuationAccountHint;
     }
-    if (_selectedType == 'loan') {
-      return l10n.valuationDebtHint;
+    switch (_selectedType) {
+      case 'credit_card':
+        return _creditOverpayment
+            ? l10n.creditCardOverpaymentHint
+            : l10n.creditCardDebtHint;
+      default:
+        return l10n.accountInitialBalanceHint;
     }
-    if (isValuationStyleAccountType(_selectedType) &&
-        _selectedType != 'deposit' &&
-        _selectedType != 'receivable') {
-      return l10n.valuationAccountHint;
-    }
-    return l10n.accountInitialBalanceHint;
+  }
+
+  Future<bool?> _promptBalanceAdjustmentChoice({
+    required double currentBalance,
+    required double targetBalance,
+    required AppLocalizations l10n,
+  }) async {
+    final difference = targetBalance - currentBalance;
+    final symbol = getCurrencySymbol(_selectedCurrency);
+    String amount(double value) =>
+        '${value < 0 ? '−' : ''}$symbol${value.abs().toStringAsFixed(2)}';
+    final signedDifference =
+        '${difference > 0 ? '+' : difference < 0 ? '−' : ''}'
+        '$symbol${difference.abs().toStringAsFixed(2)}';
+    var createTransaction = false;
+    return showBeeSheet<bool>(context,
+        title: l10n.accountBalanceAdjustmentTitle,
+        child: StatefulBuilder(builder: (sheetContext, setChoice) {
+      return SingleChildScrollView(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(l10n.accountBalanceAdjustmentChooseAction,
+            style: TextStyle(
+                fontSize: 12, color: Theme.of(sheetContext).hintColor)),
+        const SizedBox(height: 16),
+        BeeAccountBalanceAdjustment(
+            currentLabel: l10n.accountBalanceCurrent,
+            currentAmount: amount(currentBalance),
+            targetLabel: l10n.accountBalanceAfterAdjustment,
+            targetAmount: amount(targetBalance),
+            differenceLabel: l10n.accountBalanceDifference,
+            differenceAmount: signedDifference,
+            differenceColor: difference > 0
+                ? BeeTokens.success(sheetContext)
+                : difference < 0
+                    ? BeeTokens.error(sheetContext)
+                    : BeeTokens.textSecondary(sheetContext),
+            options: [
+              BeeBalanceAdjustmentOption(
+                  createTransaction: false,
+                  title: l10n.accountBalanceAdjustmentOnly,
+                  description: l10n.accountBalanceAdjustmentOnlyMessage,
+                  confirmLabel: l10n.accountBalanceAdjustmentConfirmOnly),
+              BeeBalanceAdjustmentOption(
+                  createTransaction: true,
+                  title: l10n.accountBalanceAdjustmentCreate,
+                  description: l10n.accountBalanceAdjustmentCreateMessage,
+                  confirmLabel: l10n.accountBalanceAdjustmentConfirmCreate),
+            ],
+            createTransaction: createTransaction,
+            onModeChanged: (value) =>
+                setChoice(() => createTransaction = value),
+            onConfirm: (value) => Navigator.pop(sheetContext, value)),
+      ]));
+    }));
   }
 
   void _retryEditableCurrentBalance() {
@@ -201,39 +276,38 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
     }
   }
 
-  /// 切换账户类型：保留有符号余额与表单草稿字段，避免误触切类型清空信用卡/银行卡输入；
-  /// 保存时按最终类型决定是否持久化或清空对应字段。
+  /// 切换账户类型：复用旧逻辑——离开信用卡/银行卡时清空对应字段。
   void _selectType(String type) {
     setState(() {
       final oldType = _selectedType;
       if (oldType != type &&
-          (isLiabilityType(oldType) || isLiabilityType(type))) {
+          (oldType == 'credit_card' || type == 'credit_card')) {
         final parsed = double.tryParse(_initialBalanceController.text);
         if (parsed != null) {
           final signed = oldType == 'credit_card'
               ? (_creditOverpayment ? parsed : -parsed)
-              : oldType == 'loan'
-                  ? (_loanOverpayment ? parsed : -parsed.abs())
-                  : parsed;
-          if (type == 'credit_card') {
-            _creditOverpayment = signed > 0;
-            _loanOverpayment = false;
-            _initialBalanceController.text = signed.abs().toStringAsFixed(2);
-          } else if (type == 'loan') {
-            _creditOverpayment = false;
-            _loanOverpayment = isEditing && signed > 0;
-            _canToggleLoanOverpayment =
-                _canToggleLoanOverpayment || _loanOverpayment;
-            _initialBalanceController.text = signed.abs().toStringAsFixed(2);
-          } else {
-            _creditOverpayment = false;
-            _loanOverpayment = false;
-            _initialBalanceController.text = signed.toStringAsFixed(2);
-          }
+              : parsed;
+          _creditOverpayment = signed > 0;
+          _initialBalanceController.text =
+              (type == 'credit_card' ? signed.abs() : signed)
+                  .toStringAsFixed(2);
         }
       }
       _selectedType = type;
-      _typeGroup = getAccountGroup(type);
+      if (oldType == 'credit_card' && type != 'credit_card') {
+        _creditLimitController.clear();
+        _billingDay = null;
+        _paymentDueDay = null;
+        _billingDayRule = CreditBillingDayRule.nextCycle;
+        _reminderEnabled = false;
+      }
+      final wasBankOrCredit =
+          oldType == 'bank_card' || oldType == 'credit_card';
+      final isBankOrCredit = type == 'bank_card' || type == 'credit_card';
+      if (wasBankOrCredit && !isBankOrCredit) {
+        _bankNameController.clear();
+        _cardLastFourController.clear();
+      }
     });
   }
 
@@ -280,10 +354,11 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
         initialBalance = enteredBalance == 0
             ? 0
             : (_creditOverpayment ? enteredBalance : -enteredBalance);
-      } else if (_selectedType == 'loan') {
-        initialBalance = enteredBalance == 0
-            ? 0
-            : (_loanOverpayment ? enteredBalance : -enteredBalance.abs());
+      }
+
+      // 贷款类型：用户输入正数，存储为负数
+      if (_selectedType == 'loan' && initialBalance > 0) {
+        initialBalance = -initialBalance;
       }
 
       // 信用卡字段
@@ -293,7 +368,6 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
           ? double.parse(creditLimitText)
           : null;
 
-      int? extraSyncLedgerId;
       if (isEditing) {
         // 检查币种是否变化
         String? currencyToUpdate;
@@ -311,28 +385,28 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
           currencyToUpdate = _selectedCurrency;
         }
 
+        var balanceNeedsUpdate = false;
+        var createBalanceAdjustment = false;
         final targetBalance = initialBalance;
-        final currentBalance = await repo.getAccountBalance(widget.account!.id);
-        if (!mounted) return;
-        AccountReconcileDecision? reconcileDecision;
-        // Metadata saves must not overwrite transactions added meanwhile.
-        if ((targetBalance - (_loadedCurrentBalance ?? currentBalance)).abs() >=
-            0.0000001) {
-          reconcileDecision = await showAccountBalanceConfirmSheet(
-            context,
-            repo: repo,
-            accountId: widget.account!.id,
-            accountType: _selectedType,
-            currency: _selectedCurrency,
-            currentBalance: currentBalance,
-            targetBalance: targetBalance,
-            preferredLedgerId: widget.ledgerId,
-          );
-          if (!mounted || reconcileDecision == null) return;
+        if (!isValuationOnlyType(widget.account!.type) &&
+            !isValuationOnlyType(_selectedType)) {
+          final currentBalance =
+              await repo.getAccountBalance(widget.account!.id);
+          if (!mounted) return;
+          // Metadata saves must not overwrite transactions added meanwhile.
+          if ((targetBalance - (_loadedCurrentBalance ?? currentBalance))
+                  .abs() >=
+              0.0000001) {
+            final choice = await _promptBalanceAdjustmentChoice(
+              currentBalance: currentBalance,
+              targetBalance: targetBalance,
+              l10n: AppLocalizations.of(context),
+            );
+            if (!mounted || choice == null) return;
+            balanceNeedsUpdate = true;
+            createBalanceAdjustment = choice;
+          }
         }
-
-        final balanceNeedsUpdate = reconcileDecision != null;
-        final l10n = AppLocalizations.of(context);
 
         // 如果从信用卡切换到其他类型，清空信用卡字段
         final wasCreditCard = widget.account!.type == 'credit_card';
@@ -361,24 +435,19 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
             bankName: bankName ?? '',
             cardLastFour: cardLastFour ?? '',
             note: noteText,
-            excludeFromTotal: _excludeFromTotal,
+            // 图标:有值就写入;原本有图标、现在被清掉时才显式写 null,
+            // 避免「没动过图标」的保存白白改一列。
+            icon: _selectedIcon,
+            clearIcon: _selectedIcon == null &&
+                (widget.account!.icon?.isNotEmpty ?? false),
           );
 
-          if (reconcileDecision != null) {
+          if (balanceNeedsUpdate) {
             await repo.setAccountBalance(
-              ledgerId: reconcileDecision.ledgerId,
+              ledgerId: widget.ledgerId,
               accountId: widget.account!.id,
               targetBalance: targetBalance,
-              createBalanceAdjustment: reconcileDecision.createTransaction,
-              categoryId: reconcileDecision.categoryId,
-              excludeFromStats: reconcileDecision.excludeFromStats,
-              excludeFromBudget: reconcileDecision.excludeFromBudget,
-              note: reconcileDecision.createTransaction
-                  ? l10n.accountBalanceAdjustmentNote(
-                      formatReconcileAmount(currentBalance, _selectedCurrency),
-                      formatReconcileAmount(targetBalance, _selectedCurrency),
-                    )
-                  : null,
+              createBalanceAdjustment: createBalanceAdjustment,
             );
           }
         }
@@ -415,14 +484,17 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
           rethrow;
         }
         if (balanceNeedsUpdate) {
-          extraSyncLedgerId = reconcileDecision.ledgerId;
           ref.invalidate(accountStatsProvider(accountId));
+          ref.read(statsRefreshProvider.notifier).state++;
           ref.read(tagListRefreshProvider.notifier).state++;
         }
 
-        // 保存还款提醒（归属偏好已在 DB 写入前落盘）
+        // 保存还款提醒并刷新统计（归属偏好已在 DB 写入前落盘）
         if (touchedBillingRule) {
           await _saveReminderSettings(accountId);
+          if (!balanceNeedsUpdate) {
+            ref.read(statsRefreshProvider.notifier).state++;
+          }
         }
       } else {
         final isBankOrCredit =
@@ -449,7 +521,7 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
               ? cardLastFourText
               : null,
           note: noteText.isNotEmpty ? noteText : null,
-          excludeFromTotal: _excludeFromTotal,
+          icon: _selectedIcon,
         );
 
         // 保存还款提醒与账单日归属设置；若并发后台同步已在落盘前冻结/推送
@@ -473,16 +545,13 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
             }
           }
           await _saveReminderSettings(id);
+          ref.read(statsRefreshProvider.notifier).state++;
         }
       }
 
-      // 新建或编辑任何账户（含类型切换/初始余额/不计入总资产）均统一刷新资产统计与余额缓存
+      // 触发账本同步(后台异步,不阻塞页面关闭)
       if (mounted) {
-        ref.read(statsRefreshProvider.notifier).state++;
         PostProcessor.sync(ref, ledgerId: widget.ledgerId);
-        if (extraSyncLedgerId != null && extraSyncLedgerId != widget.ledgerId) {
-          PostProcessor.sync(ref, ledgerId: extraSyncLedgerId);
-        }
         Navigator.of(context).pop(true);
       }
     } catch (e) {
@@ -517,9 +586,8 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
       await repo.deleteAccount(widget.account!.id);
       await CreditCardBillingRuleStore.clear(widget.account!.id);
       if (mounted) {
-        ref.read(statsRefreshProvider.notifier).state++;
         PostProcessor.sync(ref, ledgerId: widget.ledgerId);
-        Navigator.pop(context, 'deleted');
+        Navigator.pop(context, true);
       }
     } catch (error) {
       if (mounted) {
@@ -599,13 +667,12 @@ mixin _AccountEditActions on ConsumerState<AccountEditPage> {
   }
 
   Future<void> _saveReminderSettings(int accountId) async {
-    final enabled = _selectedType == 'credit_card' && _reminderEnabled;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('cc_reminder_enabled_$accountId', enabled);
+    await prefs.setBool('cc_reminder_enabled_$accountId', _reminderEnabled);
     await prefs.setInt('cc_reminder_days_$accountId', _reminderDaysBefore);
 
     // 调度或取消提醒
-    if (enabled && _paymentDueDay != null) {
+    if (_reminderEnabled && _paymentDueDay != null) {
       await CreditCardReminderService.scheduleReminder(
         accountId: accountId,
         accountName: _nameController.text.trim(),

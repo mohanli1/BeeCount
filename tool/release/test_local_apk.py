@@ -340,13 +340,13 @@ class SourceAndArtifactRefusalTests(TemporaryCase):
         for manifest in ["E: instrumentation (line=2)",
                          "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff",
                          "A: android:testOnly(0x0101000f)=(type 0x12)0xffffffff",
-                         'A: android:name="com.tntlikely.beecount.qa.MainActivity"']:
+                         'A: android:name="com.svjiu.beecount.qa.MainActivity"']:
             with self.assertRaises(gate.GateError):
                 gate.manifest_gate(manifest)
 
     def test_missing_actual_manifest_fields_are_rejected(self):
         with self.assertRaises(gate.GateError):
-            gate.parse_badging("package: name='com.tntlikely.beecount' versionCode='226' versionName='4.0.0-beta.1'\n")
+            gate.parse_badging("package: name='com.svjiu.beecount' versionCode='226' versionName='4.0.0-beta.1'\n")
 
     def test_contaminated_archive_is_rejected_before_external_tools(self):
         # Deliberately invalid artifact: this is solely a refusal fixture, never a successful APK.

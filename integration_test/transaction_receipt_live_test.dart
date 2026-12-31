@@ -67,7 +67,7 @@ void main() {
       'receipt: production gestures, exports, immutable data and live Cloud round trip',
       (tester) async {
     expect((await PackageInfo.fromPlatform()).packageName,
-        'com.tntlikely.beecount.qa');
+        'com.svjiu.beecount.qa');
     expect(runId.startsWith('beecount-qa-'), isTrue);
     final identity = await api('GET', '/__qa__/identity');
     expect(identity['run_id'], runId);
@@ -78,7 +78,7 @@ void main() {
       'client_type': 'app',
       'device_name': runId,
     });
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setBool('account_feature_enabled', true);

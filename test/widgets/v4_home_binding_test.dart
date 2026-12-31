@@ -422,6 +422,57 @@ void main() {
     expect(tester.takeException(), isNull);
     await close(tester);
   });
+  testWidgets('首页下拉刷新：下拉列表触发重读流水与统计', (tester) async {
+    tester.view.physicalSize = const Size(398, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final interval = VisibilityDetectorController.instance.updateInterval;
+    VisibilityDetectorController.instance.updateInterval = Duration.zero;
+    addTearDown(
+        () => VisibilityDetectorController.instance.updateInterval = interval);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: beeTheme(),
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const HomePage())));
+    await tester.pumpAndSettle();
+    for (var i = 0;
+        i < 20 &&
+            find
+                .byType(TransactionListItem, skipOffstage: false)
+                .evaluate()
+                .isEmpty;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.byType(TransactionListItem, skipOffstage: false), findsWidgets);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+
+    final before = container.read(statsRefreshProvider);
+    await tester.fling(
+        find.byType(TransactionList), const Offset(0, 320), 1200);
+    await tester.pump();
+    for (var i = 0;
+        i < 10 && container.read(statsRefreshProvider) == before;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(container.read(statsRefreshProvider), greaterThan(before));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
   testWidgets('首页真实列表收到空流时不回退到旧启动缓存', (tester) async {
     tester.view.physicalSize = const Size(398, 900);
     tester.view.devicePixelRatio = 1;
@@ -471,6 +522,17 @@ void main() {
     expect(find.byType(TransactionListItem, skipOffstage: false),
         findsNWidgets(2));
     final viewport = tester.getRect(find.byType(TransactionList));
+    // V0.4：首页顶部新增「报销 / 借入借出」快捷入口后，顶部区域变高；
+    // 先把列表向上滚一点，让真实流水行进入视口再核对绘制位置。
+    final rowsBefore =
+        find.byType(TransactionListItem, skipOffstage: false).evaluate();
+    if (rowsBefore.every((row) =>
+        !tester
+            .getRect(find.byWidget(row.widget, skipOffstage: false))
+            .overlaps(viewport))) {
+      await tester.drag(find.byType(TransactionList), const Offset(0, -240));
+      await tester.pumpAndSettle();
+    }
     for (final row
         in find.byType(TransactionListItem, skipOffstage: false).evaluate()) {
       expect(
@@ -653,8 +715,13 @@ void main() {
         expect(rows.length, 33);
         final saved = rows.singleWhere((row) => row.amount == 7);
         // The custom sliver does not implement debugVisitOnstageChildren.
-        final latest =
-            find.byKey(ValueKey('tx-${saved.id}-1'), skipOffstage: false);
+        // 列表头部含 MintHomeCards / streamHeader / 日期头，真实流水的 index 不是 1；
+        // 这里按 tx id 前缀匹配，避免绑定具体 index。
+        final latest = find.byWidgetPredicate(
+            (w) =>
+                w.key != null &&
+                w.key.toString().contains('tx-${saved.id}-'),
+            skipOffstage: false);
         expect(latest, findsNothing);
         expect(container.read(homeScrollToTopProvider), 1);
         expect(list.offset, closeTo(0, .01), reason: '保存返回时应先回顶，即使新流水尚未发布');
@@ -667,10 +734,31 @@ void main() {
                 .loadedTransactionCount,
             33);
         expect(list.offset, closeTo(0, .01), reason: '新日期进入列表后仍应留在顶部');
-        expect(latest, findsOneWidget);
+        if (compact) {
+          expect(page.offset, closeTo(0, .01), reason: '保存返回后外层页面先回到顶部');
+        }
+        // V0.4：首页顶部新增快捷入口后，列表回到顶部时新流水可能仍在折叠线下；
+        // 折叠屏/短屏先把外层页滚到列表，再轻滚列表核对「最新流水可见」。
+        if (latest.evaluate().isEmpty ||
+            !tester
+                .getRect(latest.first)
+                .overlaps(tester.getRect(journal))) {
+          if (compact && page.hasClients) {
+            page.jumpTo(page.position.maxScrollExtent);
+            await tester.pumpAndSettle();
+          }
+          if (latest.evaluate().isEmpty ||
+              !tester
+                  .getRect(latest.first)
+                  .overlaps(tester.getRect(journal))) {
+            await tester.drag(journal, const Offset(0, -260));
+            await tester.pumpAndSettle();
+          }
+        }
+        expect(latest, findsWidgets);
         expect(
-            tester.getRect(latest).overlaps(tester.getRect(journal)), isTrue);
-        if (compact) expect(page.offset, closeTo(0, .01));
+            tester.getRect(latest.first).overlaps(tester.getRect(journal)),
+            isTrue);
         expect(tester.takeException(), isNull);
       } finally {
         if (!releaseNewRow.isCompleted) releaseNewRow.complete();

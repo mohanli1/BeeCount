@@ -125,7 +125,7 @@ class BillInfo {
     return BillInfo(
       amount: _parseDouble(json['amount']),
       time: _parseTime(json['time']),
-      note: json['note'] as String? ?? json['merchant'] as String?,
+      note: _parseNote(json['note'] ?? json['merchant']),
       category: json['category'] as String?,
       type: _parseBillType(json['type']),
       account: json['account'] as String?,
@@ -167,6 +167,32 @@ class BillInfo {
       return double.tryParse(cleaned);
     }
     return null;
+  }
+
+  /// 备注清洗：AI 常把“不知道”直接写成“未知/无/空”，这些占位词不能进账本
+  /// 和成功通知（否则通知显示“备注：未知”）；只按完整词匹配，避免误伤“无印良品”。
+  static String? _parseNote(dynamic value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    const placeholders = {
+      '未知',
+      '未知商户',
+      '无',
+      '空',
+      '暂无',
+      '未识别',
+      'unknown',
+      'n/a',
+      'na',
+      'none',
+      'null',
+      '-',
+      '--',
+      '—',
+    };
+    if (placeholders.contains(trimmed.toLowerCase())) return null;
+    return trimmed;
   }
 
   static DateTime? _parseTime(dynamic value) {

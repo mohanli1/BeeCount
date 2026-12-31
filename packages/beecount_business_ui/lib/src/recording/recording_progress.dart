@@ -13,14 +13,10 @@ class RecordingProgressCard extends StatelessWidget {
     required this.contextLabel,
     this.contextIcon = const BeeLineIcon('Image', size: 12),
     this.waitHint,
-    this.progress,
-    this.footer,
   });
   final String title, description, contextLabel;
   final Widget mark, contextIcon;
   final String? waitHint;
-  final double? progress;
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -68,15 +64,13 @@ class RecordingProgressCard extends StatelessWidget {
                         icon: const BeeLineIcon('Clock', size: 15))
                   ],
                   const SizedBox(height: 24),
-                  footer ??
-                      TickerMode(
-                          enabled: TickerMode.of(context) &&
-                              !MediaQuery.disableAnimationsOf(context),
-                          child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 3,
-                              borderRadius: BorderRadius.circular(3),
-                              backgroundColor: cards.soft)),
+                  TickerMode(
+                      enabled: TickerMode.of(context) &&
+                          !MediaQuery.disableAnimationsOf(context),
+                      child: LinearProgressIndicator(
+                          minHeight: 3,
+                          borderRadius: BorderRadius.circular(3),
+                          backgroundColor: cards.soft)),
                 ]))));
   }
 }

@@ -159,7 +159,9 @@ class RecordingNoteField extends StatelessWidget {
       this.historyLabel,
       this.onHistory,
       this.historyKey,
-      this.inline = true});
+      this.inline = true,
+      this.fontSize,
+      this.contentPadding});
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
@@ -169,13 +171,15 @@ class RecordingNoteField extends StatelessWidget {
   final VoidCallback? onHistory;
   final Key? historyKey;
   final bool inline;
+  final double? fontSize;
+  final EdgeInsetsGeometry? contentPadding;
   @override
   Widget build(BuildContext context) => TextField(
       key: fieldKey,
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,
-      style: TextStyle(fontSize: inline ? 12 : null),
+      style: TextStyle(fontSize: fontSize ?? (inline ? 12 : null)),
       decoration: InputDecoration(
           hintText: hint,
           isDense: true,
@@ -186,9 +190,10 @@ class RecordingNoteField extends StatelessWidget {
                   borderSide: BorderSide.none),
           filled: !inline,
           fillColor: inline ? null : BeeCardTheme.of(context).soft,
-          contentPadding: inline
-              ? const EdgeInsets.symmetric(vertical: 12)
-              : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          contentPadding: contentPadding ??
+              (inline
+                  ? const EdgeInsets.symmetric(vertical: 12)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
           prefixIconConstraints: onHistory == null
               ? null
               : BoxConstraints(
@@ -363,77 +368,49 @@ class RecordingLegacyAmount extends StatelessWidget {
       this.accumulated,
       this.operator,
       this.result,
-      this.recordedAmountHint,
       this.conversion});
   final String amount;
   final String? accumulated, operator, result;
-  final String? recordedAmountHint;
   final Widget currency;
   final Widget? authors, conversion;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme,
         scheme = Theme.of(context).colorScheme;
-    final expression = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (operator != null) ...[
-        Text(accumulated ?? '',
-            style: text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: scheme.onSurface.withValues(alpha: .65))),
-        Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(operator!,
-                style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600, color: scheme.primary)))
-      ],
-      Text(amount,
-          style: text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0,
-              color: scheme.onSurface))
-    ]);
     return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
       Row(children: [
-        if (authors != null) ...[
-          authors!,
-          const SizedBox(width: 8),
+        if (authors != null) authors!,
+        const Spacer(),
+        currency,
+        const SizedBox(width: 6),
+        if (operator != null) ...[
+          Text(accumulated ?? '',
+              style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurface.withValues(alpha: .65))),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(operator!,
+                  style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600, color: scheme.primary)))
         ],
-        Expanded(
-            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          currency,
-          const SizedBox(width: 6),
-          Flexible(
-              child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  reverse: true,
-                  child: expression))
-        ]))
+        Text(amount,
+            style: text.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0,
+                color: scheme.onSurface))
       ]),
-      if (recordedAmountHint != null) ...[
+      if (result != null) ...[
         const SizedBox(height: 4),
-        recordedAmountHint!.length > 40
-            ? SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                reverse: true,
-                child: Text(recordedAmountHint!, style: text.titleMedium))
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(recordedAmountHint!, style: text.titleMedium))
-      ] else if (result != null) ...[
-        const SizedBox(height: 4),
-        FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('= ',
-                  style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: Theme.of(context).hintColor)),
-              Text(result!,
-                  style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600, color: scheme.primary))
-            ]))
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Text('= ',
+              style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).hintColor)),
+          Text(result!,
+              style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600, color: scheme.primary))
+        ])
       ],
       if (conversion != null) conversion!
     ]);
@@ -450,17 +427,13 @@ class RecordingConversionHint extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        Flexible(
-            child: InkWell(
-                onTap: onTap,
-                child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(text,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: error
-                                ? Theme.of(context).colorScheme.error
-                                : Theme.of(context).hintColor)))))
+        InkWell(
+            onTap: onTap,
+            child: Text(text,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: error
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).hintColor)))
       ]));
 }
 

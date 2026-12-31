@@ -1,5 +1,6 @@
 import '../../data/db.dart';
 import '../../data/repositories/category_repository.dart';
+import '../../data/transfer_categories.dart';
 import '../../l10n/app_localizations.dart';
 import '../system/logger_service.dart';
 import 'package:drift/drift.dart';
@@ -949,55 +950,76 @@ class SeedService {
     logger.info('seed', '数据库初始化完成');
   }
 
-  /// 创建虚拟转账分类
-  /// 此分类不在普通分类列表中显示，仅用于存储转账的自定义图标
+  /// 幂等地确保 8 个内置转账分类（legacy + 7 个具名类型）都存在。
+  ///
+  /// 新装用户一次建好 8 条；已有 legacy 的老用户只补缺失的 7 条。按确定性
+  /// syncId 判断（legacy 额外兼容老版本随机 syncId 的那条），绝不能再用
+  /// `.getSingleOrNull()`（多条 kind=transfer 会直接抛异常）。
   static Future<void> createTransferCategory(
     BeeDatabase db,
     AppLocalizations l10n,
   ) async {
-    // 检查是否已存在
     final existing = await (db.select(db.categories)
-      ..where((t) => t.kind.equals('transfer')))
-        .getSingleOrNull();
+          ..where((t) => t.kind.equals('transfer')))
+        .get();
+    final existingSyncIds = {
+      for (final c in existing)
+        if (c.syncId != null && c.syncId!.isNotEmpty) c.syncId!,
+    };
+    final hasLegacy = existing.any((c) => c.sortOrder < 0);
+    var created = 0;
 
-    if (existing != null) {
-      logger.info('seed_service', '虚拟转账分类已存在，跳过创建');
-      return;
+    for (final def in transferCategoryDefinitions(l10n)) {
+      final syncId = deterministicCategorySyncId(
+          kind: 'transfer', level: 1, key: def.key);
+      if (existingSyncIds.contains(syncId)) continue;
+      // 老版本兜底创建的 legacy 可能带随机 syncId；只要已有 sortOrder<0
+      // 的 legacy 就视为已存在，避免再造一条重复 legacy。
+      if (def.key == 'transfer' && hasLegacy) continue;
+
+      await db.into(db.categories).insert(
+        CategoriesCompanion.insert(
+          name: def.name, // 使用国际化的分类名
+          kind: 'transfer', // 特殊 kind 标识转账分类
+          icon: Value(def.icon),
+          // legacy 用 -1，确保排在正常/具名转账分类之前
+          sortOrder: Value(def.sortOrder),
+          level: const Value(1),
+          syncId: Value(syncId),
+        ),
+      );
+      existingSyncIds.add(syncId);
+      created++;
     }
 
-    await db.into(db.categories).insert(
-      CategoriesCompanion.insert(
-        name: l10n.transferTitle, // 使用国际化的"转账"
-        kind: 'transfer', // 特殊kind标识虚拟分类
-        icon: const Value('swap_horiz'), // 默认图标
-        sortOrder: const Value(-1), // 使用负数排序，确保不会影响正常分类
-        level: const Value(1),
-        syncId: Value(deterministicCategorySyncId(
-            kind: 'transfer', level: 1, key: 'transfer')),
-      ),
-    );
-
-    logger.info('seed_service', '虚拟转账分类已创建');
+    if (created > 0) {
+      logger.info('seed_service', '已创建/补齐 $created 个内置转账分类');
+    } else {
+      logger.info('seed_service', '内置转账分类已齐全，跳过创建');
+    }
   }
 
   /// 迁移历史转账记录的 category_id
-  /// 将所有 type='transfer' 且 category_id 为 NULL 的记录设置为虚拟转账分类 ID
-  /// 此方法设计为幂等，可以多次调用
+  /// 只把 type='transfer' 且 category_id 为 NULL 的记录补成 legacy 转账分类；
+  /// 已有分类（包括用户选的具名转账分类）一律保持不动。
+  /// 此方法设计为幂等，可以多次调用。
   static Future<void> migrateTransferTransactions(BeeDatabase db) async {
-    // 获取虚拟转账分类
-    final transferCategory = await (db.select(db.categories)
-      ..where((t) => t.kind.equals('transfer')))
-        .getSingleOrNull();
+    // 获取 legacy 虚拟转账分类（sortOrder < 0，多条时取 id 最小）
+    final legacy = await (db.select(db.categories)
+          ..where((t) =>
+              t.kind.equals('transfer') & t.sortOrder.isSmallerThanValue(0))
+          ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+        .get();
+    final transferCategory = legacy.isEmpty ? null : legacy.first;
 
     if (transferCategory == null) {
       logger.warning('seed_service', '虚拟转账分类不存在，跳过迁移');
       return;
     }
 
-    // 只更新 category_id 为 NULL 或不等于转账分类ID 的转账记录
-    // 使用原始 SQL 以支持复杂的 WHERE 条件
+    // 只补 category_id 为 NULL 的转账记录；不再重置已有分类。
     final affected = await db.customUpdate(
-      'UPDATE transactions SET category_id = ?1 WHERE type = ?2 AND (category_id IS NULL OR category_id != ?1)',
+      'UPDATE transactions SET category_id = ?1 WHERE type = ?2 AND category_id IS NULL',
       variables: [
         Variable<int>(transferCategory.id),
         const Variable<String>('transfer'),

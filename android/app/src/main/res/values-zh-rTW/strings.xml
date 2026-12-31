@@ -36,4 +36,20 @@
          app_zh_TW.arb 的 reminderTitle/reminderDailyTitle 一致 -->
     <string name="notification_channel_reminder">記帳提醒</string>
     <string name="notification_channel_reminder_description">每日記帳提醒</string>
+    <string name="bg_share_channel_name">背景辨識中</string>
+    <string name="bg_share_channel_desc">截圖背景辨識進度（低優先級，無聲音無震動）</string>
+    <string name="bg_share_notification_title">正在辨識截圖…</string>
+    <string name="bg_share_notification_text">蜜蜂記帳背景辨識中，完成後會通知結果</string>
+    <string name="bg_share_stage_starting">啟動背景引擎…</string>
+    <string name="bg_share_stage_waiting">等待背景入口…</string>
+    <string name="bg_share_stage_connected">背景入口已連線，正在辨識…</string>
+    <string name="bg_share_result_channel_name">背景辨識結果</string>
+    <string name="bg_share_result_channel_desc">背景辨識失敗/逾時的備援通知</string>
+    <string name="bg_share_fail_title">背景辨識失敗</string>
+    <string name="bg_share_timeout_title">背景辨識逾時</string>
+    <string name="bg_share_fallback_body">未能完成背景辨識，請開啟蜜蜂記帳查看或重試</string>
+    <string name="bg_share_timeout_body">背景辨識逾時（90秒），請開啟蜜蜂記帳查看或重試</string>
+    <string name="bg_share_engine_failed_body">背景引擎啟動失敗，請開啟蜜蜂記帳查看或重試</string>
+    <string name="bg_share_channel_error_body">背景辨識未回傳結果，請開啟蜜蜂記帳查看或重試</string>
+    <string name="bg_share_foreground_failed_body">背景服務啟動失敗，請開啟蜜蜂記帳查看或重試</string>
 </resources>

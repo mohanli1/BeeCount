@@ -59,7 +59,11 @@ library;
 
 /// 一条新功能的引导声明。
 class FeatureHighlight {
-  const FeatureHighlight({required this.id, required this.anchors});
+  const FeatureHighlight({
+    required this.id,
+    required this.anchors,
+    this.skinsOnly = false,
+  });
 
   /// 稳定 id,存进 prefs 当已读标记。**一旦发版就不要改**,改了等于让所有
   /// 已经看过的用户重新亮一次。
@@ -72,8 +76,21 @@ class FeatureHighlight {
   /// 整条链熄灭。**最后一项是叶子**,访问它才算真正看到了功能。
   final List<String> anchors;
 
+  /// 是否只在皮肤功能启用时才参与红点判定。
+  ///
+  /// 皮肤入口本身在皮肤功能关闭时是隐藏的(见 `appearance_settings_page.dart`),
+  /// 若仍把这类条目算作未读,用户会看到红点却找不到任何对应内容。
+  final bool skinsOnly;
+
   String get leafAnchor => anchors.last;
 }
+
+/// 构建期开关:皮肤功能是否启用。
+///
+/// `headerSkinsEnabledProvider` 与红点判定必须引用同一个常量,避免
+/// 「入口可见性」与「红点是否算未读」两处开关漂移。
+const bool kHeaderSkinsFeatureAvailable =
+    bool.fromEnvironment('BEECOUNT_SKINS_ENABLED', defaultValue: false);
 
 /// 当前要引导的新功能。
 ///
@@ -83,21 +100,42 @@ const List<FeatureHighlight> kFeatureHighlights = [
   FeatureHighlight(
     id: 'anniversary_skins',
     anchors: ['tab_mine', 'personalize', 'header_skin'],
+    skinsOnly: true,
   ),
   FeatureHighlight(
     id: 'skin_animation_toggle',
     // 开关就在外观设置页上,没有更深的层级,叶子就是页面本身
     anchors: ['tab_mine', 'personalize'],
+    skinsOnly: true,
   ),
 ];
 
-/// 还没被点过的功能 id。
-Set<String> unreadFrom(
-  Set<String> seenIds, {
+/// 当前构建下真正可能被找到的功能清单。
+///
+/// 皮肤专属条目([FeatureHighlight.skinsOnly])只在皮肤功能启用时参与红点判定。
+/// 皮肤关闭时皮肤入口是隐藏的,指向它们的红点只会变成「有红点、没内容」。
+List<FeatureHighlight> activeFeatureHighlights({
+  bool skinsEnabled = kHeaderSkinsFeatureAvailable,
   List<FeatureHighlight> catalog = kFeatureHighlights,
 }) {
-  return {
+  if (skinsEnabled) return catalog;
+  return [
     for (final f in catalog)
+      if (!f.skinsOnly) f,
+  ];
+}
+
+/// 还没被点过的功能 id。
+///
+/// 默认只在 [activeFeatureHighlights] 中判定 —— 皮肤关闭时,即使已读记录里
+/// 没有皮肤条目(老用户),它们也不会进入未读集合。
+Set<String> unreadFrom(
+  Set<String> seenIds, {
+  List<FeatureHighlight>? catalog,
+}) {
+  final effective = catalog ?? activeFeatureHighlights();
+  return {
+    for (final f in effective)
       if (!seenIds.contains(f.id)) f.id,
   };
 }
@@ -108,9 +146,10 @@ Set<String> unreadFrom(
 bool anchorHasUnread(
   String anchor,
   Set<String> unreadIds, {
-  List<FeatureHighlight> catalog = kFeatureHighlights,
+  List<FeatureHighlight>? catalog,
 }) {
-  for (final f in catalog) {
+  final effective = catalog ?? activeFeatureHighlights();
+  for (final f in effective) {
     if (unreadIds.contains(f.id) && f.anchors.contains(anchor)) return true;
   }
   return false;
@@ -122,10 +161,11 @@ bool anchorHasUnread(
 /// 皮肤,那时红点得继续往下指;走到叶子才算数,整条链随之熄灭。
 Set<String> featuresConsumedBy(
   String anchor, {
-  List<FeatureHighlight> catalog = kFeatureHighlights,
+  List<FeatureHighlight>? catalog,
 }) {
+  final effective = catalog ?? activeFeatureHighlights();
   return {
-    for (final f in catalog)
+    for (final f in effective)
       if (f.leafAnchor == anchor) f.id,
   };
 }

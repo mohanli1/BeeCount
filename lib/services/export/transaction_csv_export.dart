@@ -3,26 +3,21 @@ import 'package:csv/csv.dart';
 import '../../data/db.dart';
 import '../../data/repositories/base_repository.dart';
 import '../../data/repositories/local/local_repository.dart';
-import '../../data/repositories/transaction_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/category_utils.dart';
 import '../../utils/shared_ledger_picker_filter.dart';
 
-/// Builds the current ledger's CSV, with an optional half-open date range.
+/// The original CSV contract, extracted from ExportPage without storage or UI.
+/// Reads the same current-ledger repository stream and never writes app data.
 Future<String> buildTransactionExportCsv({
   required BaseRepository repo,
   required int ledgerId,
   required AppLocalizations l10n,
-  TransactionDateRange? range,
   void Function(double)? onProgress,
 }) async {
-  final transactionsWithCategory = range == null
-      ? await repo.transactionsWithCategoryAll(ledgerId: ledgerId).first
-      : await repo.getTransactionsWithCategoryInRange(
-          ledgerId: ledgerId,
-          start: range.start,
-          end: range.endExclusive,
-        );
+  // 获取交易和分类数据
+  final transactionsWithCategory =
+      await repo.transactionsWithCategoryAll(ledgerId: ledgerId).first;
   final total = transactionsWithCategory.length;
   final rows = <List<dynamic>>[];
   rows.add(exportCsvHeaders(l10n));

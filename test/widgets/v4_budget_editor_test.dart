@@ -27,31 +27,88 @@ class _Repo extends LocalRepository {
   }
 
   @override
-  Future<int> createBudget(
-      {required int ledgerId,
-      required String type,
-      int? categoryId,
-      required double amount,
-      String period = 'monthly',
-      int startDay = 1}) async {
+  Future<int> createBudgetAdvanced({
+    required int ledgerId,
+    required String type,
+    int? categoryId,
+    required double amount,
+    String? name,
+    String? startMonth,
+    String? endMonth,
+    String statType = 'expense',
+    double? minAmount,
+    double? maxAmount,
+    String? categoryIds,
+    String? projectIds,
+    String? accountIds,
+    String? tagIds,
+    bool carryOver = false,
+    String period = 'monthly',
+    int startDay = 1,
+  }) async {
     creates++;
     await writeGate?.future;
     if (failWrite) throw StateError('synthetic budget write');
-    return super.createBudget(
+    return super.createBudgetAdvanced(
         ledgerId: ledgerId,
         type: type,
         categoryId: categoryId,
         amount: amount,
+        name: name,
+        startMonth: startMonth,
+        endMonth: endMonth,
+        statType: statType,
+        minAmount: minAmount,
+        maxAmount: maxAmount,
+        categoryIds: categoryIds,
+        projectIds: projectIds,
+        accountIds: accountIds,
+        tagIds: tagIds,
+        carryOver: carryOver,
         period: period,
         startDay: startDay);
   }
 
   @override
-  Future<void> updateBudget(int id,
-      {double? amount, int? startDay, bool? enabled}) async {
+  Future<void> updateBudgetAdvanced(
+    int id, {
+    String? type,
+    int? categoryId,
+    double? amount,
+    String? name,
+    String? startMonth,
+    String? endMonth,
+    String? statType,
+    double? minAmount,
+    double? maxAmount,
+    bool setRange = false,
+    bool setCategoryId = false,
+    String? categoryIds,
+    String? projectIds,
+    String? accountIds,
+    String? tagIds,
+    bool? carryOver,
+    bool? enabled,
+  }) async {
     updates++;
-    return super
-        .updateBudget(id, amount: amount, startDay: startDay, enabled: enabled);
+    return super.updateBudgetAdvanced(id,
+        type: type,
+        categoryId: categoryId,
+        amount: amount,
+        name: name,
+        startMonth: startMonth,
+        endMonth: endMonth,
+        statType: statType,
+        minAmount: minAmount,
+        maxAmount: maxAmount,
+        setRange: setRange,
+        setCategoryId: setCategoryId,
+        categoryIds: categoryIds,
+        projectIds: projectIds,
+        accountIds: accountIds,
+        tagIds: tagIds,
+        carryOver: carryOver,
+        enabled: enabled);
   }
 }
 
@@ -102,6 +159,24 @@ void main() {
     }
     expect(f, findsWidgets);
   }
+
+  Future<void> settleDb(WidgetTester t) async {
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 20));
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+    }
+    await t.pump();
+  }
+
+  Finder amountField() => find.byWidgetPredicate(
+      (w) => w is TextField && w.style?.fontSize == 24);
+  Finder nameField() => find.byWidgetPredicate(
+      (w) => w is TextField && w.style?.fontSize == 16);
+  Finder rangeField(String hint) => find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == hint);
+  String monthKey(DateTime m) =>
+      '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
 
   Future<void> open(WidgetTester t,
       {Budget? budget,
@@ -166,12 +241,25 @@ void main() {
     return (await repo.getAllBudgets(1)).firstWhere((b) => b.id == id);
   }
 
+  Future<void> pickCategories(WidgetTester t, List<String> names) async {
+    await t.tap(find.byType(BeeMenuRow));
+    await ready(t, find.byType(BeeSheet));
+    for (final name in names) {
+      await t.tap(find.descendant(
+          of: find.byType(BeeSheet), matching: find.text(name)));
+      await t.pump();
+    }
+    await t.tap(find.widgetWithText(BeeButton, l(t).budgetDone));
+    await t.pumpAndSettle();
+  }
+
   for (final narrowInput in [false, true]) {
     testWidgets('真实点击预算金额请求数值系统键盘：紧凑$narrowInput', (t) async {
       await open(t, narrow: narrowInput);
       final amount = find.descendant(
-          of: find.byType(BeeBudgetEditorForm),
-          matching: find.byType(TextField));
+          of: find.byType(BeeBudgetEditorForm), matching: amountField());
+      await t.ensureVisible(amount);
+      await t.pumpAndSettle();
       t.testTextInput.log.clear();
       await t.tap(amount);
       await t.pumpAndSettle();
@@ -197,9 +285,15 @@ void main() {
   testWidgets('总预算真实创建保留USD账本/UUID、月周期和默认历史startDay，不改交易', (t) async {
     final before = await rows('transactions');
     await open(t);
-    expect(t.widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm)).type,
-        'total');
-    await t.enterText(find.byType(TextField), '1234。567');
+    final form =
+        t.widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm));
+    expect(form.type, 'total');
+    final now = DateTime.now();
+    expect(monthKey(form.startMonth!), monthKey(now));
+    expect(monthKey(form.endMonth!), monthKey(now));
+    expect(form.statType, 'expense');
+    expect(form.nameController!.text, isEmpty);
+    await t.enterText(amountField(), '1234。567');
     expect(
         t
             .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
@@ -212,6 +306,12 @@ void main() {
     expect(all.single.amount, 1234.56);
     expect(all.single.type, 'total');
     expect(all.single.startDay, 1);
+    expect(all.single.statType, 'expense');
+    expect(all.single.startMonth, monthKey(now));
+    expect(all.single.endMonth, monthKey(now));
+    expect(all.single.minAmount, isNull);
+    expect(all.single.maxAmount, isNull);
+    expect(all.single.name, isNull);
     expect(all.single.syncId, isNotEmpty);
     expect(await rows('transactions'), before);
     await close(t);
@@ -242,31 +342,27 @@ void main() {
     expect(form.type, 'category');
     expect(form.totalUnavailable, true);
     await t.tap(find.byType(BeeMenuRow));
-    await ready(t, find.byType(BeeChoicePicker<Category>));
+    await ready(t, find.byType(BeeSheet));
     expect(find.byType(BeeSheet), findsOneWidget);
-    final choices = t
-        .widget<BeeChoicePicker<Category>>(
-            find.byType(BeeChoicePicker<Category>))
-        .items;
-    expect(choices.map((c) => c.value.id), isNot(contains(child)));
-    expect(choices.map((c) => c.value.id), isNot(contains(income)));
     expect(find.text('只作历史二级'), findsNothing);
     expect(find.text('收入不可选'), findsNothing);
-    await t.enterText(find.byType(TextField).first, '合成咖啡');
+    await t.tap(find.descendant(
+        of: find.byType(BeeSheet), matching: find.text('合成咖啡')));
+    await t.pump();
+    await t.tap(find.widgetWithText(BeeButton, l(t).budgetDone));
     await t.pumpAndSettle();
-    await t.tap(find.text('合成咖啡'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField), '500.25');
+    await t.enterText(amountField(), '500.25');
     await save(t);
     final saved =
         (await repo.getAllBudgets(1)).firstWhere((b) => b.type == 'category');
     expect(saved.categoryId, parent);
+    expect(saved.categoryIds, '$parent');
     expect(saved.amount, 500.25);
     await close(t);
   });
   testWidgets('分类未选与零值拒绝；草稿返回完全不写', (t) async {
     await open(t, category: true);
-    await t.enterText(find.byType(TextField), '0');
+    await t.enterText(amountField(), '0');
     await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
     await t.pump();
     expect(
@@ -274,7 +370,7 @@ void main() {
             .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
             .amountError,
         isNotNull);
-    await t.enterText(find.byType(TextField), '120');
+    await t.enterText(amountField(), '120');
     await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
     await t.pump();
     expect(await repo.getAllBudgets(1), isEmpty);
@@ -339,7 +435,7 @@ void main() {
   testWidgets('真实写入防重并展示忙态', (t) async {
     await open(t);
     repo.writeGate = Completer<void>();
-    await t.enterText(find.byType(TextField), '88.75');
+    await t.enterText(amountField(), '88.75');
     await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
     await t.pump();
     await t.pump(const Duration(milliseconds: 30));
@@ -362,7 +458,7 @@ void main() {
     await t.tap(find.widgetWithText(BeeButton, l(t).v4RecordingRetry));
     await ready(t, find.byType(BeeBudgetEditorForm));
     repo.failWrite = true;
-    await t.enterText(find.byType(TextField), '99.25');
+    await t.enterText(amountField(), '99.25');
     await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
     await t.pumpAndSettle();
     expect(await repo.getAllBudgets(1), isEmpty);
@@ -377,7 +473,7 @@ void main() {
     expect((await repo.getAllBudgets(1)).single.amount, 99.25);
     await close(t);
   });
-  testWidgets('Q18 A编辑预算分类只读，金额与原身份仍正常保存', (t) async {
+  testWidgets('A编辑预算分类可改选，金额与原身份仍正常保存', (t) async {
     final other = await repo.createCategory(
         name: '其他支出父级', kind: 'expense', icon: 'shopping');
     final id = await repo.createBudget(
@@ -394,19 +490,151 @@ void main() {
             .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
             .categoryName,
         '合成咖啡');
-    expect(t.widget<BeeMenuRow>(find.byType(BeeMenuRow)).onTap, isNull);
-    await t.tap(find.byType(BeeMenuRow));
-    await t.pumpAndSettle();
-    expect(find.byType(BeeChoicePicker<Category>), findsNothing);
-    expect(find.text('其他支出父级'), findsNothing);
-    await t.enterText(find.byType(TextField), '550.25');
+    await pickCategories(t, ['合成咖啡', '其他支出父级']);
+    await t.enterText(amountField(), '550.25');
     await save(t);
     final saved = (await repo.getAllBudgets(1)).firstWhere((b) => b.id == id);
-    expect(saved.categoryId, parent);
-    expect(saved.categoryId, isNot(other));
+    expect(saved.categoryId, other);
+    expect(saved.categoryIds, '$other');
     expect(saved.amount, 550.25);
     expect(saved.startDay, 17);
     expect(saved.syncId, original.syncId);
+    await close(t);
+  });
+  testWidgets('多分类/期间/名称/交易金额区间写入并回显', (t) async {
+    final now = DateTime.now();
+    final prev = DateTime(now.year, now.month - 1);
+    final next = DateTime(now.year, now.month + 1);
+    await open(t);
+    await pickCategories(t, ['合成咖啡']);
+    await t.enterText(nameField(), '咖啡专项');
+    await t.enterText(amountField(), '300');
+    await t.tap(find.text(l(t).budgetTxAmountRange));
+    await t.pump();
+    await t.enterText(rangeField(l(t).budgetTxMinHint), '10');
+    await t.enterText(rangeField(l(t).budgetTxMaxHint), '50');
+    await t.tap(find.byKey(const ValueKey('budget-start-prev')));
+    await settleDb(t);
+    await t.tap(find.byKey(const ValueKey('budget-end-next')));
+    await t.pump();
+    final form =
+        t.widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm));
+    expect(form.type, 'category');
+    expect(monthKey(form.startMonth!), monthKey(prev));
+    expect(monthKey(form.endMonth!), monthKey(next));
+    await save(t);
+    final saved = (await repo.getAllBudgets(1)).single;
+    expect(saved.type, 'category');
+    expect(saved.categoryId, parent);
+    expect(saved.categoryIds, '$parent');
+    expect(saved.name, '咖啡专项');
+    expect(saved.statType, 'expense');
+    expect(saved.minAmount, 10);
+    expect(saved.maxAmount, 50);
+    expect(saved.startMonth, monthKey(prev));
+    expect(saved.endMonth, monthKey(next));
+    expect(saved.amount, 300);
+    // 重新进入编辑页应完整回填
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 1));
+    await open(t, budget: saved);
+    final reopened =
+        t.widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm));
+    expect(reopened.nameController!.text, '咖啡专项');
+    expect(reopened.amountController.text, '300.0');
+    expect(reopened.minAmountController!.text, '10.0');
+    expect(reopened.maxAmountController!.text, '50.0');
+    expect(reopened.txRangeEnabled, true);
+    expect(reopened.categoryNames, ['合成咖啡']);
+    expect(monthKey(reopened.startMonth!), monthKey(prev));
+    expect(monthKey(reopened.endMonth!), monthKey(next));
+    await close(t);
+  });
+  testWidgets('统计类型切到收入只展示收入父级分类', (t) async {
+    await open(t);
+    await t.tap(find.text(l(t).budgetStatIncome));
+    await t.pump();
+    expect(
+        t
+            .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
+            .statType,
+        'income');
+    await t.tap(find.byType(BeeMenuRow));
+    await ready(t, find.byType(BeeSheet));
+    expect(find.text('收入不可选'), findsOneWidget);
+    expect(find.text('合成咖啡'), findsNothing);
+    await t.tap(find.byType(CloseButton));
+    await t.pumpAndSettle();
+    await t.enterText(nameField(), '副业收入');
+    await t.enterText(amountField(), '800');
+    await save(t);
+    final saved = (await repo.getAllBudgets(1)).single;
+    expect(saved.statType, 'income');
+    expect(saved.type, 'total');
+    expect(saved.name, '副业收入');
+    await close(t);
+  });
+  testWidgets('重复预算按期间长度向后顺延创建多份', (t) async {
+    await open(t);
+    await t.tap(find.byKey(const ValueKey('budget-end-next')));
+    await t.pump();
+    await t.tap(find.byType(BeeToggleRow));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('budget-repeat-plus')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('budget-repeat-plus')));
+    await t.pump();
+    expect(
+        t
+            .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
+            .repeatCount,
+        3);
+    await t.enterText(amountField(), '100');
+    await save(t);
+    final all = await repo.getAllBudgets(1)
+      ..sort((a, b) => a.startMonth!.compareTo(b.startMonth!));
+    expect(all.length, 3);
+    final now = DateTime.now();
+    for (var i = 0; i < 3; i++) {
+      final start = DateTime(now.year, now.month + i * 2);
+      final end = DateTime(now.year, now.month + i * 2 + 1);
+      expect(all[i].startMonth, monthKey(start));
+      expect(all[i].endMonth, monthKey(end));
+      expect(all[i].amount, 100);
+      expect(all[i].type, 'total');
+    }
+    await close(t);
+  });
+  testWidgets('交易金额区间非法与期间倒置时拒绝保存', (t) async {
+    await open(t);
+    await t.tap(find.text(l(t).budgetTxAmountRange));
+    await t.pump();
+    await t.enterText(rangeField(l(t).budgetTxMinHint), '100');
+    await t.enterText(rangeField(l(t).budgetTxMaxHint), '10');
+    await t.enterText(amountField(), '50');
+    await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
+    await t.pump();
+    expect(
+        t
+            .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
+            .rangeError,
+        isNotNull);
+    expect(await repo.getAllBudgets(1), isEmpty);
+    await t.enterText(rangeField(l(t).budgetTxMaxHint), '200');
+    await t.tap(find.byKey(const ValueKey('budget-start-prev')));
+    await settleDb(t);
+    await t.tap(find.byKey(const ValueKey('budget-end-prev')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('budget-end-prev')));
+    await t.pump();
+    expect(
+        t
+            .widget<BeeBudgetEditorForm>(find.byType(BeeBudgetEditorForm))
+            .periodError,
+        isNotNull);
+    await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
+    await t.pump();
+    expect(await repo.getAllBudgets(1), isEmpty);
     await close(t);
   });
   testWidgets('编辑期间当前账本变化时拒绝写入原记录或新账本', (t) async {
@@ -415,7 +643,7 @@ void main() {
     final before = await rows('budgets');
     c.read(currentLedgerIdProvider.notifier).state = 2;
     await t.pump();
-    await t.enterText(find.byType(TextField), '800');
+    await t.enterText(amountField(), '800');
     await t.tap(find.widgetWithText(BeeButton, l(t).commonSave));
     await t.pumpAndSettle();
     expect(repo.updates, 0);

@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'package:drift/drift.dart' as d;
 import '../data/db.dart';
 import '../data/repositories/base_repository.dart';
+import '../data/repositories/local/local_repository.dart';
 import '../services/data_import_service.dart';
+import '../services/transaction/reimburse_flow.dart';
 import '../utils/app_localizations_resolver.dart';
 import '../services/system/logger_service.dart';
 
@@ -132,10 +135,22 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
             'type': a.type,
             'currency': a.currency,
             'initialBalance': a.initialBalance,
-            'hidden': a.hidden,
-            'excludeFromTotal': a.excludeFromTotal,
           })
       .toList();
+
+  // v45：项目 / 报销单 / 通用关联（随快照一起备份，恢复后按 syncId 重新挂接）
+  final projects = await (db.select(db.projects)
+        ..where((p) => p.ledgerId.equals(ledgerId)))
+      .get();
+  final projectById = {for (final p in projects) p.id: p};
+  final slips = await (db.select(db.reimbursementSlips)
+        ..where((s) => s.ledgerId.equals(ledgerId)))
+      .get();
+  final slipById = {for (final s in slips) s.id: s};
+  final txIdToSyncId = <int, String>{
+    for (final t in txs)
+      if (t.syncId != null && t.syncId!.isNotEmpty) t.id: t.syncId!
+  };
 
   final items = txs.map((t) {
     // 安全获取分类信息（分类可能已被删除）
@@ -156,7 +171,28 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       'happenedAt': t.happenedAt.toUtc().toIso8601String(),
       'note': _sanitizeString(t.note),
       if (t.syncId != null) 'syncId': t.syncId,
+      'reimbursementStatus': t.reimbursementStatus ?? 0,
+      'reimbursedAmount': t.reimbursedAmount ?? 0,
+      'excludeFromStats': t.excludeFromStats,
+      'excludeFromBudget': t.excludeFromBudget,
     };
+
+    // v45：项目 / 报销单 / 父子关系 / 优惠
+    if (t.projectId != null && projectById[t.projectId]?.syncId != null) {
+      item['projectSyncId'] = projectById[t.projectId]!.syncId;
+    }
+    if (t.slipId != null && slipById[t.slipId]?.syncId != null) {
+      item['slipSyncId'] = slipById[t.slipId]!.syncId;
+    }
+    if (t.parentTxId != null && txIdToSyncId[t.parentTxId] != null) {
+      item['parentSyncId'] = txIdToSyncId[t.parentTxId];
+    }
+    if (t.relationKind != null && t.relationKind!.isNotEmpty) {
+      item['relationKind'] = t.relationKind;
+    }
+    if ((t.discountAmount ?? 0) > 0) {
+      item['discountAmount'] = t.discountAmount;
+    }
 
     // 添加账户信息
     if (t.type == 'transfer') {
@@ -282,8 +318,59 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     throw Exception(resolveAppLocalizations(null).ledgerMissing);
   }
 
+  // v45：通用关联（任意两笔交易之间）
+  final linkRows = await (db.select(db.transactionLinks)
+        ..where((l) => l.ledgerId.equals(ledgerId)))
+      .get();
+  final linkItems = <Map<String, dynamic>>[];
+  for (final l in linkRows) {
+    final s = txIdToSyncId[l.sourceTxId];
+    final d = txIdToSyncId[l.targetTxId];
+    if (s != null && d != null) {
+      linkItems.add({'sourceSyncId': s, 'targetSyncId': d});
+    }
+  }
+
+  // v45：借入借出记录（含利息/手续费/坏账累计），随快照备份。
+  final loanItems = <Map<String, dynamic>>[];
+  final loanRows = await db.customSelect(
+    'SELECT * FROM loan_records WHERE ledger_id = ? ORDER BY id ASC',
+    variables: [d.Variable<int>(ledgerId)],
+  ).get();
+  for (final row in loanRows) {
+    final m = row.data;
+    final fundsId = (m['account_id'] as num?)?.toInt();
+    final loanAccId = (m['loan_account_id'] as num?)?.toInt();
+    final fundsAcc = fundsId == null
+        ? null
+        : await (db.select(db.accounts)..where((a) => a.id.equals(fundsId)))
+            .getSingleOrNull();
+    final loanAcc = loanAccId == null
+        ? null
+        : await (db.select(db.accounts)..where((a) => a.id.equals(loanAccId)))
+            .getSingleOrNull();
+    if (fundsAcc == null || loanAcc == null) continue;
+    final openingId = (m['opening_transaction_id'] as num?)?.toInt() ?? 0;
+    loanItems.add({
+      'direction': m['direction'] as String? ?? 'lend',
+      'counterparty': _sanitizeString(m['counterparty'] as String? ?? ''),
+      'principal': (m['principal'] as num?)?.toDouble() ?? 0.0,
+      'interestTotal': (m['interest_total'] as num?)?.toDouble() ?? 0.0,
+      'feeTotal': (m['fee_total'] as num?)?.toDouble() ?? 0.0,
+      'badDebt': (m['bad_debt'] as num?)?.toDouble() ?? 0.0,
+      'fundsAccountName': fundsAcc.name,
+      'loanAccountName': loanAcc.name,
+      'openingSyncId': txIdToSyncId[openingId],
+      'happenedAt': (m['happened_at'] as num?)?.toInt() ?? 0,
+      'dueDate': (m['due_date'] as num?)?.toInt() ?? 0,
+      'note': m['note'] as String? ?? '',
+      'createdAt': (m['created_at'] as num?)?.toInt() ?? 0,
+      'updatedAt': (m['updated_at'] as num?)?.toInt() ?? 0,
+    });
+  }
+
   final payload = {
-    'version': 6, // 版本升级,新增 syncId 用于跨设备同步
+    'version': 7, // v45：新增项目 / 报销单 / 关联 / 优惠 / 借贷扩展
     'exportedAt': DateTime.now().toUtc().toIso8601String(),
     'ledgerId': ledgerId,
     'ledgerName': ledger.name,
@@ -293,6 +380,30 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     'accounts': accountItems,
     'categories': categoryItems,
     'tags': tagItems, // 新增：标签信息
+    'projects': [
+      for (final p in projects)
+        {
+          'name': _sanitizeString(p.name),
+          'color': p.color,
+          'icon': p.icon,
+          'sortOrder': p.sortOrder,
+          'archived': p.archived,
+          'syncId': p.syncId,
+        }
+    ],
+    'reimbursementSlips': [
+      for (final s in slips)
+        {
+          'name': _sanitizeString(s.name),
+          'status': s.status,
+          'syncId': s.syncId,
+          'createdAt': s.createdAt.toUtc().toIso8601String(),
+          'updatedAt': s.updatedAt.toUtc().toIso8601String(),
+          'settledAt': s.settledAt?.toUtc().toIso8601String(),
+        }
+    ],
+    'transactionLinks': linkItems,
+    'loans': loanItems,
     'items': items,
   };
 
@@ -301,8 +412,6 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
 }
 
 // --- 导入 ---
-
-bool _readJsonBool(dynamic value) => value == true || value == 1;
 
 /// 将 JSON 数据转换为统一的 ImportData 格式
 ImportData parseJsonToImportData(String jsonStr) {
@@ -318,12 +427,6 @@ ImportData parseJsonToImportData(String jsonStr) {
         type: acc['type'] as String?,
         currency: acc['currency'] as String?,
         initialBalance: (acc['initialBalance'] as num?)?.toDouble(),
-        hidden: _readJsonBool(acc['hidden']),
-        excludeFromTotal: _readJsonBool(
-          acc.containsKey('excludeFromTotal')
-              ? acc['excludeFromTotal']
-              : acc['exclude_from_total'],
-        ),
       ));
     }
   }
@@ -404,6 +507,8 @@ ImportData parseJsonToImportData(String jsonStr) {
         tagNames: tagNames,
         attachments: attachments,
         syncId: it['syncId'] as String?,
+        reimbursementStatus: (it['reimbursementStatus'] as num?)?.toInt(),
+        reimbursedAmount: (it['reimbursedAmount'] as num?)?.toDouble(),
       ));
     }
   }
@@ -438,21 +543,288 @@ Future<({int inserted})> importTransactionsJson(
 }) async {
   // 1. 解析 JSON 为统一格式
   final importData = parseJsonToImportData(jsonStr);
-  final defaultCurrency = importData.currency ?? 'CNY';
 
   // 2. 使用统一导入服务
   // [recordChanges] 默认 true 兼容 CSV 导入路径(`data_import_service` 会
   // 通过 LocalRepository 写 local_changes 让本地变更能推到云端)。
-  // SyncEngine.runFullPull / hydrateLedgerFromServer 走"从云端拉数据"路径,
-  // 显式传 false 避免反向回流。
+  // SyncEngine.runFullPull 走"从云端拉数据"路径,显式传 false 避免反向回流。
   final result = await dataImportService.importData(
     repo,
     ledgerId,
     importData,
-    defaultCurrency: defaultCurrency,
+    defaultCurrency: importData.currency ?? 'CNY',
     onProgress: onProgress,
     recordChanges: recordChanges,
   );
 
+  // v45：恢复项目 / 报销单 / 关联 / 优惠（快照 v7 起才有这些键，老快照自动跳过）
+  await _applyV45Extras(repo, ledgerId, jsonStr, recordChanges: recordChanges);
+
+  // v46：旧快照（含单笔报销状态字段）导入后立即迁成报销单，保证与新模型一致。
+  if (repo is LocalRepository) {
+    try {
+      await ReimburseFlow.migrateLegacy(repo, forceRebalance: true);
+    } catch (_) {}
+  }
+
   return (inserted: result.inserted,);
+}
+
+/// 把 v7 快照里的项目 / 报销单 / 交易关联字段 / 通用关联落库。
+/// 全部按 syncId 关联，缺失或对不上就安全跳过——不阻塞主导入流程。
+Future<void> _applyV45Extras(
+  BaseRepository repo,
+  int ledgerId,
+  String jsonStr, {
+  required bool recordChanges,
+}) async {
+  if (repo is! LocalRepository) return;
+  final db = repo.db;
+  Map<String, dynamic> data;
+  try {
+    data = jsonDecode(jsonStr) as Map<String, dynamic>;
+  } catch (_) {
+    return;
+  }
+  final version = (data['version'] as num?)?.toInt() ?? 0;
+  final items = data['items'];
+  final hasV45 =
+      version >= 7 || data['projects'] != null || data['reimbursementSlips'] != null;
+  if (!hasV45 || items is! List) return;
+
+  // 1) 交易 syncId → 本地 id
+  final txBySync = <String, Transaction>{};
+  for (final t in await (db.select(db.transactions)
+        ..where((t) => t.ledgerId.equals(ledgerId)))
+      .get()) {
+    if (t.syncId != null && t.syncId!.isNotEmpty) txBySync[t.syncId!] = t;
+  }
+
+  // 2) 项目 / 报销单：按 syncId upsert
+  final projectBySync = <String, int>{};
+  final rawProjects = data['projects'];
+  if (rawProjects is List) {
+    for (final raw in rawProjects) {
+      if (raw is! Map) continue;
+      final p = Map<String, dynamic>.from(raw);
+      final syncId = p['syncId'] as String?;
+      final name = (p['name'] as String?)?.trim() ?? '';
+      if (syncId == null || syncId.isEmpty || name.isEmpty) continue;
+      final existing = await (db.select(db.projects)
+            ..where((x) => x.syncId.equals(syncId)))
+          .getSingleOrNull();
+      int id;
+      if (existing != null) {
+        id = existing.id;
+      } else {
+        id = await db.into(db.projects).insert(
+              ProjectsCompanion.insert(
+                ledgerId: ledgerId,
+                name: name,
+                color: d.Value((p['color'] as num?)?.toInt()),
+                icon: d.Value(p['icon'] as String?),
+                sortOrder: d.Value((p['sortOrder'] as num?)?.toInt() ?? 0),
+                archived: d.Value(p['archived'] == true),
+                syncId: d.Value(syncId),
+              ),
+            );
+      }
+      projectBySync[syncId] = id;
+    }
+  }
+  final slipBySync = <String, int>{};
+  final rawSlips = data['reimbursementSlips'];
+  if (rawSlips is List) {
+    for (final raw in rawSlips) {
+      if (raw is! Map) continue;
+      final s = Map<String, dynamic>.from(raw);
+      final syncId = s['syncId'] as String?;
+      final name = (s['name'] as String?)?.trim() ?? '';
+      if (syncId == null || syncId.isEmpty || name.isEmpty) continue;
+      final existing = await (db.select(db.reimbursementSlips)
+            ..where((x) => x.syncId.equals(syncId)))
+          .getSingleOrNull();
+      int id;
+      if (existing != null) {
+        id = existing.id;
+      } else {
+        final created = DateTime.tryParse(s['createdAt'] as String? ?? '');
+        final updated = DateTime.tryParse(s['updatedAt'] as String? ?? '');
+        final settled = DateTime.tryParse(s['settledAt'] as String? ?? '');
+        id = await db.into(db.reimbursementSlips).insert(
+              ReimbursementSlipsCompanion.insert(
+                ledgerId: ledgerId,
+                name: name,
+                status: d.Value((s['status'] as num?)?.toInt() ?? 0),
+                syncId: d.Value(syncId),
+                createdAt: d.Value((created ?? DateTime.now()).toLocal()),
+                updatedAt: d.Value((updated ?? DateTime.now()).toLocal()),
+                settledAt: d.Value(settled?.toLocal()),
+              ),
+            );
+      }
+      slipBySync[syncId] = id;
+    }
+  }
+
+  // 3) 逐条流水写回扩展字段
+  for (final raw in items) {
+    if (raw is! Map) continue;
+    final it = Map<String, dynamic>.from(raw);
+    final syncId = it['syncId'] as String?;
+    if (syncId == null || syncId.isEmpty) continue;
+    final tx = txBySync[syncId];
+    if (tx == null) continue;
+    final projectSync = it['projectSyncId'] as String?;
+    final slipSync = it['slipSyncId'] as String?;
+    final parentSync = it['parentSyncId'] as String?;
+    final relationKind = it['relationKind'] as String?;
+    final discount = (it['discountAmount'] as num?)?.toDouble();
+    final projectId = projectSync == null ? null : projectBySync[projectSync];
+    final slipId = slipSync == null ? null : slipBySync[slipSync];
+    final parentId = parentSync == null ? null : txBySync[parentSync]?.id;
+    final exceedExcluded = it['excludeFromStats'];
+    final exceedBudget = it['excludeFromBudget'];
+    final needWrite = projectId != null ||
+        slipId != null ||
+        parentId != null ||
+        relationKind != null ||
+        (discount != null && discount > 0) ||
+        exceedExcluded is bool ||
+        exceedBudget is bool;
+    if (!needWrite) continue;
+    await (db.update(db.transactions)..where((t) => t.id.equals(tx.id))).write(
+      TransactionsCompanion(
+        projectId: projectId != null ? d.Value(projectId) : const d.Value.absent(),
+        slipId: slipId != null ? d.Value(slipId) : const d.Value.absent(),
+        parentTxId: parentId != null ? d.Value(parentId) : const d.Value.absent(),
+        relationKind:
+            relationKind != null ? d.Value(relationKind) : const d.Value.absent(),
+        discountAmount:
+            discount != null && discount > 0 ? d.Value(discount) : const d.Value.absent(),
+        excludeFromStats: exceedExcluded is bool
+            ? d.Value(exceedExcluded)
+            : const d.Value.absent(),
+        excludeFromBudget: exceedBudget is bool
+            ? d.Value(exceedBudget)
+            : const d.Value.absent(),
+      ),
+    );
+  }
+
+  // 4) 通用关联
+  final rawLinks = data['transactionLinks'];
+  if (rawLinks is List) {
+    for (final raw in rawLinks) {
+      if (raw is! Map) continue;
+      final l = Map<String, dynamic>.from(raw);
+      final s = txBySync[l['sourceSyncId'] as String?];
+      final t = txBySync[l['targetSyncId'] as String?];
+      if (s == null || t == null) continue;
+      final exists = await (db.select(db.transactionLinks)
+            ..where((x) =>
+                x.sourceTxId.equals(s.id) & x.targetTxId.equals(t.id)))
+          .get();
+      if (exists.isNotEmpty) continue;
+      await db.into(db.transactionLinks).insert(
+            TransactionLinksCompanion.insert(
+              ledgerId: ledgerId,
+              sourceTxId: s.id,
+              targetTxId: t.id,
+            ),
+          );
+    }
+  }
+
+  // 5) 借入借出记录：按隐藏往来账户(账本内唯一名)回填/更新，兼容旧快照(无 loans 键)
+  final rawLoans = data['loans'];
+  if (rawLoans is List) {
+    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    for (final raw in rawLoans) {
+      if (raw is! Map) continue;
+      final l = Map<String, dynamic>.from(raw);
+      final fundsName = l['fundsAccountName'] as String?;
+      final loanName = l['loanAccountName'] as String?;
+      if (fundsName == null || loanName == null) continue;
+      final fundsAcc = await (db.select(db.accounts)
+            ..where((a) =>
+                a.ledgerId.equals(ledgerId) & a.name.equals(fundsName)))
+          .getSingleOrNull();
+      final loanAcc = await (db.select(db.accounts)
+            ..where((a) =>
+                a.ledgerId.equals(ledgerId) & a.name.equals(loanName)))
+          .getSingleOrNull();
+      if (fundsAcc == null || loanAcc == null) continue;
+      final openingTx = txBySync[l['openingSyncId'] as String?];
+      final openingId = openingTx?.id ?? 0;
+      final direction = l['direction'] as String? ?? 'lend';
+      final counterparty = l['counterparty'] as String? ?? '';
+      final principal = (l['principal'] as num?)?.toDouble() ?? 0.0;
+      final interestTotal = (l['interestTotal'] as num?)?.toDouble() ?? 0.0;
+      final feeTotal = (l['feeTotal'] as num?)?.toDouble() ?? 0.0;
+      final badDebt = (l['badDebt'] as num?)?.toDouble() ?? 0.0;
+      final happenedAt = (l['happenedAt'] as num?)?.toInt() ?? 0;
+      final dueDate = (l['dueDate'] as num?)?.toInt() ?? 0;
+      final note = l['note'] as String? ?? '';
+      final createdAt = (l['createdAt'] as num?)?.toInt() ?? nowSec;
+      final updatedAt = (l['updatedAt'] as num?)?.toInt() ?? nowSec;
+      final hit = await db.customSelect(
+        'SELECT id FROM loan_records WHERE ledger_id = ? AND loan_account_id = ?',
+        variables: [
+          d.Variable<int>(ledgerId),
+          d.Variable<int>(loanAcc.id),
+        ],
+      ).get();
+      if (hit.isNotEmpty) {
+        await db.customUpdate(
+          'UPDATE loan_records SET direction = ?, counterparty = ?, principal = ?, '
+          'account_id = ?, opening_transaction_id = ?, happened_at = ?, due_date = ?, '
+          'note = ?, interest_total = ?, fee_total = ?, bad_debt = ?, updated_at = ? '
+          'WHERE id = ?',
+          variables: [
+            d.Variable<String>(direction),
+            d.Variable<String>(counterparty),
+            d.Variable<double>(principal),
+            d.Variable<int>(fundsAcc.id),
+            d.Variable<int>(openingId),
+            d.Variable<int>(happenedAt),
+            d.Variable<int>(dueDate),
+            d.Variable<String>(note),
+            d.Variable<double>(interestTotal),
+            d.Variable<double>(feeTotal),
+            d.Variable<double>(badDebt),
+            d.Variable<int>(updatedAt),
+            d.Variable<int>((hit.first.data['id'] as num).toInt()),
+          ],
+          updates: const {},
+        );
+      } else {
+        await db.customInsert(
+          'INSERT INTO loan_records '
+          '(ledger_id, direction, counterparty, principal, account_id, loan_account_id, '
+          'opening_transaction_id, happened_at, due_date, note, '
+          'interest_total, fee_total, bad_debt, created_at, updated_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          variables: [
+            d.Variable<int>(ledgerId),
+            d.Variable<String>(direction),
+            d.Variable<String>(counterparty),
+            d.Variable<double>(principal),
+            d.Variable<int>(fundsAcc.id),
+            d.Variable<int>(loanAcc.id),
+            d.Variable<int>(openingId),
+            d.Variable<int>(happenedAt),
+            d.Variable<int>(dueDate),
+            d.Variable<String>(note),
+            d.Variable<double>(interestTotal),
+            d.Variable<double>(feeTotal),
+            d.Variable<double>(badDebt),
+            d.Variable<int>(createdAt),
+            d.Variable<int>(updatedAt),
+          ],
+          updates: const {},
+        );
+      }
+    }
+  }
 }

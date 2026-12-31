@@ -66,7 +66,6 @@ class _AppearanceSettingsPageState
             'en' => l.languageEnglish,
             'ko' => '한국어',
             'ru' => 'Русский',
-            'it' => 'Italiano',
             _ => language.languageCode,
           };
     void open(Widget page) => Navigator.of(context)

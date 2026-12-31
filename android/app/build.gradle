@@ -10,11 +10,14 @@ def buildingAppBundle = gradle.startParameter.taskNames.any { it.toLowerCase().c
 // Explicit APK-only switch used by the audited Beta/local wrapper. Normal
 // release builds retain the established multi-ABI outputs.
 def requestedApkAbi = System.getenv('BEECOUNT_APK_ABI') ?: ''
-if (requestedApkAbi && requestedApkAbi != 'arm64-v8a') {
+if (requestedApkAbi && !(requestedApkAbi in ['arm64-v8a', 'armeabi-v7a'])) {
     throw new GradleException('Unsupported BEECOUNT_APK_ABI')
 }
-def arm64OnlyApk = requestedApkAbi == 'arm64-v8a'
-if (arm64OnlyApk && buildingAppBundle) {
+// 单 ABI APK：用 NDK abiFilters 过滤并关闭 splits，versionCode 不叠加 AGP 的
+// ABI 偏移（arm64 +2000 / armv7 +1000）。arm64 / armv7 / universal 三包因此
+// 共用 pubspec 里的同一 versionCode，避免后续通用包无法覆盖 arm64 偏移包。
+def singleAbiApk = requestedApkAbi in ['arm64-v8a', 'armeabi-v7a']
+if (singleAbiApk && buildingAppBundle) {
     throw new GradleException('BEECOUNT_APK_ABI is for APK builds only')
 }
 
@@ -26,24 +29,12 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.tntlikely.beecount"
+    namespace = "com.svjiu.beecount"
     compileSdk = 36
     // Keep in sync with plugins' required NDK to avoid build warnings/errors.
-    ndkVersion = "27.0.12077973"
-
-    if (System.getenv('BEECOUNT_LOCAL_AI') == '1') {
-        def localAi = rootProject.file('../native/local_ai/artifacts/android')
-        if (!new File(localAi, 'arm64-v8a/libbeecount_llama.so').isFile()) {
-            throw new GradleException('Build the Android local AI bridge first.')
-        }
-        sourceSets.main.jniLibs.srcDir(localAi)
-        sourceSets.main.assets.srcDir(new File(localAi, 'assets'))
-        def localSpeech = rootProject.file('../native/local_ai/artifacts/speech/android')
-        if (new File(localSpeech, 'arm64-v8a/libbeecount_speech.so').isFile()) {
-            sourceSets.main.jniLibs.srcDir(localSpeech)
-            sourceSets.main.assets.srcDir(new File(localSpeech, 'assets'))
-        }
-    }
+    // NDK 27 未安装且只能从被封的 dl.google.com 下载；release 构建仅在
+    // 剥离 .so 调试符号时才需要 NDK，配合下方 keepDebugSymbols 跳过即可。
+    // ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -59,7 +50,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.tntlikely.beecount"
+        applicationId = "com.svjiu.beecount"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = buildingAppBundle ? 24 : 23
@@ -71,8 +62,8 @@ android {
         versionName = flutter.versionName
         manifestPlaceholders += [appName: "@string/app_name"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        if (arm64OnlyApk) {
-            ndk { abiFilters 'arm64-v8a' }
+        if (singleAbiApk) {
+            ndk { abiFilters requestedApkAbi }
         }
     // 当未在命令行指定 --flavor 时，默认选择 dev 风味，避免 Flutter 调试找不到 APK。
     missingDimensionStrategy "env", "dev"
@@ -108,12 +99,12 @@ android {
         abi {
             // A single-ABI Beta uses NDK filtering without splits. Flutter's
             // split-per-abi adds 2000 to ARM64 version codes, so do not use it.
-            enable = !buildingAppBundle && !arm64OnlyApk
+            enable = !buildingAppBundle && !singleAbiApk
             reset()
-            if (!arm64OnlyApk) {
+            if (!singleAbiApk) {
                 include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
             }
-            universalApk !arm64OnlyApk
+            universalApk !singleAbiApk
         }
     }
 
@@ -187,8 +178,8 @@ android {
             // Use a stable release keystore so upgrades don't require uninstall
             signingConfig = signingConfigs.release
             // Enables code shrinking, obfuscation, and optimization for release builds.
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled false
+            shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -197,6 +188,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // 保留调试符号，令 strip task 变成 no-op，从而无需本地安装 NDK。
+            keepDebugSymbols += '**/*.so'
         }
     }
 
@@ -226,8 +219,11 @@ android.applicationVariants.all { variant ->
             def baseName
             if (abi == null) {
                 // splits.abi.universalApk=true 产出的 universal 包(含所有 include 的 ABI)
-                baseName = arm64OnlyApk
-                    ? "app-${flavor}-release-v${vName}(${vCode}).apk"
+                // 单 ABI 构建时 abi 同样为 null（splits 已关），按 ABI 区分文件名。
+                baseName = singleAbiApk
+                    ? (requestedApkAbi == 'arm64-v8a'
+                        ? "app-${flavor}-release-v${vName}(${vCode}).apk"
+                        : "app-${flavor}-${requestedApkAbi}-release-v${vName}(${vCode}).apk")
                     : "app-${flavor}-universal-release-v${vName}(${vCode}).apk"
             } else if (abi == "arm64-v8a") {
                 // 主分发保持原命名

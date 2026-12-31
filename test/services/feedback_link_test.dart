@@ -59,7 +59,6 @@ void main() {
       english,
       const Locale('ko'),
       const Locale('ru'),
-      const Locale('it'),
     ]) {
       final templates =
           language.languageCode == 'zh' ? chineseTemplates : englishTemplates;

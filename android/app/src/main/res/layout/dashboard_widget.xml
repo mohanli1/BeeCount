@@ -5,16 +5,10 @@
     android:layout_height="match_parent">
 
     <ImageView
-        android:id="@id/widget_image"
-        style="@style/WidgetArtworkLightImage"
+        style="@style/WidgetArtworkImage"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Widget content" />
-    <ImageView
-        android:id="@id/widget_image_dark"
-        style="@style/WidgetArtworkDarkImage"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
         android:contentDescription="Widget content" />
 
     <FrameLayout

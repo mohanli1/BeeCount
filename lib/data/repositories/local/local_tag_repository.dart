@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' as d;
 import 'package:uuid/uuid.dart';
+import '../../../utils/reimbursement_amounts.dart';
 
 import '../../db.dart';
 import '../exceptions.dart';
@@ -175,15 +176,13 @@ class LocalTagRepository implements TagRepository {
     required List<int> tagIds,
   }) async {
     await db.transaction(() async {
+      var nextTagIds = tagIds.toSet().toList();
+      // 先删除所有关联
       await removeAllTagsFromTransaction(transactionId);
-      if (tagIds.isEmpty) return;
-      await db.batch((batch) => batch.insertAll(db.transactionTags, [
-            for (final tagId in tagIds.toSet())
-              TransactionTagsCompanion.insert(
-                transactionId: transactionId,
-                tagId: tagId,
-              ),
-          ]));
+      // 再添加新的关联
+      if (nextTagIds.isNotEmpty) {
+        await addTagsToTransaction(transactionId: transactionId, tagIds: nextTagIds);
+      }
     });
   }
 
@@ -702,7 +701,7 @@ class LocalTagRepository implements TagRepository {
     for (final t in txs) {
       count++;
       if (t.type == 'expense') {
-        expense += t.nativeAmount ?? t.amount;
+        expense += personalExpenseAmount(t);
       } else if (t.type == 'income') {
         income += t.nativeAmount ?? t.amount;
       }

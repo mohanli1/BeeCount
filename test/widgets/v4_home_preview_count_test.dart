@@ -127,12 +127,19 @@ void main() {
                         onCalendar: () {},
                         onFilter: () {},
                         onBatch: () {},
-                        childBuilder: (onPreviewReady) => HomeTransactionFeed(
-                            ledgerId: ref.watch(currentLedgerIdProvider),
-                            hideAmounts: false,
-                            listKey: listKey,
-                            controller: controller,
-                            onPreviewReady: onPreviewReady),
+                        childBuilder: (onPreviewReady, streamHeader) => Column(
+                            children: [
+                              streamHeader,
+                              Expanded(
+                                  child: HomeTransactionFeed(
+                                      ledgerId: ref
+                                          .watch(currentLedgerIdProvider),
+                                      hideAmounts: false,
+                                      listKey: listKey,
+                                      controller: controller,
+                                      onPreviewReady: onPreviewReady)),
+                            ],
+                          ),
                       ))),
         )));
     await flush(30, true);

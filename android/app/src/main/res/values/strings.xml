@@ -35,8 +35,30 @@
          渠道由 Flutter 侧以应用内语言创建,此处仅作系统语言兜底。 -->
     <string name="notification_channel_reminder">记账提醒</string>
     <string name="notification_channel_reminder_description">每日记账提醒</string>
-
-    <!-- 无障碍服务相关字符串由 flavor 特定的 strings.xml 定义 -->
-    <!-- dev: android/app/src/dev/res/values/strings.xml -->
-    <!-- prod: android/app/src/prod/res/values/strings.xml -->
+    <string name="bg_share_channel_name">后台识别中</string>
+    <string name="bg_share_channel_desc">截图后台识别进度（低优先级，无声音无震动）</string>
+    <!-- v0.9.6 Android 16 Live Updates 通知（非小米私有超级岛参数） -->
+    <string name="screenshot_live_update_channel_name">记账识别进度</string>
+    <string name="screenshot_live_update_channel_desc">截图识别实时进度，支持系统超级岛 / 实时更新</string>
+    <string name="screenshot_live_update_subtext">蜜蜂记账 · 截图识别</string>
+    <string name="screenshot_live_update_recognizing_title">正在识别</string>
+    <string name="screenshot_live_update_recognizing_chip">识别中</string>
+    <string name="screenshot_live_update_success_title">识别成功</string>
+    <string name="screenshot_live_update_success_chip">已记账</string>
+    <!-- v0.9.6：后台识别结果通知停留时长（毫秒） -->
+    <string name="bg_share_result_hold_ms">5000</string>
+    <string name="bg_share_notification_title">正在识别截图…</string>
+    <string name="bg_share_notification_text">蜜蜂记账后台识别中，完成后会通知结果</string>
+    <string name="bg_share_stage_starting">启动后台引擎…</string>
+    <string name="bg_share_stage_waiting">等待后台入口…</string>
+    <string name="bg_share_stage_connected">后台入口已连接，正在识别…</string>
+    <string name="bg_share_result_channel_name">后台识别结果</string>
+    <string name="bg_share_result_channel_desc">后台识别的失败/超时兜底通知</string>
+    <string name="bg_share_fail_title">后台识别失败</string>
+    <string name="bg_share_timeout_title">后台识别超时</string>
+    <string name="bg_share_fallback_body">未能完成后台识别，请打开蜜蜂查看或重试</string>
+    <string name="bg_share_timeout_body">后台识别超时（90秒），请打开蜜蜂查看或重试</string>
+    <string name="bg_share_engine_failed_body">后台引擎启动失败，请打开蜜蜂查看或重试</string>
+    <string name="bg_share_channel_error_body">后台识别未返回结果，请打开蜜蜂查看或重试</string>
+    <string name="bg_share_foreground_failed_body">后台服务启动失败，请打开蜜蜂查看或重试</string>
 </resources>

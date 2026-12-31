@@ -4,7 +4,7 @@ import XCTest
 final class QASmoke: XCTestCase {
     func testReceiptShareCancellation() {
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "com.tntlikely.beecount.qa")
+        let app = XCUIApplication(bundleIdentifier: "com.svjiu.beecount.qa")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let deadline = Date().addingTimeInterval(240)
         while Date() < deadline {

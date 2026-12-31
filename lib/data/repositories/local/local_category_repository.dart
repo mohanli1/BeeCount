@@ -8,8 +8,11 @@ import '../../../utils/app_localizations_resolver.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../cloud/sync/change_tracker.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../services/data/seed_service.dart';
 import '../../db.dart';
 import '../../category_node.dart';
+import '../../transfer_categories.dart';
 import '../../../services/system/logger_service.dart';
 import '../../../utils/shared_ledger_picker_filter.dart';
 import '../category_repository.dart';
@@ -340,8 +343,8 @@ class LocalCategoryRepository implements CategoryRepository {
       '''
       SELECT
         COUNT(*) as count,
-        SUM(CASE WHEN exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as total,
-        AVG(CASE WHEN exclude_from_stats = 0 THEN COALESCE(native_amount, amount) END) as average
+        SUM(CASE WHEN exclude_from_stats = 0 THEN (CASE WHEN type = 'expense' THEN (CASE reimbursement_status WHEN 1 THEN 0 WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount) ELSE COALESCE(native_amount, amount) END) ELSE COALESCE(native_amount, amount) END) ELSE 0 END) as total,
+        AVG(CASE WHEN exclude_from_stats = 0 THEN (CASE WHEN type = 'expense' THEN (CASE reimbursement_status WHEN 1 THEN 0 WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount) ELSE COALESCE(native_amount, amount) END) ELSE COALESCE(native_amount, amount) END) END) as average
       FROM transactions
       WHERE category_id = ?1
       ''',
@@ -884,28 +887,34 @@ class LocalCategoryRepository implements CategoryRepository {
 
   @override
   Future<Category> getTransferCategory() async {
+    // kind=transfer 现在承载 8 个内置转账分类，legacy 是 sortOrder < 0 的
+    // 那条「转账」。只取 legacy，绝不能拿 sortOrder >= 0 的具名转账分类兜底。
+    //
     // 历史上少数用户 DB 里出现过多条 kind=transfer 的脏数据(早期 seed
-    // 多次跑 / 云同步重复 pull / 用户手动改了 kind)。原来用
-    // .getSingleOrNull() 直接抛 "Bad state: Too many elements" 让上层 future
-    // 永不完成 → UI 卡死(编辑转账时复现)。这里改成取 id 最小的那条,
-    // 不再因多条而崩。脏数据合并自愈在上层 LocalRepository 里做(那层
-    // 持有 ChangeTracker,能把合并产生的变更同步到云端)。
+    // 多次跑 / 云同步重复 pull / 用户手动改了 kind)。这里取 legacy 中 id
+    // 最小的那条，不再因多条而崩。legacy 重复项的合并自愈在上层
+    // LocalRepository 里做(那层持有 ChangeTracker,能把合并产生的变更同步
+    // 到云端)；具名转账分类永远不会被合并/删除。
     final all = await getAllTransferCategories();
+    final legacy = all.where((c) => c.sortOrder < 0).toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
 
-    if (all.isNotEmpty) {
-      return all.first;
+    if (legacy.isNotEmpty) {
+      return legacy.first;
     }
 
-    // 不存在则创建（理论上seed时已创建，这里是兜底逻辑）
+    // 不存在则创建（理论上 seed 时已创建，这里是兜底逻辑）
     logger.warning('LocalCategoryRepository', '转账分类不存在，正在创建...');
     final id = await db.into(db.categories).insert(
       CategoriesCompanion.insert(
-        name: resolveAppLocalizations(null).appLinkTypeTransfer, // 兜底创建（seed 通常已建）
+        name: resolveAppLocalizations(null).transferTitle, // 兜底创建（seed 通常已建）
         kind: 'transfer',
         icon: const d.Value('swap_horiz'),
         sortOrder: const d.Value(-1),
         level: const d.Value(1),
-        syncId: d.Value(_uuid.v4()),
+        // 与 seed 使用同一个确定性 syncId，避免多设备各自兜底建出重复 legacy。
+        syncId: d.Value(SeedService.deterministicCategorySyncId(
+            kind: 'transfer', level: 1, key: 'transfer')),
       ),
     );
 
@@ -913,11 +922,78 @@ class LocalCategoryRepository implements CategoryRepository {
     return created!;
   }
 
+  @override
+  Future<List<Category>> getTransferCategories({AppLocalizations? l10n}) =>
+      ensureTransferCategories(l10n ?? resolveAppLocalizations(null));
+
+  /// 幂等地确保 8 个内置转账分类都存在，并返回它们（按 sortOrder、id 排序）。
+  ///
+  /// 按确定性 syncId 判断缺失项；legacy 额外兼容老版本兜底创建时随机
+  /// syncId 的那条（只要已有 sortOrder < 0 的行就不再补 legacy）。新建的
+  /// 分类会像普通分类一样登记 user-global create 变更，供云同步推送。
+  Future<List<Category>> ensureTransferCategories(AppLocalizations l10n) async {
+    final existing = await getAllTransferCategories();
+    final bySyncId = <String, Category>{
+      for (final c in existing)
+        if (c.syncId != null && c.syncId!.isNotEmpty) c.syncId!: c,
+    };
+    final legacyRows = existing.where((c) => c.sortOrder < 0).toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    final tracker = trackerGetter?.call();
+    final created = <Category>[];
+    final ensured = <Category>[];
+    for (final def in transferCategoryDefinitions(l10n)) {
+      final syncId = SeedService.deterministicCategorySyncId(
+          kind: 'transfer', level: 1, key: def.key);
+      Category? row = bySyncId[syncId];
+      // legacy 以 id 最小的那条为准（与 LocalRepository 合并 keeper 规则一致），
+      // 避免有 legacy 脏重复项时界面选到一条随后会被合并掉的记录。
+      if (def.key == 'transfer' && legacyRows.isNotEmpty) {
+        row = legacyRows.first;
+      }
+      if (row == null) {
+        final id = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(
+            name: def.name,
+            kind: 'transfer',
+            icon: d.Value(def.icon),
+            sortOrder: d.Value(def.sortOrder),
+            level: const d.Value(1),
+            syncId: d.Value(syncId),
+          ),
+        );
+        row = await getCategoryById(id);
+        if (row != null) {
+          created.add(row);
+          bySyncId[syncId] = row;
+        }
+      }
+      if (row != null) ensured.add(row);
+    }
+    if (created.isNotEmpty) {
+      logger.info('LocalCategoryRepository', '已补齐 ${created.length} 个内置转账分类');
+      for (final category in created) {
+        final syncId = category.syncId;
+        if (tracker == null || syncId == null || syncId.isEmpty) continue;
+        await tracker.recordUserGlobalChange(
+          entityType: 'category',
+          entityId: category.id,
+          entitySyncId: syncId,
+          action: 'create',
+        );
+      }
+    }
+    ensured.sort((a, b) {
+      final order = a.sortOrder.compareTo(b.sortOrder);
+      return order != 0 ? order : a.id.compareTo(b.id);
+    });
+    return ensured;
+  }
+
   /// 列出所有 kind=transfer 的分类,按 id 升序。
   ///
-  /// 干净数据下应该恰好 1 条;>1 条 = 历史脏数据,由 LocalRepository
-  /// wrapper 在调用 getTransferCategory 时被动合并(详见
-  /// LocalRepository.getTransferCategory)。
+  /// 包含 legacy 与 7 个具名转账分类；历史 legacy 重复项由
+  /// LocalRepository.getTransferCategory 被动合并(只处理 sortOrder < 0)。
   Future<List<Category>> getAllTransferCategories() async {
     return await (db.select(db.categories)
           ..where((c) => c.kind.equals('transfer'))

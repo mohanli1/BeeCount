@@ -44,10 +44,6 @@ Future<Category?> showCategorySelector(
   CategoryFilterCallback? categoryFilter,
   String? title,
   Map<int, int>? transactionCounts,
-  String? defaultOptionLabel,
-  Widget? defaultOptionIcon,
-  bool isDefaultSelected = false,
-  VoidCallback? onDefaultSelected,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
   return showDialog<Category>(
@@ -65,10 +61,6 @@ Future<Category?> showCategorySelector(
       categoryFilter: categoryFilter,
       title: title,
       transactionCounts: transactionCounts,
-      defaultOptionLabel: defaultOptionLabel,
-      defaultOptionIcon: defaultOptionIcon,
-      isDefaultSelected: isDefaultSelected,
-      onDefaultSelected: onDefaultSelected,
     ),
   );
 }
@@ -86,10 +78,6 @@ class CategorySelectorDialog extends ConsumerStatefulWidget {
   final CategoryFilterCallback? categoryFilter;
   final String? title;
   final Map<int, int>? transactionCounts;
-  final String? defaultOptionLabel;
-  final Widget? defaultOptionIcon;
-  final bool isDefaultSelected;
-  final VoidCallback? onDefaultSelected;
 
   const CategorySelectorDialog({
     super.key,
@@ -105,10 +93,6 @@ class CategorySelectorDialog extends ConsumerStatefulWidget {
     this.categoryFilter,
     this.title,
     this.transactionCounts,
-    this.defaultOptionLabel,
-    this.defaultOptionIcon,
-    this.isDefaultSelected = false,
-    this.onDefaultSelected,
   });
 
   @override
@@ -241,34 +225,17 @@ class _CategorySelectorDialogState
               );
             }
 
-            const defaultOptionId = '__default__';
-            final items = <BeeCategoryChoice>[
-              if (widget.defaultOptionLabel != null)
-                BeeCategoryChoice(
-                  id: defaultOptionId,
-                  label: widget.defaultOptionLabel!,
-                  icon: widget.defaultOptionIcon ??
-                      const BeeLineIcon('Scale', size: 18),
-                  enabled: true,
-                ),
-              ...parents.map((c) => choice(c, parent: true)),
-            ];
-
             return BeeCategoryPicker(
               key: ValueKey((
                 widget.type,
                 widget.ledgerId,
                 widget.onlyTopLevel,
                 widget.includeParentCategories,
-                widget.defaultOptionLabel,
                 Object.hashAll(widget.excludeNames ?? []),
                 Object.hashAll(widget.excludeIds ?? [])
               )),
-              items: items,
-              selected: widget.defaultOptionLabel != null &&
-                      widget.isDefaultSelected
-                  ? defaultOptionId
-                  : widget.currentCategoryId?.toString(),
+              items: parents.map((c) => choice(c, parent: true)).toList(),
+              selected: widget.currentCategoryId?.toString(),
               immediate: true,
               expandAllChildren: widget.expandChildrenByDefault,
               searchLabel: l.searchCategoryHint,
@@ -277,15 +244,8 @@ class _CategorySelectorDialogState
               cancelLabel: l.commonCancel,
               useParentLabelBuilder: l.categoryPickerUseParent,
               onCancel: () => Navigator.pop(context),
-              onConfirm: (id) {
-                if (id == defaultOptionId) {
-                  widget.onDefaultSelected?.call();
-                  Navigator.pop(context);
-                  return;
-                }
-                Navigator.pop(
-                    context, records.firstWhere((c) => '${c.id}' == id));
-              },
+              onConfirm: (id) => Navigator.pop(
+                  context, records.firstWhere((c) => '${c.id}' == id)),
             );
           },
         ),

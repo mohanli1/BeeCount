@@ -12,11 +12,7 @@ import 'package:flutter_ai_kit_zhipu/flutter_ai_kit_zhipu.dart';
 
 import 'ai_provider_config.dart';
 import 'ai_provider_manager.dart';
-import '../local/on_device_model.dart';
-import '../local/on_device_text.dart';
-import '../local/on_device_vision.dart';
-import '../privacy/ai_privacy_consent.dart';
-import '../../l10n/app_localizations.dart';
+import '../../services/system/bg_share_trace.dart';
 import '../../services/system/logger_service.dart';
 
 /// AI Provider 工厂类
@@ -55,9 +51,6 @@ class AIProviderFactory {
   static Future<String> chat(
     String prompt, {
     String? systemPrompt,
-    String? onDevicePrompt,
-    int? onDeviceMaxTokens,
-    Duration? onDeviceTimeout,
     double temperature = 0.7,
     String? logTag,
   }) async {
@@ -68,21 +61,8 @@ class AIProviderFactory {
       AICapabilityType.text,
     );
 
-    if (config?.isOnDevice == true) {
-      try {
-        return await OnDeviceText.shared.chat(
-          onDevicePrompt ?? prompt,
-          systemPrompt,
-          maxTokens: onDeviceMaxTokens ?? 768,
-          timeout: onDeviceTimeout ?? const Duration(seconds: 40),
-        );
-      } on LocalInferenceError catch (error) {
-        throw _localException(error);
-      }
-    }
     if (config == null || !config.isValid) {
-      throw AIException(
-          resolveAppLocalizations(null).aiProviderNotConfiguredText);
+      throw AIException(resolveAppLocalizations(null).aiProviderNotConfiguredText);
     }
 
     if (!config.supportsText) {
@@ -90,7 +70,6 @@ class AIProviderFactory {
           .aiProviderMissingTextModelFor(config.name));
     }
 
-    await _requireCloudConsent();
     logger.debug(tag, '发起文本对话 (${config.name}, 模型: ${config.textModel})');
 
     if (config.isBuiltIn) {
@@ -107,30 +86,18 @@ class AIProviderFactory {
     required List<Map<String, dynamic>> messages,
     required List<Map<String, dynamic>> tools,
     String? logTag,
-    String? onDeviceSystemPrompt,
   }) async* {
     final config = await AIProviderManager.getProviderForCapability(
       AICapabilityType.text,
     );
-    if (config == null ||
-        (!config.isValid && !config.isOnDevice) ||
-        !config.supportsText) {
-      throw AIException(
-          resolveAppLocalizations(null).aiProviderNotConfiguredTextUsable);
+    if (config == null || !config.isValid || !config.supportsText) {
+      throw AIException(resolveAppLocalizations(null).aiProviderNotConfiguredTextUsable);
     }
-    if (!config.isOnDevice) await _requireCloudConsent();
     logger.debug(logTag ?? 'AgentNativeTools',
         '发起原生工具流式对话 (${config.name}, 模型: ${config.textModel})');
     yield* chatWithToolsStreamForConfig(
       config: config,
-      messages: config.isOnDevice && onDeviceSystemPrompt != null
-          ? [
-              for (final message in messages)
-                message['role'] == 'system'
-                    ? {...message, 'content': onDeviceSystemPrompt}
-                    : message,
-            ]
-          : messages,
+      messages: messages,
       tools: tools,
       logTag: logTag,
     );
@@ -144,19 +111,15 @@ class AIProviderFactory {
     String? logTag,
     Dio? client,
   }) {
-    if (config.isOnDevice) return _localToolStream(messages, tools);
     final cancelToken = CancelToken();
     final output = StreamController<Map<String, dynamic>>(sync: true);
     late StreamSubscription<Map<String, dynamic>> subscription;
     output.onListen = () {
       final payload = _toolCompletionPayload(
-        config: config,
-        messages: messages,
-        tools: tools,
-        stream: true,
+        config: config, messages: messages, tools: tools, stream: true,
       );
       subscription = _readToolCompletion(
-              client ?? _getDio(config), payload, cancelToken, logTag)
+          client ?? _getDio(config), payload, cancelToken, logTag)
           .listen(output.add, onError: output.addError, onDone: output.close);
     };
     output.onPause = () => subscription.pause();
@@ -170,61 +133,6 @@ class AIProviderFactory {
     return output.stream;
   }
 
-  static Stream<Map<String, dynamic>> _localToolStream(
-    List<Map<String, dynamic>> messages,
-    List<Map<String, dynamic>> tools,
-  ) =>
-      OnDeviceText.shared.stream(messages: messages, tools: tools).transform(
-            StreamTransformer.fromHandlers(
-              handleError: (error, stack, sink) => sink.addError(
-                error is LocalInferenceError ? _localException(error) : error,
-                stack,
-              ),
-            ),
-          );
-
-  static Future<void> _requireCloudConsent() async {
-    if (!await AiPrivacyConsentStore.isConsented()) {
-      throw AIException(resolveAppLocalizations(null).aiCloudConsentRequired,
-          code: AIExceptionCode.cloudConsentRequired);
-    }
-  }
-
-  static AIException _localException(LocalInferenceError error,
-          {AICapabilityType capability = AICapabilityType.text}) =>
-      AIException(
-        localInferenceMessage(resolveAppLocalizations(null), error,
-            capability: capability),
-        code: switch (error) {
-          LocalInferenceError.modelUnavailable =>
-            AIExceptionCode.localModelUnavailable,
-          LocalInferenceError.contextTooLong =>
-            AIExceptionCode.localContextTooLong,
-          LocalInferenceError.timedOut => AIExceptionCode.localModelTimedOut,
-          _ => AIExceptionCode.localModelFailed,
-        },
-      );
-
-  static String localInferenceMessage(
-          AppLocalizations l, LocalInferenceError error,
-          {AICapabilityType capability = AICapabilityType.text}) =>
-      switch (error) {
-        LocalInferenceError.modelUnavailable => switch (capability) {
-            AICapabilityType.text => l.aiOnDeviceRecovery,
-            AICapabilityType.vision => l.aiOnDeviceVisionRecovery,
-            AICapabilityType.speech => l.aiOnDeviceSpeechRecovery,
-          },
-        LocalInferenceError.contextTooLong =>
-          capability == AICapabilityType.text
-              ? l.aiOnDeviceContextTooLong
-              : l.aiOnDeviceFailed,
-        LocalInferenceError.timedOut => l.aiOnDeviceTimedOut,
-        LocalInferenceError.cancelled => l.agentRunCancelled,
-        LocalInferenceError.generationFailed => l.aiOnDeviceFailed,
-        LocalInferenceError.invalidImage => l.aiOnDeviceInvalidImage,
-        LocalInferenceError.invalidAudio => l.aiOnDeviceInvalidAudio,
-      };
-
   static Stream<Map<String, dynamic>> _readToolCompletion(
     Dio dio,
     Map<String, Object?> payload,
@@ -232,8 +140,7 @@ class AIProviderFactory {
     String? logTag,
   ) async* {
     try {
-      await for (final chunk
-          in _streamToolCompletion(dio, payload, cancelToken)) {
+      await for (final chunk in _streamToolCompletion(dio, payload, cancelToken)) {
         yield chunk;
       }
     } on DioException catch (error) {
@@ -560,7 +467,6 @@ class AIProviderFactory {
   static Future<String> vision(
     File image,
     String prompt, {
-    String? onDevicePrompt,
     String? logTag,
   }) async {
     final tag = logTag ?? 'AIFactory';
@@ -570,35 +476,55 @@ class AIProviderFactory {
       AICapabilityType.vision,
     );
 
-    if (config?.isOnDevice == true) {
-      try {
-        if (!await OnDeviceModel.visionReady()) {
-          throw LocalInferenceError.modelUnavailable;
-        }
-        return await OnDeviceVision.shared.extract(
-          image,
-          onDevicePrompt ?? prompt,
-        );
-      } on LocalInferenceError catch (error) {
-        throw _localException(error, capability: AICapabilityType.vision);
-      }
-    }
     if (config == null || !config.isValid) {
-      throw AIException(
-          resolveAppLocalizations(null).aiProviderNotConfiguredVision);
+      throw AIException(resolveAppLocalizations(null).aiProviderNotConfiguredVision);
     }
 
     if (!config.supportsVision) {
       throw AIException('服务商 ${config.name} 未配置视觉模型');
     }
 
-    await _requireCloudConsent();
     logger.debug(tag, '发起图片理解 (${config.name}, 模型: ${config.visionModel})');
 
-    if (config.isBuiltIn) {
-      return _visionZhipu(config, image, prompt);
-    } else {
-      return _visionOpenAI(config, image, prompt);
+    // v0.9.3：后台无头引擎卡在 AI 请求时，45s 外层硬超时兜底（小于服务 90s
+    // 总超时），任何网络/上传/模型响应挂起都能抛错并走到失败通知。
+    final sw = Stopwatch()..start();
+    BgShareTrace.trace(
+      'ai.vision.start',
+      'provider=${config.name} model=${config.visionModel}',
+    );
+    try {
+      final String response;
+      if (config.isBuiltIn) {
+        response = await _visionZhipu(config, image, prompt)
+            .timeout(const Duration(seconds: 45));
+      } else {
+        response = await _visionOpenAI(config, image, prompt)
+            .timeout(const Duration(seconds: 45));
+      }
+      BgShareTrace.trace(
+        'ai.vision.done',
+        'elapsed=${sw.elapsedMilliseconds}ms chars=${response.length}',
+      );
+      return response;
+    } on TimeoutException {
+      final message = 'AI 请求超时（45s）';
+      logger.warning(tag, message);
+      BgShareTrace.trace(
+        config.isBuiltIn ? 'glm.http.error' : 'vision.http.error',
+        'glm.http.error=TimeoutException: outer 45s timeout '
+            'elapsed=${sw.elapsedMilliseconds}ms',
+      );
+      BgShareTrace.trace('ai.vision.timeout', '45s');
+      throw AIException(message);
+    } on AIException catch (e) {
+      logger.warning(tag, '图片理解失败: ${e.message}');
+      BgShareTrace.trace('ai.vision.error', e.message);
+      rethrow;
+    } catch (e, st) {
+      logger.error(tag, '图片理解异常', e, st);
+      BgShareTrace.trace('ai.vision.error', '${e.runtimeType}: $e');
+      throw AIException(e.toString());
     }
   }
 
@@ -609,12 +535,6 @@ class AIProviderFactory {
   static Future<String> speechToText(
     File audio, {
     String? logTag,
-  }) async =>
-      (await recognizeSpeech(audio, logTag: logTag)).text;
-
-  static Future<({String text, bool onDevice})> recognizeSpeech(
-    File audio, {
-    String? logTag,
   }) async {
     final tag = logTag ?? 'AIFactory';
 
@@ -623,32 +543,21 @@ class AIProviderFactory {
       AICapabilityType.speech,
     );
 
-    if (config?.isOnDevice == true) {
-      try {
-        return (
-          text: await OnDeviceModel.transcribeSpeech(audio),
-          onDevice: true
-        );
-      } on LocalInferenceError catch (error) {
-        throw _localException(error, capability: AICapabilityType.speech);
-      }
-    }
     if (config == null || !config.isValid) {
-      throw AIException(
-          resolveAppLocalizations(null).aiProviderNotConfiguredSpeech);
+      throw AIException(resolveAppLocalizations(null).aiProviderNotConfiguredSpeech);
     }
 
     if (!config.supportsSpeech) {
       throw AIException('服务商 ${config.name} 未配置语音模型');
     }
 
-    await _requireCloudConsent();
     logger.debug(tag, '发起语音转文字 (${config.name}, 模型: ${config.audioModel})');
 
-    final text = config.isBuiltIn
-        ? await _speechToTextZhipu(config, audio)
-        : await _speechToTextOpenAI(config, audio);
-    return (text: text, onDevice: false);
+    if (config.isBuiltIn) {
+      return _speechToTextZhipu(config, audio);
+    } else {
+      return _speechToTextOpenAI(config, audio);
+    }
   }
 
   /// 验证当前文本服务商配置是否可用
@@ -681,15 +590,6 @@ class AIProviderFactory {
     void Function(AgentModelCapabilities capabilities)? onCapabilities,
     @visibleForTesting Dio? client,
   }) async {
-    if (config.isOnDevice) {
-      try {
-        await OnDeviceText.shared.test();
-        onCapabilities?.call(await probeAgentCapabilities(config));
-        return (true, null);
-      } on LocalInferenceError catch (error) {
-        return (false, _localException(error).message);
-      }
-    }
     final tag = logTag ?? 'AIFactory';
     logger.info(tag, '验证文本能力: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
@@ -757,17 +657,6 @@ class AIProviderFactory {
     String? logTag,
     @visibleForTesting Dio? client,
   }) async {
-    if (config.isOnDevice) {
-      final ready = await OnDeviceModel.shared.ready();
-      final support = ready
-          ? AgentCapabilitySupport.supported
-          : AgentCapabilitySupport.unknown;
-      return AgentModelCapabilities(
-        text: support,
-        nativeToolCalls: support,
-        streaming: support,
-      );
-    }
     if (!config.isValid || !config.supportsText) {
       return AgentModelCapabilities(
         text: config.supportsText
@@ -950,17 +839,6 @@ class AIProviderFactory {
     AIServiceProviderConfig config, {
     String? logTag,
   }) async {
-    if (config.isOnDevice) {
-      try {
-        await OnDeviceVision.shared.test();
-        return (true, null);
-      } on LocalInferenceError catch (error) {
-        return (
-          false,
-          _localException(error, capability: AICapabilityType.vision).message
-        );
-      }
-    }
     final tag = logTag ?? 'AIFactory';
     logger.info(tag, '验证视觉能力: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
@@ -1015,17 +893,6 @@ class AIProviderFactory {
     AIServiceProviderConfig config, {
     String? logTag,
   }) async {
-    if (config.isOnDevice) {
-      try {
-        await OnDeviceModel.testSpeech();
-        return (true, null);
-      } on LocalInferenceError catch (error) {
-        return (
-          false,
-          _localException(error, capability: AICapabilityType.speech).message
-        );
-      }
-    }
     final tag = logTag ?? 'AIFactory';
     logger.info(tag, '验证语音能力: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
@@ -1176,9 +1043,18 @@ class AIProviderFactory {
       model: config.visionModel,
       imageFile: image,
       temperature: 0.3,
-      // 视觉模型处理大图更慢，给 120s 避免误超时
-      receiveTimeout: const Duration(seconds: 120),
-      sendTimeout: const Duration(seconds: 120),
+      // v0.9.3：必须小于后台服务 90s 总超时；外层 AIProviderFactory.vision
+      // 另有 45s 硬超时。连接 15s / 发送 30s / 接收 45s。
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 45),
+      trace: (stage, message) {
+        // 同时写 App logger 与 bg_share.log（后台由 BgShareTrace sink 落盘）。
+        try {
+          logger.info('GLM', '$stage: $message');
+        } catch (_) {}
+        BgShareTrace.trace(stage, message);
+      },
     );
 
     final task = _SimpleTask(prompt);
@@ -1305,10 +1181,20 @@ class AIProviderFactory {
   ) async {
     final dio = _getDio(config);
 
+    BgShareTrace.trace('vision.prepare.start', 'path=${image.path}');
     final imageBytes = await image.readAsBytes();
+    BgShareTrace.trace(
+      'image.bytes',
+      'image.bytes=${imageBytes.length} path=${image.path}',
+    );
     final base64Image = base64Encode(imageBytes);
+    BgShareTrace.trace('vision.image.base64', 'base64Chars=${base64Image.length}');
 
     logger.debug('AIFactory', '请求: ${config.baseUrl}/chat/completions');
+    BgShareTrace.trace(
+      'vision.http.start',
+      'url=${config.baseUrl}/chat/completions model=${config.visionModel}',
+    );
 
     try {
       final response = await dio.post(
@@ -1332,8 +1218,17 @@ class AIProviderFactory {
         },
       );
 
+      BgShareTrace.trace(
+        'vision.http.status',
+        'vision.http.status=${response.statusCode ?? 0}',
+      );
       return _extractChatContent(response, capability: '视觉');
     } on DioException catch (e) {
+      BgShareTrace.trace(
+        'vision.http.error',
+        'vision.http.error=${e.type}: ${e.message} '
+            'status=${e.response?.statusCode}',
+      );
       throw AIException(_extractDioError(e));
     }
   }
@@ -1433,11 +1328,6 @@ enum AIExceptionCode {
   invalidResponse,
   unauthorized,
   rateLimited,
-  cloudConsentRequired,
-  localModelUnavailable,
-  localContextTooLong,
-  localModelTimedOut,
-  localModelFailed,
 }
 
 /// AI 异常

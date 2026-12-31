@@ -1,3 +1,4 @@
+import '../../l10n/app_localizations.dart';
 import '../db.dart';
 
 /// 分类Repository接口
@@ -171,7 +172,12 @@ abstract class CategoryRepository {
   /// 获取所有使用自定义图标的分类路径列表
   Future<List<String>> getCustomIconPaths();
 
-  /// 获取虚拟转账分类
+  /// 获取虚拟转账分类（legacy：sortOrder < 0 的那条）
   /// 如果不存在则创建
   Future<Category> getTransferCategory();
+
+  /// 获取 8 个内置转账分类（`kind='transfer'`，按 sortOrder、id 排序）。
+  /// 缺失的内置分类会被幂等补齐；[l10n] 用于新建分类的本地化名称，
+  /// 不传时回退到应用/平台语言。
+  Future<List<Category>> getTransferCategories({AppLocalizations? l10n});
 }

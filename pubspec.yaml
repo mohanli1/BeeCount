@@ -1,7 +1,7 @@
 name: beecount
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.0.1
+version: 0.9.30+40
 
 environment:
   sdk: ^3.6.0
@@ -37,7 +37,6 @@ dependencies:
   share_plus: ^12.0.1
   permission_handler: ^11.3.1
   dio: ^5.4.3+1
-  ffi: ^2.1.3
   open_filex: ^4.4.0
   flutter_local_notifications: ^17.2.2
   timezone: ^0.9.4
@@ -144,9 +143,11 @@ flutter:
     - assets/logo2.png
     - assets/icons/
     - assets/icons/social/
+    - assets/account_icons/
     - assets/images/
     - assets/header_skins/
     - assets/community_skins/
+    - assets/starter_kit/
     - docs/donate/supporters.json
   # 字体已移动到可选依赖，使用系统字体以减少应用体积
   # fonts:

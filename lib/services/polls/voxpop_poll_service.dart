@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/app_channel.dart';
 import '../system/logger_service.dart';
+import 'voxpop_activity_store.dart';
 
 /// VoxPop 发现接口返回的进行中问卷条目。
 class VoxPopPoll {
@@ -96,12 +97,13 @@ class VoxPopPoll {
 }
 
 class VoxPopPollFeed {
-  const VoxPopPollFeed(this.polls);
+  const VoxPopPollFeed(this.polls, {this.activityAck});
 
   final List<VoxPopPoll> polls;
+  final String? activityAck;
 }
 
-/// 投票发现接口客户端。
+/// 投票发现接口客户端，可随请求提交匿名活动批次。
 class VoxPopPollClient {
   VoxPopPollClient({
     Dio? dio,
@@ -123,12 +125,14 @@ class VoxPopPollClient {
   Future<VoxPopPollFeed> fetchActivePolls({
     required String channel,
     required String lang,
+    VoxPopActivityBatch? activity,
   }) async {
     final normalizedLang = lang.toLowerCase().startsWith('en') ? 'en' : 'zh';
     final query = <String, String>{
       'app': appSlug,
       'channel': channel,
       'lang': normalizedLang,
+      if (activity != null) ...activity.toQueryParameters(),
     };
     final uri =
         Uri.parse('$baseUrl/api/app/polls').replace(queryParameters: query);
@@ -161,7 +165,11 @@ class VoxPopPollClient {
         polls.add(poll);
       }
     }
-    return VoxPopPollFeed(sortPollsByPriority(polls));
+    final ack = data['activityAck'];
+    return VoxPopPollFeed(
+      sortPollsByPriority(polls),
+      activityAck: ack is String ? ack : null,
+    );
   }
 
   /// 渠道定向问卷排在通用问卷之前，同级保持服务端时间顺序。
@@ -191,8 +199,8 @@ class VoxPopPollStore {
   static const String votedIdsKey = 'voxpop_voted_ids_v1';
   static const String bannerCooldownMsKey = 'voxpop_banner_cooldown_ms_v1';
 
-  /// 回前台拉取最小间隔（3 小时节流，避免频繁切前后台刷请求）。
-  static const Duration fetchThrottle = Duration(hours: 3);
+  /// 回前台拉取最小间隔（避免频繁切前后台刷请求）。
+  static const Duration fetchThrottle = Duration(minutes: 30);
 
   /// 关闭或投完一份问卷后，首页横幅冷却 24 小时再轮换下一份，避免连续轰炸。
   static const Duration bannerCooldown = Duration(hours: 24);

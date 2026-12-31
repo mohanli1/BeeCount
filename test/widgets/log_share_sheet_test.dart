@@ -106,6 +106,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> selectFull(WidgetTester tester) async {
+    await tester.tap(find.text(l.logShareModeFull));
+    await tester.pumpAndSettle();
+  }
+
   void usePhoneViewport(WidgetTester tester) {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(640, 1136);
@@ -114,13 +119,17 @@ void main() {
   }
 
   Future<void> revealSheetControl(WidgetTester tester, Finder control) async {
-    final sheetScroll = find
-        .descendant(
-            of: find.byType(BeeSheet), matching: find.byType(Scrollable))
-        .first;
-    await tester.scrollUntilVisible(control.hitTestable(), 100,
-        scrollable: sheetScroll);
+    await tester.ensureVisible(control);
     await tester.pumpAndSettle();
+    if (control.hitTestable().evaluate().isEmpty) {
+      final sheetScroll = find
+          .descendant(
+              of: find.byType(BeeSheet), matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(control.hitTestable(), 100,
+          scrollable: sheetScroll);
+      await tester.pumpAndSettle();
+    }
     expect(control.hitTestable(), findsOneWidget);
   }
 
@@ -136,6 +145,9 @@ void main() {
     expect(find.text(l.logSharePreparing), findsOneWidget);
     loading.complete(prefs);
     await tester.pumpAndSettle();
+    expect(find.text(l.logShareCompactScope(1)), findsOneWidget);
+    expect(find.text('=== BeeCount 精简诊断 ==='), findsOneWidget);
+    await selectFull(tester);
     expect(find.text(l.logShareScope(1)), findsOneWidget);
     expect(find.text(l.logShareOriginalHint), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
@@ -174,6 +186,7 @@ void main() {
 
     platform.result = ShareResultStatus.unavailable;
     await open(tester);
+    await selectFull(tester);
     expect(find.text(l.logShareScope(2)), findsOneWidget);
     await tap(tester, 'log-share-send');
     final original = platform.shares.last;
@@ -225,6 +238,7 @@ void main() {
       usePhoneViewport(tester);
       await mount(tester, brightness: brightness, textScale: 1.6);
       await open(tester);
+      await selectFull(tester);
 
       final card = find.byKey(const ValueKey('log-share-preview-card'));
       final header = find.byKey(const ValueKey('log-share-preview-toggle'));
@@ -322,6 +336,7 @@ void main() {
     await prefs.setString('app_logs', jsonEncode([entry.toJson()]));
     await mount(tester, textScale: 1.6);
     await open(tester);
+    await selectFull(tester);
     await revealSheetControl(
         tester, find.byKey(const ValueKey('log-share-preview-toggle')));
     await tap(tester, 'log-share-preview-toggle');

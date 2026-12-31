@@ -48,9 +48,6 @@ class BatchAttachmentData {
   });
 }
 
-/// Local calendar selection expressed as two instants with an exclusive end.
-typedef TransactionDateRange = ({DateTime start, DateTime endExclusive});
-
 /// 交易Repository接口
 /// 定义交易相关的所有数据操作
 abstract class TransactionRepository {
@@ -108,13 +105,7 @@ abstract class TransactionRepository {
     required int limit,
   });
 
-  /// Watch the count in one ledger, including all transaction types.
-  Stream<int> watchTransactionCount({
-    required int ledgerId,
-    TransactionDateRange? range,
-  });
-
-  /// 获取 [start, end) 内的交易及其分类、转出/转入账户。
+  /// 获取指定时间范围内的交易及其分类、转出/转入账户。
   ///
   /// 共享账本会按 override 回填 synthetic 分类和账户，调用方无需另行处理。
   Future<
@@ -159,6 +150,9 @@ abstract class TransactionRepository {
 
   /// 根据ID获取单条交易
   Future<Transaction?> getTransactionById(int id);
+
+  /// v44：查询某笔支出关联的报销到账收入（正常至多一条）。
+  Future<Transaction?> getReimbursementIncomeForExpense(int expenseId);
 
   /// 获取指定月份的交易记录（带分类信息）
   ///
@@ -230,6 +224,13 @@ abstract class TransactionRepository {
     // nativeAmount 外币先按有效汇率折算,取不到才 =amount,详设计 02 §六)。
     String? currencyCode,
     double? nativeAmount,
+    // v39 报销：仅支出有效，0=非报销 1=报销中 2=已报销。
+    int reimbursementStatus = 0,
+    double reimbursedAmount = 0,
+    // v43 关联退款：该收入流水指向被退的原支出 id。
+    int? refundOfTxId,
+    // v44 关联报销收入：报销到账收入指向原支出 id。
+    int? reimbursementOfTxId,
   });
 
   /// 批量新增交易，单事务内插入，返回插入条数。
@@ -287,6 +288,9 @@ abstract class TransactionRepository {
     // 做折算兜底。
     String? currencyCode,
     double? nativeAmount,
+    // v39 报销：null=不改动既有值。
+    int? reimbursementStatus,
+    double? reimbursedAmount,
   });
 
   /// 删除交易

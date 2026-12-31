@@ -17,7 +17,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final before = prefs.getKeys().map((k) => (k, prefs.get(k))).toList();
     final calls = <String>[];
-    const channel = MethodChannel('com.tntlikely.beecount/screenshot');
+    const channel = MethodChannel('com.svjiu.beecount/screenshot');
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {
       calls.add(call.method);

@@ -15,7 +15,9 @@ class HomeBudgetSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(budgetOverviewProvider).valueOrNull;
     final usage = overview?.totalBudget;
-    if (!ref.watch(homeBudgetCardEnabledProvider) || usage == null) {
+    if (!ref.watch(homeBudgetCardEnabledProvider) ||
+        usage == null ||
+        usage.statType == 'income') {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -24,8 +26,12 @@ class HomeBudgetSummary extends ConsumerWidget {
     String amount(double value) => hidden
         ? '••••'
         : '$symbol${formatMoneyCompact(value, trimZeros: false)}';
+    final customName = usage.name?.trim();
+    final title = customName != null && customName.isNotEmpty
+        ? customName
+        : l10n.budgetMonthlyBudget;
     return BeeBudgetStrip(
-        label: '${l10n.budgetMonthlyBudget} ${amount(usage.budget)}',
+        label: '$title ${amount(usage.budget)}',
         remaining: '${l10n.budgetRemaining} ${amount(usage.remaining)}',
         progress: usage.rate,
         exceeded: usage.rate >= 1,

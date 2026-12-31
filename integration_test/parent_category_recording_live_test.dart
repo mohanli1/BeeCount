@@ -36,13 +36,13 @@ void main() {
   }
 
   testWidgets('一级直属记账经共享账本往返并与统计、搜索和导出一致', (tester) async {
-    expect(appId, 'com.tntlikely.beecount.qa');
+    expect(appId, 'com.svjiu.beecount.qa');
     expect((await PackageInfo.fromPlatform()).packageName, appId);
     expect(runId.startsWith('beecount-qa-'), isTrue);
     final identity = await api('GET', '/__qa__/identity');
     expect(identity['run_id'], runId);
     expect(identity['database_is_isolated'], isTrue);
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
 
     final editorCredentials = {
       'email': email,

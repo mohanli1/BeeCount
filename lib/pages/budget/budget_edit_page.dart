@@ -4,6 +4,8 @@ import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/db.dart';
+import '../../data/repositories/local/local_repository.dart';
+import '../../services/transaction/relation_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'overview/bindings/budget_overview.dart';
 import '../shared/scaffold/widgets/page_scaffold.dart';
@@ -55,32 +57,191 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage>
                       BeeBudgetEditorForm(
                           amountController: _amount,
                           type: _type,
+                          mintLayout: true,
+                          labels: BeeBudgetEditorLabels(
+                              period: l.budgetPeriodRangeLabel,
+                              statType: l.budgetStatTypeLabel,
+                              statExpense: l.budgetStatExpense,
+                              statIncome: l.budgetStatIncome,
+                              category: l.budgetCategoryTitle,
+                              name: l.budgetNameLabel,
+                              nameHint: l.budgetNameHint,
+                              txAmount: l.budgetTxAmountLabel,
+                              txAny: l.budgetTxAmountAny,
+                              txRange: l.budgetTxAmountRange,
+                              txMinHint: l.budgetTxMinHint,
+                              txMaxHint: l.budgetTxMaxHint,
+                              repeat: l.budgetRepeatLabel,
+                              repeatHint: l.budgetRepeatHint,
+                              repeatTimes: l.budgetRepeatTimes,
+                              timesUnit: l.budgetTimesUnit),
                           totalLabel: l.budgetTypeTotalLabel,
                           categoryTypeLabel: l.budgetTypeCategoryLabel,
                           categoryLabel: l.budgetCategoryLabel,
-                          categoryHint: l.budgetCategoryHint,
+                          categoryHint: l.budgetCategoryMultiHint,
                           amountLabel: l.budgetAmountLabel,
                           amountHint: l.budgetAmountHint,
                           symbol: getCurrencySymbol(ledger?.currency ?? 'CNY'),
-                          categoryName: _selected == null
+                          categoryName: _categoryDisplayNames.isEmpty
                               ? null
-                              : CategoryUtils.getDisplayName(
-                                  _selected!.name, context),
-                          categoryIcon: _selected == null
+                              : _categoryDisplayNames.join('、'),
+                          categoryNames: _categoryDisplayNames,
+                          categoryIcon: _selectedCategories.isEmpty
                               ? null
                               : RecordingCategoryIcon(
-                                  category: _selected!, size: 24),
+                                  category: _selectedCategories.first,
+                                  size: 24),
                           amountError: _amountError,
                           editing: widget.budget != null,
                           totalUnavailable: _totalUnavailable,
                           enabled: !_saving && permitted,
+                          startMonth: _startMonth,
+                          endMonth: _endMonth,
+                          onStartMonth: _changeStartMonth,
+                          onEndMonth: _changeEndMonth,
+                          statType: _statType,
+                          onStatType: _changeStatType,
                           onType: (value) => setState(() => _type = value),
                           onCategory: _pickCategory,
+                          onRemoveCategoryIndex: _removeCategoryAt,
+                          nameController: _name,
+                          periodError: _periodError,
+                          txRangeEnabled: _txRangeEnabled,
+                          onTxRangeChanged: (value) => setState(() {
+                            _txRangeEnabled = value;
+                            _rangeError = null;
+                          }),
+                          minAmountController: _minAmount,
+                          maxAmountController: _maxAmount,
+                          rangeError: _rangeError,
+                          showRepeat: widget.budget == null,
+                          repeatEnabled: _repeatEnabled,
+                          onRepeatChanged: (value) =>
+                              setState(() => _repeatEnabled = value),
+                          repeatCount: _repeatCount,
+                          onRepeatCountChanged: (value) =>
+                              setState(() => _repeatCount = value.clamp(1, 24)),
                           onAmountChanged: (_) {
                             if (_amountError != null) {
                               setState(() => _amountError = null);
                             }
-                          })
+                          }),
+                      if (_allProjects.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(17, 14, 17, 4),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('项目过滤（可选）· 只统计所选项目下的交易',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Theme.of(context).hintColor)),
+                                const SizedBox(height: 8),
+                                Wrap(spacing: 8, runSpacing: 6, children: [
+                                  for (final p in _allProjects)
+                                    BeeChoiceChip(
+                                      label: p.name,
+                                      compact: true,
+                                      selected: _selectedProjects
+                                          .any((x) => x.id == p.id),
+                                      onSelected: (_) => setState(() {
+                                        final i = _selectedProjects.indexWhere(
+                                            (x) => x.id == p.id);
+                                        if (i >= 0) {
+                                          _selectedProjects.removeAt(i);
+                                        } else {
+                                          _selectedProjects.add(p);
+                                        }
+                                      }),
+                                    ),
+                                ]),
+                              ]),
+                        ),
+                      if (_allAccounts.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(17, 14, 17, 4),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('账户过滤（可选）· 只统计所选账户下的交易',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Theme.of(context).hintColor)),
+                                const SizedBox(height: 8),
+                                Wrap(spacing: 8, runSpacing: 6, children: [
+                                  for (final a in _allAccounts)
+                                    BeeChoiceChip(
+                                      label: a.name,
+                                      compact: true,
+                                      selected: _selectedAccounts
+                                          .any((x) => x.id == a.id),
+                                      onSelected: (_) => setState(() {
+                                        final i = _selectedAccounts.indexWhere(
+                                            (x) => x.id == a.id);
+                                        if (i >= 0) {
+                                          _selectedAccounts.removeAt(i);
+                                        } else {
+                                          _selectedAccounts.add(a);
+                                        }
+                                      }),
+                                    ),
+                                ]),
+                              ]),
+                        ),
+                      if (_allTags.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(17, 14, 17, 4),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('标签过滤（可选）· 只统计带有所选标签的交易',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Theme.of(context).hintColor)),
+                                const SizedBox(height: 8),
+                                Wrap(spacing: 8, runSpacing: 6, children: [
+                                  for (final t in _allTags)
+                                    BeeChoiceChip(
+                                      label: t.name,
+                                      compact: true,
+                                      selected:
+                                          _selectedTags.any((x) => x.id == t.id),
+                                      onSelected: (_) => setState(() {
+                                        final i = _selectedTags
+                                            .indexWhere((x) => x.id == t.id);
+                                        if (i >= 0) {
+                                          _selectedTags.removeAt(i);
+                                        } else {
+                                          _selectedTags.add(t);
+                                        }
+                                      }),
+                                    ),
+                                ]),
+                              ]),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(17, 14, 17, 4),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('上期结余结转到本期',
+                                      style: TextStyle(fontSize: 13)),
+                                  const SizedBox(height: 2),
+                                  Text('上期预算未花完的余额自动滚入本期有效预算',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: Theme.of(context).hintColor)),
+                                ]),
+                          ),
+                          Switch(
+                            key: const ValueKey('budget-carry-over-switch'),
+                            value: _carryOver,
+                            onChanged: (v) => setState(() => _carryOver = v),
+                          ),
+                        ]),
+                      ),
                     ])),
       SafeArea(
           top: false,

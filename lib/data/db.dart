@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart';
@@ -10,7 +9,6 @@ import '../services/system/logger_service.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:shared_preferences/shared_preferences.dart';
 
 part 'db.g.dart';
 
@@ -64,10 +62,12 @@ class Accounts extends Table {
   /// 隐藏:true 时该账户不再出现在记账/转账/周期选择器,账户管理页移入「已隐藏」分区。
   /// 仍计入账户余额、净资产、资产构成、净值趋势(.docs/account-archive/01 §二 D1)。
   BoolColumn get hidden => boolean().withDefault(const Constant(false))();
-  /// 不计入总资产:true 时该账户余额不进净资产、总资产/总负债、资产构成、
-  /// 净值趋势(#651)。账户本身照常可记账/转账、显示余额,与 [hidden] 相互独立。
-  BoolColumn get excludeFromTotal =>
-      boolean().withDefault(const Constant(false))();
+
+  /// 账户自定义图标(null = 沿用 [type] 的内置图标)。
+  /// 取值格式见 account_type_utils.dart:`svg:<内置类型>` 表示复用内置彩色 SVG,
+  /// `md:<material 图标名>` 表示 Material 图标。**纯本地字段,不进云同步** ——
+  /// 服务端 payload 白名单没有它,加进同步会被丢弃或触发校验错误。
+  TextColumn get icon => text().nullable()();
 }
 
 /// 自动汇率本地缓存。日期键 append-only;可随时整表重建 → **不进同步**(README D2)。
@@ -159,6 +159,77 @@ class Transactions extends Table {
   /// 单币种/未折算 == amount(隐含汇率 1.0)。账本维度统计读本列(?? amount),
   /// 账户维度(余额等)仍读 amount。
   RealColumn get nativeAmount => real().nullable()();
+
+  /// v39 报销三态：0=非报销(默认) 1=报销中(垫付待报销) 2=已报销。
+  /// 只对 type=expense 有意义；只影响个人支出统计口径，不影响账户余额/流水金额。
+  IntColumn get reimbursementStatus => integer().nullable()();
+
+  /// v39 该笔实际收回的金额(账本本位币口径)。报销中恒为 0；到账登记后写实收。
+  /// 个人支出 = 原金额 - 本字段(负值截断为 0)。
+  RealColumn get reimbursedAmount => real().nullable()();
+
+  /// v43 关联退款：该收入流水是退哪一笔支出。NULL = 普通流水；仅 income 使用。
+  /// 已退金额由关联退款流水实时汇总，不写回原账单，删除退款流水后自动回退。
+  IntColumn get refundOfTxId => integer().nullable()();
+
+  /// v44 关联报销收入：该收入流水是哪一笔支出的报销到账。NULL = 普通流水；
+  /// 仅 income 使用，金额记实际到账（reimbursedAmount），账户为用户所选的到账账户。
+  IntColumn get reimbursementOfTxId => integer().nullable()();
+
+  /// v45 项目（跨账本场景维度，如旅游/装修）。NULL = 未归属项目。
+  IntColumn get projectId => integer().nullable()();
+
+  /// v45 报销单：该流水归属的报销单（支出=报销明细，收入=收款，支出/收入=结清差额）。
+  IntColumn get slipId => integer().nullable()();
+
+  /// v45 关联父交易：拆分/手续费/退款等派生流水指向原交易。NULL = 独立流水。
+  IntColumn get parentTxId => integer().nullable()();
+
+  /// v45 关联类型：split(拆分) / fee(手续费) / refund(退款) / slip_receipt(报销收款)
+  /// / slip_settle(报销结清差额)。仅 parentTxId/slipId 非空时有意义。
+  TextColumn get relationKind => text().nullable()();
+
+  /// v45 优惠金额：该流水的优惠（原价 - 实付）。amount 始终是实付净额，
+  /// 统计/余额/预算都按 amount 走，本字段仅用于展示还原原价。
+  RealColumn get discountAmount => real().nullable()();
+}
+
+/// v45 项目：一个账本内的交易场景分组（对应薄荷「项目」）。
+class Projects extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ledgerId => integer()();
+  TextColumn get name => text()();
+  IntColumn get color => integer().nullable()();
+  TextColumn get icon => text().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  TextColumn get syncId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// v45 报销单：把多笔支出归到一张单，分次收款，最后结清差额（对应薄荷「报销单」）。
+class ReimbursementSlips extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ledgerId => integer()();
+  TextColumn get name => text()();
+
+  /// 0 = 报销中，1 = 已结清。
+  IntColumn get status => integer().withDefault(const Constant(0))();
+  TextColumn get syncId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get settledAt => dateTime().nullable()();
+}
+
+/// v45 通用关联：任意两笔交易之间的无向关联（对应薄荷「关联」）。
+class TransactionLinks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ledgerId => integer()();
+  IntColumn get sourceTxId => integer()();
+  IntColumn get targetTxId => integer()();
+  TextColumn get syncId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class RecurringTransactions extends Table {
@@ -175,7 +246,6 @@ class RecurringTransactions extends Table {
   IntColumn get accountId => integer().nullable()();
   IntColumn get toAccountId => integer().nullable()(); // 转账的目标账户
   TextColumn get note => text().nullable()();
-  TextColumn get tagSyncIdsJson => text().nullable()();
 
   /// v32 周期账单币种(issue #444):模板币种(ISO 大写)。
   /// NULL = 账本本位币(存量语义);挂了账户时生成仍以账户币种为准(账户内不混币)。
@@ -201,13 +271,6 @@ class RecurringTransactions extends Table {
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
-}
-
-extension RecurringTransactionTags on RecurringTransaction {
-  List<String> get tagSyncIds {
-    final raw = tagSyncIdsJson;
-    return raw == null ? const [] : (jsonDecode(raw) as List).cast<String>();
-  }
 }
 
 // AI 对话表
@@ -427,6 +490,42 @@ class Budgets extends Table {
 
   /// 更新时间
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  // ---- v39 预算增强(对齐薄荷):以下均为可空/带默认,老数据保持原有月度循环语义 ----
+
+  /// 自定义预算名称；空 = 按过滤条件自动生成显示名
+  TextColumn get name => text().nullable()();
+
+  /// 生效起始月(含)，格式 YYYY-MM；与 endMonth 同时为空 = 不限月份(旧数据)
+  TextColumn get startMonth => text().nullable()();
+
+  /// 生效结束月(含)，格式 YYYY-MM
+  TextColumn get endMonth => text().nullable()();
+
+  /// 统计类型：expense-支出(默认), income-收入
+  TextColumn get statType => text().nullable()();
+
+  /// 交易金额下限(含)；空 = 不限
+  RealColumn get minAmount => real().nullable()();
+
+  /// 交易金额上限(含)；空 = 不限
+  RealColumn get maxAmount => real().nullable()();
+
+  /// 多分类预算的分类 id 列表(逗号分隔)；空 = 沿用 categoryId / total 语义。
+  /// 选多个分类时：金额为这些分类合计预算，用量为所选分类(含子类)合计。
+  TextColumn get categoryIds => text().nullable()();
+
+  /// v45 项目过滤：仅统计这些项目下的交易（逗号分隔 project id）；空 = 不限。
+  TextColumn get projectIds => text().nullable()();
+
+  /// v45 账户过滤：仅统计这些账户下的交易（逗号分隔 account id）；空 = 不限。
+  TextColumn get accountIds => text().nullable()();
+
+  /// v45 标签过滤：仅统计带有这些标签的交易（逗号分隔 tag id）；空 = 不限。
+  TextColumn get tagIds => text().nullable()();
+
+  /// v45 结转：true = 上期结余(剩余)自动滚入本期有效预算；默认关闭。
+  BoolColumn get carryOver => boolean().withDefault(const Constant(false))();
 }
 
 // ============================================================================
@@ -491,9 +590,6 @@ class SharedLedgerAccounts extends Table {
   IntColumn get paymentDueDay => integer().nullable()();
   TextColumn get bankName => text().nullable()();
   TextColumn get cardLastFour => text().nullable()();
-  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
-  BoolColumn get excludeFromTotal =>
-      boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
@@ -512,87 +608,6 @@ class SharedLedgerTags extends Table {
   Set<Column> get primaryKey => {ledgerSyncId, syncId};
 }
 
-/// 纯本地 AI 识别任务队列（v38，绝不参与云同步）。
-/// 只有用户确认入账写入正式 `transactions` 后，交易才走既有云同步链路。
-class AiRecognitionTasks extends Table {
-  TextColumn get id => text()();
-  TextColumn get sourceType =>
-      text()(); // image / camera / voice / screenshot / share / shortcut_text
-  TextColumn get status =>
-      text()(); // queued / running / pending_review / confirmed / auto_booked / no_bill / failed / cancelled / discarded
-  TextColumn get stage =>
-      text().nullable()(); // preparing / transcribing / inferring / matching
-  TextColumn get landingMode => text()(); // auto_book / review
-  IntColumn get targetLedgerId => integer()();
-  TextColumn get targetLedgerName => text().withDefault(const Constant(''))();
-  BoolColumn get autoAddAttachment =>
-      boolean().withDefault(const Constant(true))();
-  BoolColumn get keepOriginal => boolean().withDefault(const Constant(false))();
-  TextColumn get stagedMediaPath => text().nullable()();
-  TextColumn get recognitionMediaPath => text().nullable()();
-  TextColumn get rawText => text().nullable()();
-  TextColumn get billingTypesJson => text().withDefault(const Constant('[]'))();
-  TextColumn get providerLabel => text().nullable()();
-  IntColumn get elapsedMs => integer().nullable()();
-  TextColumn get errorCode => text().nullable()();
-  TextColumn get errorMessage => text().nullable()();
-  IntColumn get retryCount => integer().withDefault(const Constant(0))();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-  DateTimeColumn get startedAt => dateTime().nullable()();
-  DateTimeColumn get finishedAt => dateTime().nullable()();
-  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// 纯本地 AI 识别待确认草稿明细（1 对 N 挂在 AiRecognitionTasks 下，不进云同步）。
-class AiRecognitionDrafts extends Table {
-  TextColumn get id => text()();
-  TextColumn get taskId => text()();
-  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
-  TextColumn get status =>
-      text()(); // pending / confirming / confirmed / auto_booked / discarded
-  TextColumn get type => text()(); // expense / income / transfer
-  RealColumn get amount => real()();
-  TextColumn get currencyCode => text().nullable()();
-  DateTimeColumn get happenedAt => dateTime()();
-  TextColumn get note => text().nullable()();
-  IntColumn get ledgerId => integer()();
-  IntColumn get categoryId => integer().nullable()();
-  TextColumn get categorySyncIdOverride => text().nullable()();
-  TextColumn get categoryName => text().nullable()();
-  IntColumn get accountId => integer().nullable()();
-  TextColumn get accountSyncIdOverride => text().nullable()();
-  TextColumn get accountName => text().nullable()();
-  IntColumn get toAccountId => integer().nullable()();
-  TextColumn get toAccountSyncIdOverride => text().nullable()();
-  TextColumn get toAccountName => text().nullable()();
-  BoolColumn get attachSourceImage =>
-      boolean().withDefault(const Constant(true))();
-  TextColumn get warningsJson => text().withDefault(const Constant('[]'))();
-  IntColumn get confirmedTransactionId => integer().nullable()();
-  TextColumn get rawBillJson => text().withDefault(const Constant('{}'))();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// 纯本地升级核对提醒（v40，绝不参与云同步）：
-/// 当已绑定 Cloud 多设备同步的账号从旧版本升级到 v40（放开原估值账户流水）时，
-/// 若极少数旧估值账户在升级前就存在历史遗留流水（#693），记录升级时刻快照供用户
-/// 一键确认，避免多设备先后升级在本地 `onUpgrade` 中静默二次扣减 `initialBalance`。
-class LegacyValuationNotices extends Table {
-  IntColumn get accountId => integer()();
-  RealColumn get preUpgradeInitialBalance => real()();
-  RealColumn get legacyFlowDelta => real()();
-  IntColumn get legacyTxCount => integer()();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-
-  @override
-  Set<Column> get primaryKey => {accountId};
-}
-
 @DriftDatabase(tables: [
   Ledgers,
   Accounts,
@@ -609,6 +624,9 @@ class LegacyValuationNotices extends Table {
   TransactionTags,
   Budgets,
   TransactionAttachments,
+  Projects,
+  ReimbursementSlips,
+  TransactionLinks,
   LocalChanges,
   SyncState,
   LedgerMembers,
@@ -620,9 +638,6 @@ class LegacyValuationNotices extends Table {
   PendingTransactionMoves,
   ExchangeRates,
   ExchangeRateOverrides,
-  AiRecognitionTasks,
-  AiRecognitionDrafts,
-  LegacyValuationNotices,
 ])
 class BeeDatabase extends _$BeeDatabase {
   BeeDatabase() : super(_openConnection());
@@ -633,7 +648,61 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 40;
+  int get schemaVersion => 45;
+
+  /// v40：借入借出（LoanStore 使用 raw SQL 读写，不生成 Drift 表类）。
+  /// 每笔借贷对应一个隐藏往来账户（receivable / payable）+ 若干 transfer 流水，
+  /// 剩余待收/待还由账户余额实时推导。
+  static const String createLoanRecordsSql = '''
+CREATE TABLE IF NOT EXISTS loan_records (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  ledger_id INTEGER NOT NULL,
+  direction TEXT NOT NULL,
+  counterparty TEXT NOT NULL,
+  principal REAL NOT NULL,
+  account_id INTEGER NOT NULL,
+  loan_account_id INTEGER NOT NULL,
+  opening_transaction_id INTEGER NOT NULL,
+  happened_at INTEGER NOT NULL,
+  due_date INTEGER,
+  note TEXT NOT NULL DEFAULT '',
+  interest_total REAL NOT NULL DEFAULT 0,
+  fee_total REAL NOT NULL DEFAULT 0,
+  bad_debt REAL NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+''';
+
+  /// v41：预算转移（薄荷式「无预算转入/转出」调整某一期预算）。
+  /// 纯本地 raw SQL 表(与 loan_records 同风格),不改 budgets 既有行。
+  /// from_budget_id / to_budget_id 为 NULL 表示「无预算」一侧。
+  /// period_key 为预算锚定月(YYYY-MM);金额净额在 getBudgetUsage 中计入当期预算。
+  static const String createBudgetTransfersSql = '''
+CREATE TABLE IF NOT EXISTS budget_transfers (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  ledger_id INTEGER NOT NULL,
+  from_budget_id INTEGER,
+  to_budget_id INTEGER,
+  amount REAL NOT NULL,
+  period_key TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+''';
+
+  /// v42：v0.6 新增本地原生实体（预算转移 / 借贷记录）的云端 syncId 映射。
+  /// 这些实体没有服务端 projection，直接借 sync_changes 事件日志备份；
+  /// 独立映射表避免修改既有 raw 表结构。
+  static const String createSyncEntityIdsSql = '''
+CREATE TABLE IF NOT EXISTS sync_entity_ids (
+  entity_type TEXT NOT NULL,
+  local_id INTEGER NOT NULL,
+  sync_id TEXT NOT NULL,
+  PRIMARY KEY (entity_type, local_id)
+);
+''';
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1408,48 +1477,150 @@ class BeeDatabase extends _$BeeDatabase {
             }
           }
           if (from < 38) {
-            await _addColumnIfMissing(
-              'recurring_transactions',
-              'tag_sync_ids_json',
-              'ALTER TABLE recurring_transactions ADD COLUMN tag_sync_ids_json TEXT',
-            );
+            // 账户自定义图标:纯本地列,不进云同步。NULL = 沿用 type 内置图标,
+            // 迁移前行为完全不变,无需回填。
+            await _addColumnIfMissing('accounts', 'icon',
+                'ALTER TABLE accounts ADD COLUMN icon TEXT;');
           }
           if (from < 39) {
-            logger.info('DBMigration', '开始迁移到 v39: AI 识别任务中心本地队列');
-            await _createTableIfMissing(
-                migrator, 'ai_recognition_tasks', aiRecognitionTasks);
-            await _createTableIfMissing(
-                migrator, 'ai_recognition_drafts', aiRecognitionDrafts);
-            logger.info('DBMigration', 'v39 迁移完成');
+            // v39: 报销三态 + 实收金额(存量交易全为"非报销",不扫数据)
+            await _addColumnIfMissing('transactions', 'reimbursement_status',
+                'ALTER TABLE transactions ADD COLUMN reimbursement_status INTEGER NOT NULL DEFAULT 0;');
+            await _addColumnIfMissing('transactions', 'reimbursed_amount',
+                'ALTER TABLE transactions ADD COLUMN reimbursed_amount REAL NOT NULL DEFAULT 0;');
+            // v39: 预算增强(期间/名称/统计类型/金额区间/多分类) — 全部可空或带默认,
+            // 老预算保持原有"每月循环"语义不变。
+            await _addColumnIfMissing('budgets', 'name',
+                'ALTER TABLE budgets ADD COLUMN name TEXT;');
+            await _addColumnIfMissing('budgets', 'start_month',
+                'ALTER TABLE budgets ADD COLUMN start_month TEXT;');
+            await _addColumnIfMissing('budgets', 'end_month',
+                'ALTER TABLE budgets ADD COLUMN end_month TEXT;');
+            await _addColumnIfMissing('budgets', 'stat_type',
+                "ALTER TABLE budgets ADD COLUMN stat_type TEXT NOT NULL DEFAULT 'expense';");
+            await _addColumnIfMissing('budgets', 'min_amount',
+                'ALTER TABLE budgets ADD COLUMN min_amount REAL;');
+            await _addColumnIfMissing('budgets', 'max_amount',
+                'ALTER TABLE budgets ADD COLUMN max_amount REAL;');
+            await _addColumnIfMissing('budgets', 'category_ids',
+                'ALTER TABLE budgets ADD COLUMN category_ids TEXT;');
           }
           if (from < 40) {
-            logger.info('DBMigration', '开始迁移到 v40: 统一账户体系与不计入总资产');
-            await _addColumnIfMissing(
-              'accounts',
-              'exclude_from_total',
-              'ALTER TABLE accounts ADD COLUMN exclude_from_total INTEGER NOT NULL DEFAULT 0;',
-            );
-            await _addColumnIfMissing(
-              'shared_ledger_accounts',
-              'hidden',
-              'ALTER TABLE shared_ledger_accounts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;',
-            );
-            await _addColumnIfMissing(
-              'shared_ledger_accounts',
-              'exclude_from_total',
-              'ALTER TABLE shared_ledger_accounts ADD COLUMN exclude_from_total INTEGER NOT NULL DEFAULT 0;',
-            );
-            await _createTableIfMissing(
-              migrator,
-              'legacy_valuation_notices',
-              legacyValuationNotices,
-            );
-            await _reconcileLegacyValuationAccountsOnV40Upgrade();
-            logger.info('DBMigration', 'v40 迁移完成');
+            // v40 借入借出：新增本地借贷记录表（幂等），剩余待收/待还由
+            // 隐藏往来账户的 transfer 余额实时推导，不改动既有交易表结构。
+            await customStatement(createLoanRecordsSql);
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_loan_records_ledger ON loan_records(ledger_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_loan_records_loan_account ON loan_records(loan_account_id);');
+          }
+          if (from < 41) {
+            // v41 预算转移：本地预算调整表（幂等）。不改 budgets 既有行，
+            // 通过 period_key + 转入/转出净额影响当期有效预算。
+            await customStatement(createBudgetTransfersSql);
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_budget_transfers_ledger ON budget_transfers(ledger_id, period_key);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_budget_transfers_from ON budget_transfers(from_budget_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_budget_transfers_to ON budget_transfers(to_budget_id);');
+          }
+          if (from < 42) {
+            // v42 本地原生实体（预算转移 / 借贷记录）的 syncId 映射。
+            await customStatement(createSyncEntityIdsSql);
+            await customStatement(
+                'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_entity_ids_sync '
+                'ON sync_entity_ids(entity_type, sync_id);');
+          }
+          if (from < 43) {
+            // v43 关联退款：收入流水指向被退的原支出。NULL = 普通流水。
+            await _addColumnIfMissing('transactions', 'refund_of_tx_id',
+                'ALTER TABLE transactions ADD COLUMN refund_of_tx_id INTEGER;');
+          }
+          if (from < 44) {
+            // v44 关联报销收入：报销到账收入指向原支出。NULL = 普通流水。
+            await _addColumnIfMissing('transactions', 'reimbursement_of_tx_id',
+                'ALTER TABLE transactions ADD COLUMN reimbursement_of_tx_id INTEGER;');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transactions_reimbursement_of '
+                'ON transactions(reimbursement_of_tx_id);');
+          }
+          if (from < 45) {
+            // v45：项目 / 报销单 / 通用关联 + 交易的关联与优惠字段 + 预算项目过滤。
+            await migrator.createTable(projects);
+            await migrator.createTable(reimbursementSlips);
+            await migrator.createTable(transactionLinks);
+            await _addColumnIfMissing('transactions', 'project_id',
+                'ALTER TABLE transactions ADD COLUMN project_id INTEGER;');
+            await _addColumnIfMissing('transactions', 'slip_id',
+                'ALTER TABLE transactions ADD COLUMN slip_id INTEGER;');
+            await _addColumnIfMissing('transactions', 'parent_tx_id',
+                'ALTER TABLE transactions ADD COLUMN parent_tx_id INTEGER;');
+            await _addColumnIfMissing('transactions', 'relation_kind',
+                'ALTER TABLE transactions ADD COLUMN relation_kind TEXT;');
+            await _addColumnIfMissing('transactions', 'discount_amount',
+                'ALTER TABLE transactions ADD COLUMN discount_amount REAL;');
+            await _addColumnIfMissing('budgets', 'project_ids',
+                'ALTER TABLE budgets ADD COLUMN project_ids TEXT;');
+            // v45 预算扩展：账户过滤 / 标签过滤 / 上期结余结转
+            await _addColumnIfMissing('budgets', 'account_ids',
+                'ALTER TABLE budgets ADD COLUMN account_ids TEXT;');
+            await _addColumnIfMissing('budgets', 'tag_ids',
+                'ALTER TABLE budgets ADD COLUMN tag_ids TEXT;');
+            await _addColumnIfMissing('budgets', 'carry_over',
+                'ALTER TABLE budgets ADD COLUMN carry_over INTEGER NOT NULL DEFAULT 0;');
+            // v45 借入借出补齐：利息 / 手续费 / 坏账累计
+            await _addColumnIfMissing('loan_records', 'interest_total',
+                'ALTER TABLE loan_records ADD COLUMN interest_total REAL NOT NULL DEFAULT 0;');
+            await _addColumnIfMissing('loan_records', 'fee_total',
+                'ALTER TABLE loan_records ADD COLUMN fee_total REAL NOT NULL DEFAULT 0;');
+            await _addColumnIfMissing('loan_records', 'bad_debt',
+                'ALTER TABLE loan_records ADD COLUMN bad_debt REAL NOT NULL DEFAULT 0;');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transactions_project '
+                'ON transactions(project_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transactions_slip '
+                'ON transactions(slip_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transactions_parent '
+                'ON transactions(parent_tx_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transaction_links_source '
+                'ON transaction_links(source_tx_id);');
+            await customStatement(
+                'CREATE INDEX IF NOT EXISTS idx_transaction_links_target '
+                'ON transaction_links(target_tx_id);');
           }
         },
         onCreate: (m) async {
-          await m.createAll();
+      await m.createAll();
+      await customStatement(createLoanRecordsSql);
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loan_records_ledger ON loan_records(ledger_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loan_records_loan_account ON loan_records(loan_account_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_project ON transactions(project_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_slip ON transactions(slip_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_parent ON transactions(parent_tx_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transaction_links_source ON transaction_links(source_tx_id);');
+      await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transaction_links_target ON transaction_links(target_tx_id);');
+          await customStatement(createBudgetTransfersSql);
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_budget_transfers_ledger ON budget_transfers(ledger_id, period_key);');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_budget_transfers_from ON budget_transfers(from_budget_id);');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_budget_transfers_to ON budget_transfers(to_budget_id);');
+          await customStatement(createSyncEntityIdsSql);
+          await customStatement(
+              'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_entity_ids_sync '
+              'ON sync_entity_ids(entity_type, sync_id);');
           await customStatement(
               'CREATE UNIQUE INDEX IF NOT EXISTS idx_rate_override_pair '
               'ON exchange_rate_overrides (base_currency, quote_currency);');
@@ -1473,6 +1644,10 @@ class BeeDatabase extends _$BeeDatabase {
           'ON transaction_attachments(transaction_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_sync_id '
           'ON transactions(sync_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_refund_of '
+          'ON transactions(refund_of_tx_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_reimbursement_of '
+          'ON transactions(reimbursement_of_tx_id)',
       'CREATE INDEX IF NOT EXISTS idx_accounts_sync_id ON accounts(sync_id)',
       'CREATE INDEX IF NOT EXISTS idx_categories_sync_id ON categories(sync_id)',
       'CREATE INDEX IF NOT EXISTS idx_tags_sync_id ON tags(sync_id)',
@@ -1492,10 +1667,6 @@ class BeeDatabase extends _$BeeDatabase {
           'ON transactions(account_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_to_account_id '
           'ON transactions(to_account_id)',
-      'CREATE INDEX IF NOT EXISTS idx_transactions_account_happened_at '
-          'ON transactions(account_id, happened_at)',
-      'CREATE INDEX IF NOT EXISTS idx_transactions_to_account_happened_at '
-          'ON transactions(to_account_id, happened_at)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_recurring_id '
           'ON transactions(recurring_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_category_sync_override '
@@ -1514,12 +1685,10 @@ class BeeDatabase extends _$BeeDatabase {
           'ON recurring_transactions(ledger_id)',
       'CREATE INDEX IF NOT EXISTS idx_tx_tag_overrides_tag_sync_id '
           'ON transaction_tag_overrides(tag_sync_id)',
-      'CREATE INDEX IF NOT EXISTS idx_ai_tasks_status_created '
-          'ON ai_recognition_tasks(status, created_at DESC)',
-      'CREATE INDEX IF NOT EXISTS idx_ai_drafts_task_id '
-          'ON ai_recognition_drafts(task_id, sort_index)',
-      'CREATE INDEX IF NOT EXISTS idx_ai_drafts_status '
-          'ON ai_recognition_drafts(status)',
+      'CREATE INDEX IF NOT EXISTS idx_loan_records_ledger '
+          'ON loan_records(ledger_id)',
+      'CREATE INDEX IF NOT EXISTS idx_loan_records_loan_account '
+          'ON loan_records(loan_account_id)',
     ]) {
       await customStatement(ddl);
     }
@@ -1560,113 +1729,6 @@ class BeeDatabase extends _$BeeDatabase {
       return;
     }
     await m.createTable(table);
-  }
-
-  /// v40 存量旧估值账户升级平滑策略（防止 #693 历史遗留流水造成余额突变，同时
-  /// 避免 Cloud 多设备同步用户先后升级时发生二次扣减）：
-  /// - 未绑定 Cloud 同步的纯本地设备：一次性反推校准 `initial_balance = old - flowDelta`；
-  /// - 已绑定 Cloud 同步的多设备账号：不静默修改 `initial_balance`，仅记录纯本地
-  ///   [LegacyValuationNotices] 供用户在账户详情页一键确认。
-  Future<void> _reconcileLegacyValuationAccountsOnV40Upgrade() async {
-    final syncRow = await customSelect('''
-      SELECT
-        EXISTS (SELECT 1 FROM local_changes LIMIT 1)
-        OR EXISTS (
-          SELECT 1 FROM ledgers
-          WHERE is_shared = 1 OR owner_user_id IS NOT NULL
-          LIMIT 1
-        )
-        OR EXISTS (
-          SELECT 1 FROM sync_state
-          WHERE server_cursor > 0
-             OR last_push_at IS NOT NULL
-             OR last_pull_at IS NOT NULL
-          LIMIT 1
-        ) AS has_cloud
-    ''').getSingleOrNull();
-    var hasCloudSync = ((syncRow?.data['has_cloud'] as num?)?.toInt() ?? 0) != 0;
-    if (!hasCloudSync) {
-      try {
-        final sp = await SharedPreferences.getInstance();
-        hasCloudSync = sp.getString('cloud_active_type') == 'beecount_cloud' ||
-            sp.getBool('cloud_queue_beecount_changes_while_local') == true ||
-            sp.getKeys().any(
-                  (k) =>
-                      k.startsWith('app_pull_cursor_') ||
-                      k.startsWith('beecount_cloud_pull_cursor_'),
-                );
-      } catch (_) {
-        // Pure NativeDatabase unit tests without Flutter bindings skip SharedPreferences.
-      }
-    }
-
-    final rows = await customSelect('''
-      SELECT a.id AS account_id,
-             a.initial_balance AS initial_balance,
-             COALESCE(out_q.cnt, 0) + COALESCE(in_q.cnt, 0) AS tx_count,
-             COALESCE(out_q.delta, 0.0) + COALESCE(in_q.delta, 0.0) AS flow_delta
-      FROM accounts a
-      LEFT JOIN (
-        SELECT account_id AS aid,
-               COUNT(*) AS cnt,
-               SUM(CASE
-                     WHEN type = 'income' THEN amount
-                     WHEN type IN ('expense', 'transfer') THEN -amount
-                     ELSE 0.0
-                   END) AS delta
-        FROM transactions
-        WHERE account_id IS NOT NULL
-          AND ledger_id NOT IN (
-            SELECT id FROM ledgers WHERE is_shared = 1 AND my_role != 'owner'
-          )
-        GROUP BY account_id
-      ) out_q ON out_q.aid = a.id
-      LEFT JOIN (
-        SELECT to_account_id AS aid,
-               COUNT(*) AS cnt,
-               SUM(amount) AS delta
-        FROM transactions
-        WHERE type = 'transfer'
-          AND to_account_id IS NOT NULL
-          AND ledger_id NOT IN (
-            SELECT id FROM ledgers WHERE is_shared = 1 AND my_role != 'owner'
-          )
-        GROUP BY to_account_id
-      ) in_q ON in_q.aid = a.id
-      WHERE a.type IN ('real_estate', 'vehicle', 'investment', 'insurance', 'social_fund', 'loan')
-    ''').get();
-
-    final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    for (final row in rows) {
-      final accountId = (row.data['account_id'] as num).toInt();
-      final initialBalance = (row.data['initial_balance'] as num).toDouble();
-      final txCount = (row.data['tx_count'] as num).toInt();
-      final flowDelta = (row.data['flow_delta'] as num).toDouble();
-      if (txCount <= 0 || flowDelta.abs() < 0.0000001) continue;
-
-      if (!hasCloudSync) {
-        final adjusted = initialBalance - flowDelta;
-        await customStatement(
-          'UPDATE accounts SET initial_balance = ? WHERE id = ?',
-          [adjusted, accountId],
-        );
-        logger.info(
-          'DBMigration',
-          'v40 纯本地旧估值账户 #$accountId 存在 $txCount 笔历史流水(净额 $flowDelta)，已校准期初余额 $initialBalance -> $adjusted',
-        );
-      } else {
-        await customStatement(
-          'INSERT OR IGNORE INTO legacy_valuation_notices '
-          '(account_id, pre_upgrade_initial_balance, legacy_flow_delta, legacy_tx_count, created_at) '
-          'VALUES (?, ?, ?, ?, ?)',
-          [accountId, initialBalance, flowDelta, txCount, nowSeconds],
-        );
-        logger.info(
-          'DBMigration',
-          'v40 云同步旧估值账户 #$accountId 检测到 $txCount 笔历史流水(净额 $flowDelta)，已写入待确认核对条',
-        );
-      }
-    }
   }
 
   // Seed minimal data
@@ -1723,7 +1785,16 @@ LazyDatabase _openConnection() {
       logger.debug('db', '检查锁文件时出错: $e');
     }
 
-    return NativeDatabase.createInBackground(file);
+    // M-3：主 App 与后台无头引擎各开一条连接，并发写时默认立即报
+    // "database is locked"。打开后统一设 busy_timeout（等锁 5 秒）并启用 WAL
+    // （读写并发），两条连接都会走这里。
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (db) {
+        db.execute('PRAGMA busy_timeout = 5000');
+        db.execute('PRAGMA journal_mode = WAL');
+      },
+    );
   });
 }
 

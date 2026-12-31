@@ -19,7 +19,7 @@ class ICloudManager {
     private var containerURL: URL?
 
     // iCloud container identifier - must match entitlements
-    private let containerIdentifier = "iCloud.com.tntlikely.beecount"
+    private let containerIdentifier = "iCloud.com.svjiu.beecount"
 
     // MARK: - Initialization
 

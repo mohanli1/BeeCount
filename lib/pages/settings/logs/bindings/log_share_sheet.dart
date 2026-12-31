@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
@@ -33,10 +34,28 @@ class _LogShareContent extends StatefulWidget {
 
 class _LogShareContentState extends State<_LogShareContent> {
   late Future<LogExportSnapshot> _capture =
-      LogExportSnapshot.capture(widget.logger);
+      LogExportSnapshot.capture(widget.logger, mode: _mode);
+  LogExportMode _mode = LogExportMode.compact;
   bool _busy = false;
   bool _shareFailed = false;
   bool _saveFailed = false;
+
+  void _setMode(LogExportMode mode) {
+    if (_mode == mode || _busy) return;
+    setState(() {
+      _mode = mode;
+      _shareFailed = false;
+      _saveFailed = false;
+      _capture = LogExportSnapshot.capture(widget.logger, mode: mode);
+    });
+  }
+
+  Future<void> _copy(LogExportFile file) async {
+    final l = AppLocalizations.of(context);
+    await Clipboard.setData(ClipboardData(text: file.text));
+    if (!mounted) return;
+    showBeeToast(context, l.logShareCopied, tone: BeeTone.success);
+  }
 
   Rect _anchor(BuildContext buttonContext) {
     final button = buttonContext.findRenderObject() as RenderBox;
@@ -161,16 +180,52 @@ class _LogShareContentState extends State<_LogShareContent> {
         return SingleChildScrollView(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(l.logShareScope(snapshot.count),
+            SegmentedButton<LogExportMode>(
+              key: const ValueKey('log-share-mode'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: LogExportMode.compact,
+                  label: Text(l.logShareModeCompact),
+                ),
+                ButtonSegment(
+                  value: LogExportMode.full,
+                  label: Text(l.logShareModeFull),
+                ),
+              ],
+              selected: {_mode},
+              onSelectionChanged: (selection) => _setMode(selection.first),
+            ),
+            const SizedBox(height: 10),
+            Text(
+                _mode == LogExportMode.compact
+                    ? l.logShareCompactScope(snapshot.count)
+                    : l.logShareScope(snapshot.count),
                 style: theme.textTheme.bodyMedium),
             const SizedBox(height: 4),
-            Text(l.logShareOriginalHint,
+            Text(
+                _mode == LogExportMode.compact
+                    ? l.logShareCompactHint
+                    : l.logShareOriginalHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: .70))),
             const SizedBox(height: 12),
             _FilePreview(key: ObjectKey(file), text: file.text, busy: _busy),
             const SizedBox(height: 12),
-            send,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BeeButton(
+                  key: const ValueKey('log-share-copy'),
+                  label: l.logShareCopy,
+                  kind: BeeButtonKind.secondary,
+                  icon: const BeeLineIcon('ClipboardCopy', size: 17),
+                  onPressed: snapshot.count == 0 ? null : () => _copy(file),
+                ),
+                const SizedBox(height: 8),
+                send,
+              ],
+            ),
           ]),
         );
       },

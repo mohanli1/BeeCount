@@ -3,15 +3,20 @@ import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../ai/core/prompt_builder.dart';
 import '../../ai/providers/ai_provider_config.dart';
 import '../../utils/app_localizations_resolver.dart';
 import '../../ai/providers/ai_provider_manager.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
-import '../ai/task_center/ai_task_models.dart';
-import '../ai/task_center/ai_task_providers.dart';
+import '../../providers/ai_chat_providers.dart';
+import '../ai/bookkeeping_result.dart';
+import '../attachment_service.dart';
+import '../billing/post_processor.dart';
 import '../data/tag_seed_service.dart';
 import '../system/logger_service.dart';
 import 'auto_billing_config.dart';
+import 'live_update_notifier.dart';
 
 /// 自动记账服务 - 通用核心逻辑
 /// Android和iOS共用的OCR识别和自动记账逻辑
@@ -25,12 +30,29 @@ class AutoBillingService {
 
   // 防重复处理
   final Set<String> _processedPaths = {};
+  late final Future<void> _processedLoaded;
+  late final Future<void> _notificationsReady;
   String? _lastProcessedPath;
   int _lastProcessedTime = 0;
 
-  AutoBillingService(this._container) {
-    _initNotifications();
-    _loadProcessedScreenshots();
+  /// 可选诊断回调（v0.9.2 后台分享用；把 AI 开始/结束、落库结果等写进
+  /// bg_share.log）。默认 null，不影响任何原有调用方。
+  final void Function(String stage, String message)? trace;
+
+  /// v0.9.3：最近一次结果通知（result=true）是否真正通过插件 show 成功。
+  /// 后台入口据此决定是否让原生兜底失败通知，避免 Dart 通知插件不可用时静默。
+  bool _lastResultNotificationShown = false;
+  bool get lastResultNotificationShown => _lastResultNotificationShown;
+
+  AutoBillingService(this._container, {this.trace}) {
+    _processedLoaded = _loadProcessedScreenshots();
+    _notificationsReady = _initNotifications();
+  }
+
+  void _trace(String stage, String message) {
+    try {
+      trace?.call(stage, message);
+    } catch (_) {}
   }
 
   /// 解析当前账本 ID(Provider → SharedPreferences → 数据库默认)。
@@ -108,17 +130,24 @@ class AutoBillingService {
   /// [imagePath] 截图文件路径
   /// [recognitionImagePath] 可选的识别副本路径，附件仍保存 [imagePath]。
   /// [showNotification] 是否显示通知（默认true）
-  /// [sourceType] 来源渠道（screenshot / share）
-  /// 返回：交易记录ID，失败或进入待确认区返回null
+  /// 返回：交易记录ID，失败返回null
   Future<int?> processScreenshot(
     String imagePath, {
     String? recognitionImagePath,
     bool showNotification = true,
-    String sourceType = AiTaskSourceType.screenshot,
+    int? maxImageBytes,
   }) async {
     final totalStartTime = DateTime.now().millisecondsSinceEpoch;
+    _lastResultNotificationShown = false;
     print('📸 [AutoBilling] 开始处理截图: $imagePath');
     logger.info('AutoBilling', '开始处理截图', imagePath);
+    _trace('screenshot.start', 'path=$imagePath');
+
+    // 确保已处理缓存已从 SharedPreferences 载入（后台每次新建实例时尤其重要），
+    // 再检查防重；加载失败不阻断记账。
+    try {
+      await _processedLoaded;
+    } catch (_) {}
 
     // 防重复处理: 已处理过的跳过
     if (_isProcessed(imagePath)) {
@@ -198,6 +227,19 @@ class AutoBillingService {
         logger.debug('AutoBilling', '文件已就绪，无需等待');
       }
 
+      // v0.9.3：后台路径的图片大小硬校验（Dart 侧二次防线；原生已压缩到
+      // 长边 ≤1600/JPEG80，通常远小于 2MB）。超过上限时明确失败并写清原因。
+      if (maxImageBytes != null) {
+        final imageBytes = await file.length();
+        _trace('image.size',
+            'image.bytes=$imageBytes maxBytes=$maxImageBytes path=$imagePath');
+        if (imageBytes > maxImageBytes) {
+          final mb = (imageBytes / 1024 / 1024).toStringAsFixed(2);
+          final limitMb = (maxImageBytes / 1024 / 1024).toStringAsFixed(0);
+          throw Exception('上传图片过大（$mb MB，超过 ${limitMb}MB 限制）');
+        }
+      }
+
       // 兜底:AI vision 未配置 → 系统通知告警,引导用户去设置(后台路径无 UI
       // context,只能 push 系统通知。点击跳转由 deep link 处理,这里先不带
       // payload)
@@ -246,121 +288,95 @@ class AutoBillingService {
       }
 
       final aiStartTime = DateTime.now().millisecondsSinceEpoch;
-      logger.info('AutoBilling', '入队 AI 视觉识别任务');
+      logger.info('AutoBilling', '开始 AI 视觉识别 + 落库');
+      _trace('ai.start', 'ledgerId=$ledgerId image=${file.path}');
 
-      final prefs = await SharedPreferences.getInstance();
-      final bool reviewMode =
-          prefs.getBool(SmartBillingPrefKeys.reviewBeforeSave) ??
-              (_container.read(smartBillingReviewBeforeSaveProvider) == true);
-      final bool autoAddAttachment =
-          prefs.getBool(SmartBillingPrefKeys.autoAttachment) ??
-              (_container.read(smartBillingAutoAttachmentProvider) == true);
-      final bool keepOriginal =
-          prefs.getBool('attachment_keep_original') ?? false;
-      final ledger =
-          await _container.read(repositoryProvider).getLedgerById(ledgerId);
-      final queue = _container.read(aiTaskQueueServiceProvider);
-      final taskId = await queue.enqueueImage(
-        originalFile: file,
-        recognitionFile:
-            recognitionImagePath == null ? null : File(recognitionImagePath),
-        sourceType: sourceType,
+      final autoAddAttachment =
+          _container.read(smartBillingAutoAttachmentProvider);
+      final result = await _container.read(aiBookkeeperProvider).fromImage(
+        image: recognitionImagePath == null ? file : File(recognitionImagePath),
         ledgerId: ledgerId,
-        ledgerName: ledger?.name ?? '',
+        billGuard: PromptBuilder.billGuardForImage,
         billingTypes: const [
           TagSeedService.billingTypeImage,
           TagSeedService.billingTypeAi,
         ],
-        reviewBeforeSave: reviewMode,
-        autoAddAttachment: autoAddAttachment,
-        keepOriginal: keepOriginal,
-      );
-      final done = await queue.waitForTask(
-        taskId,
-        suppressForegroundToast: false,
+        l10n: resolveAppLocalizations(null),
+        // 多笔截图(罕见,但 AI 可能识别出一张账单页里的多笔)时,每笔都挂
+        // 同一张原图,与相册路径行为对齐。
+        //
+        // 走 urgent 模式:跳过 FlutterImageCompress(platform channel,后台冻
+        // 结时会卡)和 _getImageInfo,用 sync File.copy 几十 ms 内完成。
+        // 这样 attachment 在 perform() return 前就写完,不依赖用户开 app。
+        onSaved: autoAddAttachment
+            ? (txId, _) async {
+                try {
+                  final attachmentService =
+                      _container.read(attachmentServiceProvider);
+                  await attachmentService.saveAttachment(
+                    transactionId: txId,
+                    sourceFile: file,
+                    index: 0,
+                    urgent: true,
+                  );
+                  _container
+                      .read(attachmentListRefreshProvider.notifier)
+                      .state++;
+                } catch (e, st) {
+                  logger.error('AutoBilling', '保存截图附件失败', e, st);
+                }
+              }
+            : null,
       );
 
       final aiElapsed = DateTime.now().millisecondsSinceEpoch - aiStartTime;
-      logger.info('AutoBilling', 'AI 视觉任务完成',
-          'taskId=$taskId, 耗时=${aiElapsed}ms, status=${done?.task.status}');
+      logger.info('AutoBilling', 'AI 识别 + 落库完成',
+          '耗时=${aiElapsed}ms, 成功=${result.savedCount} 笔, 失败=${result.failedCount}');
+      _trace('ai.done',
+          'elapsed=${aiElapsed}ms success=${result.success} saved=${result.savedCount} failed=${result.failedCount}');
 
       // 不管成败,这张截图都不再处理
       await _markAsProcessed(imagePath);
 
-      if (showNotification && Platform.isAndroid) {
-        try {
-          await _notificationsPlugin.cancel(notificationId);
-        } catch (_) {}
-      }
-
-      if (done == null) return null;
-      final l10n = resolveAppLocalizations(null);
-
-      if (done.task.status == AiTaskStatus.pendingReview) {
-        final pending = done.pendingDrafts;
+      if (!result.success) {
         if (showNotification) {
-          final first = pending.isNotEmpty ? pending.first : null;
-          await _container.read(aiTaskNotificationsProvider).showResult(
-                l10n: l10n,
-                title: l10n.aiTaskNotifyPendingTitle(pending.length),
-                body: first != null
-                    ? l10n.aiTaskNotifyPendingBody(
-                        first.amount.toStringAsFixed(2),
-                        first.note?.isNotEmpty == true
-                            ? first.note!
-                            : (first.categoryName ?? l10n.aiTaskCenterTitle),
-                      )
-                    : l10n.aiTaskNotifyTapToReview,
-                taskId: taskId,
-              );
+          final l10n =
+              resolveAppLocalizations(null);
+          // failedCount>0:提取到账单但入库失败(真·错误);否则=AI 判定不是账单
+          final isNoBill = result.failedCount == 0;
+          await _showFinalNotification(
+            progressId: notificationId,
+            finalId: resultNotificationId,
+            title: isNoBill
+                ? l10n.autoBillingNotifyNoBillTitle
+                : l10n.autoBillingNotifyRecognizeFailedTitle,
+            body: isNoBill
+                ? l10n.autoBillingNotifyNoBillBody
+                : l10n.autoBillingNotifyRecognizeFailedBody,
+          );
         }
         return null;
       }
 
-      if (done.task.status != AiTaskStatus.autoBooked) {
-        if (showNotification) {
-          final isNoBill = done.task.status == AiTaskStatus.noBill;
-          await _container.read(aiTaskNotificationsProvider).showResult(
-                l10n: l10n,
-                title: isNoBill
-                    ? l10n.autoBillingNotifyNoBillTitle
-                    : l10n.autoBillingNotifyRecognizeFailedTitle,
-                body: isNoBill
-                    ? l10n.autoBillingNotifyNoBillBody
-                    : (done.task.errorMessage?.isNotEmpty == true
-                        ? done.task.errorMessage!
-                        : l10n.autoBillingNotifyRecognizeFailedBody),
-                taskId: taskId,
-              );
-        }
-        return null;
-      }
-
-      final drafts = done.drafts;
-      final total = drafts.fold<double>(0, (s, d) => s + d.amount.abs());
-      final firstTxId =
-          drafts.isNotEmpty ? drafts.first.confirmedTransactionId : null;
+      _container.read(statsRefreshProvider.notifier).state++;
+      await PostProcessor.runC(_container, ledgerId: ledgerId, tags: true);
 
       if (showNotification) {
-        final firstNote = drafts.isNotEmpty ? drafts.first.note : null;
-        await _container.read(aiTaskNotificationsProvider).showResult(
-              l10n: l10n,
-              title: drafts.length > 1
-                  ? l10n.autoBillingNotifySuccessMultiTitle(drafts.length)
-                  : l10n.autoBillingNotifySuccessSingleTitle(
-                      total.toStringAsFixed(2)),
-              body: drafts.length > 1
-                  ? l10n.autoBillingNotifySuccessMultiBody(
-                      total.toStringAsFixed(2))
-                  : (firstNote != null && firstNote.isNotEmpty
-                      ? l10n.autoBillingNotifySuccessSingleBodyNote(firstNote)
-                      : l10n.autoBillingNotifySuccessSingleBodyDefault),
-              taskId: taskId,
-            );
+        final l10n =
+            resolveAppLocalizations(null);
+        await _showFinalNotification(
+          progressId: notificationId,
+          finalId: resultNotificationId,
+          title: _successTitle(result, l10n),
+          body: _successBody(result, l10n),
+          liveSuccess: true,
+        );
       }
       logger.info('AutoBilling', '自动记账成功',
-          'firstTxId=$firstTxId, 笔数=${drafts.length}, 总金额=$total');
-      return firstTxId;
+          'ids=${result.transactionIds}, 总金额=${result.totalAbsAmount}');
+      _trace('bookkeeping.result',
+          'ids=${result.transactionIds} total=${result.totalAbsAmount} first=${result.firstTransactionId}');
+      return result.firstTransactionId;
     } catch (e, stackTrace) {
       print('❌ 处理截图失败: $e');
       logger.error('AutoBilling', '处理截图失败', {
@@ -368,15 +384,19 @@ class AutoBillingService {
         'error': e.toString(),
         'stage': '未知阶段',
       }, stackTrace);
+      _trace('error.processScreenshot', '${e.runtimeType}: $e');
       if (showNotification) {
         try {
           final l10n =
               resolveAppLocalizations(null);
+          // v0.9.3：失败通知写明具体原因（如 AI 请求超时（45s）、上传图片
+          // 过大、网络不可用等），不再只给通用“识别失败”。
+          final reason = _friendlyError(e);
           await _showFinalNotification(
             progressId: notificationId,
             finalId: resultNotificationId,
             title: l10n.autoBillingNotifyRecognizeFailedTitle,
-            body: l10n.autoBillingNotifyRecognizeFailedBody,
+            body: l10n.autoBillingNotifyProcessFailedBody(reason),
           );
         } catch (_) {}
       }
@@ -409,8 +429,9 @@ class AutoBillingService {
           AICapabilityType.text)) {
         logger.warning('AutoBilling', 'AI text 未配置,跳过文本记账');
         if (showNotification) {
-          await _showNotification(
-            id: notificationId,
+          await _showFinalNotification(
+            progressId: notificationId,
+            finalId: resultNotificationId,
             title: l10n.aiNotConfiguredNotificationTitle,
             body: l10n.aiNotConfiguredNotificationBody,
           );
@@ -418,7 +439,7 @@ class AutoBillingService {
         return null;
       }
 
-      // 显示"正在识别"通知
+      // 显示"正在识别"通知（低优先级进度渠道，安静不弹横幅）
       if (showNotification) {
         await _showNotification(
           id: notificationId,
@@ -441,104 +462,49 @@ class AutoBillingService {
         return null;
       }
 
-      final prefs = await SharedPreferences.getInstance();
-      final bool reviewMode =
-          prefs.getBool(SmartBillingPrefKeys.reviewBeforeSave) ??
-              (_container.read(smartBillingReviewBeforeSaveProvider) == true);
-      final ledger =
-          await _container.read(repositoryProvider).getLedgerById(ledgerId);
-      final queue = _container.read(aiTaskQueueServiceProvider);
-      final taskId = await queue.enqueueText(
+      final result = await _container.read(aiBookkeeperProvider).fromText(
         text: text,
         ledgerId: ledgerId,
-        ledgerName: ledger?.name ?? '',
         billingTypes: const [
           TagSeedService.billingTypeImage, // 通知文本场景沿用 image 标签习惯
           TagSeedService.billingTypeAi,
         ],
-        reviewBeforeSave: reviewMode,
-        sourceType: AiTaskSourceType.shortcutText,
+        l10n: l10n,
       );
-      final done = await queue.waitForTask(
-        taskId,
-        suppressForegroundToast: false,
-      );
-      if (showNotification && Platform.isAndroid) {
-        try {
-          await _notificationsPlugin.cancel(notificationId);
-        } catch (_) {}
-      }
-      if (done == null) return null;
 
-      if (done.task.status == AiTaskStatus.pendingReview) {
-        final pending = done.pendingDrafts;
+      if (!result.success) {
         if (showNotification) {
-          final first = pending.isNotEmpty ? pending.first : null;
-          await _container.read(aiTaskNotificationsProvider).showResult(
-                l10n: l10n,
-                title: l10n.aiTaskNotifyPendingTitle(pending.length),
-                body: first != null
-                    ? l10n.aiTaskNotifyPendingBody(
-                        first.amount.toStringAsFixed(2),
-                        first.note?.isNotEmpty == true
-                            ? first.note!
-                            : (first.categoryName ?? l10n.aiTaskCenterTitle),
-                      )
-                    : l10n.aiTaskNotifyTapToReview,
-                taskId: taskId,
-              );
+          await _showFinalNotification(
+            progressId: notificationId,
+            finalId: resultNotificationId,
+            title: l10n.autoBillingNotifyRecognizeFailedTitle,
+            body: l10n.autoBillingNotifyNoAmountBody,
+          );
         }
         return null;
       }
 
-      if (done.task.status != AiTaskStatus.autoBooked) {
-        if (showNotification) {
-          final isNoBill = done.task.status == AiTaskStatus.noBill;
-          await _container.read(aiTaskNotificationsProvider).showResult(
-                l10n: l10n,
-                title: isNoBill
-                    ? l10n.autoBillingNotifyNoBillTitle
-                    : l10n.autoBillingNotifyRecognizeFailedTitle,
-                body: isNoBill
-                    ? l10n.autoBillingNotifyNoAmountBody
-                    : (done.task.errorMessage?.isNotEmpty == true
-                        ? done.task.errorMessage!
-                        : l10n.autoBillingNotifyRecognizeFailedBody),
-                taskId: taskId,
-              );
-        }
-        return null;
-      }
+      _container.read(statsRefreshProvider.notifier).state++;
+      await PostProcessor.runC(_container, ledgerId: ledgerId, tags: true);
 
-      final drafts = done.drafts;
-      final total = drafts.fold<double>(0, (s, d) => s + d.amount.abs());
-      final firstTxId =
-          drafts.isNotEmpty ? drafts.first.confirmedTransactionId : null;
       if (showNotification) {
-        final firstNote = drafts.isNotEmpty ? drafts.first.note : null;
-        await _container.read(aiTaskNotificationsProvider).showResult(
-              l10n: l10n,
-              title: drafts.length > 1
-                  ? l10n.autoBillingNotifySuccessMultiTitle(drafts.length)
-                  : l10n.autoBillingNotifySuccessSingleTitle(
-                      total.toStringAsFixed(2)),
-              body: drafts.length > 1
-                  ? l10n.autoBillingNotifySuccessMultiBody(
-                      total.toStringAsFixed(2))
-                  : (firstNote != null && firstNote.isNotEmpty
-                      ? l10n.autoBillingNotifySuccessSingleBodyNote(firstNote)
-                      : l10n.autoBillingNotifySuccessSingleBodyDefault),
-              taskId: taskId,
-            );
+        await _showFinalNotification(
+          progressId: notificationId,
+          finalId: resultNotificationId,
+          title: _successTitle(result, l10n),
+          body: _successBody(result, l10n),
+          liveSuccess: true,
+        );
       }
-      return firstTxId;
+      return result.firstTransactionId;
     } catch (e) {
       logger.error('AutoBilling', '文本处理失败', e);
       if (showNotification) {
         final l10n =
             resolveAppLocalizations(null);
-        await _showNotification(
-          id: 1002,
+        await _showFinalNotification(
+          progressId: 1002,
+          finalId: 1102,
           title: l10n.autoBillingNotifyProcessFailedTitle,
           body: l10n.autoBillingNotifyProcessFailedBody(e.toString()),
         );
@@ -551,18 +517,96 @@ class AutoBillingService {
     }
   }
 
+  /// 通知标题统一格式
+  String _successTitle(BookkeepingResult result, AppLocalizations l10n) {
+    if (result.isMulti) {
+      return l10n.autoBillingNotifySuccessMultiTitle(result.savedCount);
+    }
+    return l10n.autoBillingNotifySuccessSingleTitle(
+        result.totalAbsAmount.toStringAsFixed(2));
+  }
+
+  /// 通知正文统一格式（v0.9.3：成功结果包含分类与备注，满足“金额+分类”）
+  String _successBody(BookkeepingResult result, AppLocalizations l10n) {
+    if (result.isMulti) {
+      return l10n.autoBillingNotifySuccessMultiBody(
+          result.totalAbsAmount.toStringAsFixed(2));
+    }
+    final category = result.firstBill?.category;
+    final note = result.firstBill?.note;
+    if (category != null && category.isNotEmpty) {
+      return (note != null && note.isNotEmpty)
+          ? l10n.autoBillingNotifySuccessSingleBodyCategoryNote(category, note)
+          : l10n.autoBillingNotifySuccessSingleBodyCategory(category);
+    }
+    return (note != null && note.isNotEmpty)
+        ? l10n.autoBillingNotifySuccessSingleBodyNote(note)
+        : l10n.autoBillingNotifySuccessSingleBodyDefault;
+  }
+
+  /// 把异常转成适合通知展示的简短原因。
+  String _friendlyError(Object e) {
+    var text = e.toString();
+    if (text.startsWith('Exception: ')) {
+      text = text.substring('Exception: '.length);
+    }
+    if (text.length > 160) {
+      text = '${text.substring(0, 160)}…';
+    }
+    return text;
+  }
+
   /// 显示通知。
   ///
+  /// [result] = false（默认）：进度类（“正在识别截图…/正在调用 AI 视觉分析…”等），
+  /// 使用**全新的低优先级渠道** `screenshot_ocr_progress`（Importance.low /
+  /// Priority.low、无声音无震动），只安静更新通知栏、不弹横幅。
+  /// [result] = true：结果类（成功/未识别/失败/AI 未配置/无账本），沿用
+  /// 高优先级渠道 `screenshot_ocr`（Importance.high / Priority.high），弹横幅。
+  ///
+  /// 注意 Android 通知渠道 importance 创建后不可变：进度必须使用新 channel id，
+  /// 不能复用旧 `screenshot_ocr`。
   /// 通知失败**绝不向外抛**:通知只是进度提示,记账主流程不能因它中断。
-  /// iOS 27 起对未授权通知的应用调 show() 会抛 PlatformException(Error 2003,
-  /// "Source is not authorized"),而 iOS ≤26 同场景是静默不弹 —— 不隔离的话
-  /// 截图还没进 AI 识别就在"开始识别"通知处整链失败(#322)。
   Future<void> _showNotification({
     required int id,
     required String title,
     required String body,
+    bool result = false,
+    bool liveSuccess = false,
   }) async {
+    // v0.9.6：Android 16 Live Updates（标准实时通知）。
+    // 识别中与成功走原生 promoted ongoing 通知；失败仍走原有高优先级通知，
+    // 这样不会把一次性失败也硬塞进“实时任务”里。原生不可用时自动回落。
+    if (Platform.isAndroid && (!result || liveSuccess)) {
+      final stage = result ? 'success' : 'recognizing';
+      final liveBody = result ? _liveSuccessBody(title, body) : body;
+      final shown = await LiveUpdateNotifier.show(stage: stage, body: liveBody);
+      if (shown) {
+        _trace('liveUpdate.shown', 'stage=$stage body=$liveBody');
+        if (result) {
+          _lastResultNotificationShown = true;
+        }
+        return;
+      }
+      _trace('liveUpdate.fallback', 'stage=$stage');
+    }
+
+    // 后台无头引擎冷启动时，构造后可能很快就要发“AI 未配置/无账本”等结果；
+    // 先等通知插件初始化完成（初始化失败不抛，后续 show 的异常仍会被捕获）。
+    try {
+      await _notificationsReady;
+    } catch (_) {}
     final l10n = resolveAppLocalizations(null);
+    final channelId = result ? 'screenshot_ocr' : 'screenshot_ocr_progress';
+    final channelName = result
+        ? l10n.autoBillingChannelName
+        : l10n.autoBillingProgressChannelName;
+    final channelDescription = result
+        ? l10n.autoBillingChannelDescription
+        : l10n.autoBillingProgressChannelDescription;
+    final importance = result ? Importance.high : Importance.low;
+    final priority = result ? Priority.high : Priority.low;
+
     // 显式确保渠道存在并刷新本地化名字/描述(缺失时创建,已存在时刷新,
     // 见 notification_android._ensureChannel 注释);不能用
     // channelAction: update——渠道不存在时插件会跳过创建,通知被系统
@@ -571,20 +615,25 @@ class AutoBillingService {
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     try {
       await androidPlugin?.createNotificationChannel(AndroidNotificationChannel(
-        'screenshot_ocr',
-        l10n.autoBillingChannelName,
-        description: l10n.autoBillingChannelDescription,
-        importance: Importance.high,
+        channelId,
+        channelName,
+        description: channelDescription,
+        importance: importance,
+        playSound: result,
+        enableVibration: result,
       ));
     } catch (e) {
       logger.warning('AutoBilling', '通知渠道创建失败(不影响记账): $e');
     }
     final androidDetails = AndroidNotificationDetails(
-      'screenshot_ocr',
-      l10n.autoBillingChannelName,
-      channelDescription: l10n.autoBillingChannelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: importance,
+      priority: priority,
+      // 进度：无声音/无震动；结果：保持系统高优先级横幅（声音/震动跟随用户渠道设置）。
+      playSound: result,
+      enableVibration: result,
     );
 
     const iosDetails = DarwinNotificationDetails();
@@ -594,12 +643,31 @@ class AutoBillingService {
       iOS: iosDetails,
     );
 
+    var shown = false;
     try {
+      _trace('notify.show', 'result=$result id=$id title=$title');
       await _notificationsPlugin.show(id, title, body, details);
+      shown = true;
+      _trace('notify.shown', 'result=$result id=$id');
     } catch (e) {
+      _trace('error.notify', 'result=$result id=$id ${e.runtimeType}: $e');
       logger.warning('AutoBilling',
           '通知发送失败(未授权通知时属预期,不中断记账流程): $e');
     }
+    if (result) {
+      _lastResultNotificationShown = shown;
+    }
+  }
+
+  /// 把“识别中”通知的标题/正文压成 Live Update 的正文一行。
+  /// 例如：`✅ 自动记账成功 ¥28.00` + `分类：餐饮 · 备注：星巴克`
+  /// → `自动记账成功 ¥28.00 · 分类：餐饮 · 备注：星巴克`
+  String _liveSuccessBody(String title, String body) {
+    final cleanTitle = title.replaceAll('✅', '').trim();
+    final cleanBody = body.trim();
+    if (cleanTitle.isEmpty) return cleanBody;
+    if (cleanBody.isEmpty) return cleanTitle;
+    return '$cleanTitle · $cleanBody';
   }
 
   /// 显示「最终结果」通知。
@@ -618,8 +686,30 @@ class AutoBillingService {
     required int finalId,
     required String title,
     required String body,
+    bool liveSuccess = false,
   }) async {
-    await _showNotification(id: finalId, title: title, body: body);
+    _trace('notify.final', 'id=$finalId liveSuccess=$liveSuccess title=$title');
+    // 结果类：高优先级渠道，弹横幅（Android heads-up）。
+    // liveSuccess=true 时优先尝试 Android 16 Live Updates 的“识别成功”状态。
+    await _showNotification(
+      id: finalId,
+      title: title,
+      body: body,
+      result: true,
+      liveSuccess: liveSuccess,
+    );
+    // Android：结果已发出后移除安静进度通知，避免处理结束后还残留
+    // “正在识别截图…”；iOS 保持原逻辑（不能 cancel+show，否则可能不弹 banner）。
+    if (Platform.isAndroid) {
+      if (!liveSuccess) {
+        // 失败通知走普通通知，清掉主引擎可能残留的“正在识别”Live Update；
+        // 后台链路原生侧是 no-op，由服务停止时统一清理 FGS 通知。
+        await LiveUpdateNotifier.cancel();
+      }
+      try {
+        await _notificationsPlugin.cancel(progressId);
+      } catch (_) {}
+    }
   }
 
   /// 释放资源(AI 服务无 native handle,不需要 dispose,保留方法以备后续添加)

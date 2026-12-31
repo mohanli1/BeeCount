@@ -1931,16 +1931,14 @@ class _BusinessAcceptancePageState extends State<BusinessAcceptancePage> {
         38 => BeeSurface(
               child: BeeAccountTypePicker(
                   groups: [
-                for (final group in AccountGroup.values)
+                for (final group in ['daily', 'valuation'])
                   BeeAccountTypeGroup(
-                      id: group.name,
-                      label: switch (group) {
-                        AccountGroup.daily => '日常资金',
-                        AccountGroup.liability => '信用与负债',
-                        AccountGroup.investment => '投资与储蓄',
-                        AccountGroup.fixedReceivable => '固定与应收',
-                      },
-                      choices: getAccountTypesInGroup(group)
+                      id: group,
+                      label: group == 'daily' ? '日常账户' : '估值账户',
+                      choices: accountTypeOrder
+                          .where((type) =>
+                              isValuationOnlyType(type) ==
+                              (group == 'valuation'))
                           .map((type) => BeeIconChoice(
                               value: type,
                               label: const {
@@ -1952,12 +1950,10 @@ class _BusinessAcceptancePageState extends State<BusinessAcceptancePage> {
                                 'other': '其他',
                                 'real_estate': '房产',
                                 'vehicle': '车辆',
-                                'investment': '投资理财',
-                                'deposit': '定期存款',
+                                'investment': '投资',
                                 'insurance': '保险',
-                                'social_fund': '公积金/社保',
+                                'social_fund': '社保公积金',
                                 'loan': '贷款',
-                                'receivable': '应收款',
                               }[type]!,
                               icon: AccountTypeIcon(type: type, size: 24)))
                           .toList())
@@ -2058,65 +2054,12 @@ class _BusinessAcceptancePageState extends State<BusinessAcceptancePage> {
                         detailLabel: '近6个月 · CNY',
                         onSelected: (v) => setState(() => overviewPoint = v),
                         onDetails: () => record('查看净值详情'))
-                    : BeeAssetComposition(
-                        hidden: overviewHidden,
-                        totalLabel: '正余额资产',
-                        totalAmount: '¥32,750.82',
-                        items: [
-                          BeeAssetAllocation(
-                            label: '投资理财',
-                            value: 15000,
-                            amount: '¥15,000',
-                            color: getColorForAccountType(
-                              'investment',
-                              Theme.of(context).colorScheme.primary,
-                            ),
-                            groupKey: AccountGroup.investment.name,
-                            groupLabel: '投资与储蓄',
-                            groupColor:
-                                getAccountGroupColor(AccountGroup.investment),
-                          ),
-                          BeeAssetAllocation(
-                            label: '定期存款',
-                            value: 7750.82,
-                            amount: '¥7,750.82',
-                            color: getColorForAccountType(
-                              'deposit',
-                              Theme.of(context).colorScheme.primary,
-                            ),
-                            groupKey: AccountGroup.investment.name,
-                            groupLabel: '投资与储蓄',
-                            groupColor:
-                                getAccountGroupColor(AccountGroup.investment),
-                          ),
-                          BeeAssetAllocation(
-                            label: '银行卡',
-                            value: 7000,
-                            amount: '¥7,000',
-                            color: getColorForAccountType(
-                              'bank_card',
-                              Theme.of(context).colorScheme.primary,
-                            ),
-                            groupKey: AccountGroup.daily.name,
-                            groupLabel: '日常资金',
-                            groupColor:
-                                getAccountGroupColor(AccountGroup.daily),
-                          ),
-                          BeeAssetAllocation(
-                            label: '现金',
-                            value: 3000,
-                            amount: '¥3,000',
-                            color: getColorForAccountType(
-                              'cash',
-                              Theme.of(context).colorScheme.primary,
-                            ),
-                            groupKey: AccountGroup.daily.name,
-                            groupLabel: '日常资金',
-                            groupColor:
-                                getAccountGroupColor(AccountGroup.daily),
-                          ),
-                        ],
-                      )),
+                    : BeeAssetComposition(hidden: overviewHidden, items: const [
+                        BeeAssetAllocation(
+                            label: '现金', value: 30, amount: '¥3,000'),
+                        BeeAssetAllocation(
+                            label: '银行卡', value: 70, amount: '¥7,000'),
+                      ])),
             const SizedBox(height: 12),
             BeeAssetTypeGroup(
                 title: '银行卡',

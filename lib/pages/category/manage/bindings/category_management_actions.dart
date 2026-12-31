@@ -52,6 +52,10 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
                 label: l.categoryImport,
                 icon: const BeeLineIcon('Download')),
             BeeAction(
+                id: 'starter_kit',
+                label: l.categoryStarterKit,
+                icon: const BeeLineIcon('Sparkles')),
+            BeeAction(
                 id: 'generate_default',
                 label: l.categoryGenerateDefault,
                 icon: const BeeLineIcon('Sparkles')),
@@ -72,6 +76,9 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
         break;
       case 'import':
         await _importCategories();
+        break;
+      case 'starter_kit':
+        await _importStarterKit();
         break;
       case 'generate_default':
         await _generateDefaultCategories();
@@ -257,6 +264,70 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       logger.error('CategoryManage', '分享分类失败: $e');
       if (!mounted) return;
       showBeeToast(context, l10n.categoryShareFailed, tone: BeeTone.error);
+    }
+  }
+
+  /// 导入内置的 beecount-starter-kit 精简分类包（无需选文件）。
+  Future<void> _importStarterKit() async {
+    final l10n = AppLocalizations.of(context);
+
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (context) => BeeDialog(
+        title: Text(l10n.categoryImportModeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BeeMenuRow(
+              leading: const BeeLineIcon('GitMerge'),
+              title: l10n.categoryImportModeMerge,
+              subtitle: l10n.categoryImportModeMergeDesc,
+              onTap: () => Navigator.pop(context, 'merge'),
+            ),
+            BeeMenuRow(
+              leading: const BeeLineIcon('RefreshCw'),
+              title: l10n.categoryImportModeOverwrite,
+              subtitle: l10n.categoryImportModeOverwriteDesc,
+              onTap: () => Navigator.pop(context, 'overwrite'),
+            ),
+          ],
+        ),
+        actions: [
+          BeeButton(
+              label: l10n.commonCancel,
+              kind: BeeButtonKind.secondary,
+              onPressed: () => Navigator.pop(context)),
+        ],
+      ),
+    );
+    if (mode == null || !mounted) return;
+
+    try {
+      final repo = ref.read(repositoryProvider);
+      if (mode == 'overwrite') {
+        await _clearUnusedCategoriesSilent();
+      }
+      final importResult = await CategoryPackageService.importStarterKit(
+        repository: repo,
+        mode: mode,
+      );
+      if (!mounted) return;
+      showBeeToast(
+        context,
+        l10n.categoryImportSuccessDetail(
+          importResult.imported,
+          importResult.skipped,
+          importResult.iconsImported,
+        ),
+        tone: BeeTone.success,
+      );
+      ref.read(categoryListRefreshProvider.notifier).state++;
+      ref.invalidate(categoriesProvider);
+      ref.invalidate(categoriesWithCountProvider);
+    } catch (e) {
+      logger.error('CategoryManage', '导入内置推荐分类包失败: $e');
+      if (!mounted) return;
+      showBeeToast(context, l10n.categoryImportFailed, tone: BeeTone.error);
     }
   }
 

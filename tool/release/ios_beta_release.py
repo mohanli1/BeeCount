@@ -32,9 +32,9 @@ import beta_metadata as metadata
 import local_apk as gate
 from android_version_code import parse_version
 
-BUNDLE = 'com.tntlikely.beecount'
+BUNDLE = 'com.svjiu.beecount'
 WIDGET = BUNDLE + '.BeeCountWidgetExtension'
-GROUP = 'group.com.tntlikely.beecount'
+GROUP = 'group.com.svjiu.beecount'
 MODES = ('ipa', 'testflight')
 SIGNING_KEYS = ('APPLE_CERTIFICATE_P12', 'APPLE_CERTIFICATE_PASSWORD',
                 'APPLE_PROVISIONING_PROFILE', 'APPLE_PROVISIONING_PROFILE_WIDGET', 'APPLE_TEAM_ID')

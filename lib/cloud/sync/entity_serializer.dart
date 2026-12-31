@@ -44,6 +44,9 @@ class EntitySerializer {
       // _LEDGER_MERGE_SPECS / projection upsert 对齐 —— 改键名会让标记跨设备静默丢失。
       'excludeFromStats': tx.excludeFromStats,
       'excludeFromBudget': tx.excludeFromBudget,
+      // v39 报销三态 + 实收金额。始终写入(缺键会被对端当作"不更新")。
+      'reimbursementStatus': tx.reimbursementStatus ?? 0,
+      'reimbursedAmount': tx.reimbursedAmount ?? 0,
       // v30 交易级多币种:原币种 + 折账本本位币快照(与 server 0018 两列对齐)。
       // 有值才发:NULL 发出去会被 server merge 视为"不更新"(None 被过滤),
       // 语义等价;省略保持 payload 干净。
@@ -107,8 +110,6 @@ class EntitySerializer {
       // 账户隐藏(#240)。非空 bool + 默认 false,同账单标记的
       // excludeFromStats/excludeFromBudget 无条件发送(不用 if-null 省略)。
       'hidden': account.hidden,
-      // 不计入总资产(#651),同 hidden 无条件发送。
-      'excludeFromTotal': account.excludeFromTotal,
     };
   }
 
@@ -212,6 +213,20 @@ class EntitySerializer {
       'period': budget.period,
       'startDay': budget.startDay,
       'enabled': budget.enabled,
+      // v0.7 云备份：这些预算扩展字段不在 Cloud 旧 projection 里，但原始
+      // payload 会进 sync_changes 事件日志并被 /sync/pull 原样返回；显式带
+      // null（而不是省略）才能让「清空自定义名称/期间/金额区间」也同步过去。
+      'name': budget.name,
+      'startMonth': budget.startMonth,
+      'endMonth': budget.endMonth,
+      'statType': budget.statType ?? 'expense',
+      'minAmount': budget.minAmount,
+      'maxAmount': budget.maxAmount,
+      'categoryIds': budget.categoryIds,
+      'projectIds': budget.projectIds,
+      'accountIds': budget.accountIds,
+      'tagIds': budget.tagIds,
+      'carryOver': budget.carryOver,
     };
   }
 

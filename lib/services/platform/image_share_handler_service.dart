@@ -1,14 +1,16 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../ai/task_center/ai_task_models.dart';
 import '../automation/auto_billing_service.dart';
 import '../system/logger_service.dart';
+import '../../providers/statistics_providers.dart';
+import '../../providers/budget_providers.dart';
+import '../../providers/database_providers.dart';
 
 /// 图片分享处理服务（Android专用）
 /// 处理从相册或其他应用分享过来的图片，并调用AutoBillingService进行OCR识别和记账
 class ImageShareHandlerService {
-  static const _channel = MethodChannel('com.tntlikely.beecount/share');
+  static const _channel = MethodChannel('com.svjiu.beecount/share');
 
   final ProviderContainer _container;
   late final AutoBillingService _autoBillingService;
@@ -35,8 +37,26 @@ class ImageShareHandlerService {
         final path = call.arguments as String;
         logger.info('ImageShare', '收到分享的图片，路径: $path');
         await _handleSharedImage(path);
+      } else if (call.method == 'onBackgroundDataChanged') {
+        logger.info('ImageShare', '收到后台引擎写库完成通知');
+        _refreshAfterBackgroundDataChanged();
       }
     });
+  }
+
+  /// 后台无头引擎与主界面使用各自独立的 Drift 连接，后台写入不会触发
+  /// 主界面 Drift 流的表变更通知。这里递增全局刷新信号，让首页交易流、
+  /// 预算卡片、统计/月账单等 Provider 重新查询数据库。
+  void _refreshAfterBackgroundDataChanged() {
+    try {
+      _container.read(statsRefreshProvider.notifier).state++;
+      _container.read(budgetRefreshProvider.notifier).state++;
+      final ledgerId = _container.read(currentLedgerIdProvider);
+      _container.invalidate(countsForLedgerProvider(ledgerId));
+      logger.info('ImageShare', '后台记账数据已刷新到首页 (ledgerId=$ledgerId)');
+    } catch (e, st) {
+      logger.error('ImageShare', '刷新后台记账数据失败', e, st);
+    }
   }
 
   /// 处理分享的图片
@@ -50,11 +70,10 @@ class ImageShareHandlerService {
         return;
       }
 
-      // 调用AutoBillingService处理图片（标记为分享来源）
+      // 调用AutoBillingService处理图片
       await _autoBillingService.processScreenshot(
         path,
         showNotification: true,
-        sourceType: AiTaskSourceType.share,
       );
       logger.info('ImageShare', '图片处理完成');
     } catch (e, stackTrace) {

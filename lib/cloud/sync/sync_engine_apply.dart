@@ -55,6 +55,19 @@ extension SyncEngineApplyExt on SyncEngine {
       case 'ledger_snapshot':
         // 全量快照在 fullPull 中处理，这里跳过
         return false;
+      case 'budget_transfer':
+      case 'loan_record':
+      case 'budget_order':
+      case kRefundLinkSyncEntity:
+      case kReimbursementLinkSyncEntity:
+      case kBudgetTrackConfigSyncEntity:
+      case kMerchantMemorySyncEntity:
+      case kProjectSyncEntity:
+      case kSlipSyncEntity:
+      case kTxRelationSyncEntity:
+      case kTxLinkSyncEntity:
+        await _applyCustomEntity(change);
+        return true;
       default:
         logger.warning('SyncEngine', '未知 entityType: ${change.entityType}');
         return false;
@@ -237,6 +250,13 @@ extension SyncEngineApplyExt on SyncEngine {
     final excludeBudget = payload.containsKey('excludeFromBudget')
         ? (payload['excludeFromBudget'] as bool? ?? false)
         : null;
+    // v39 报销：缺键保留本地（旧客户端 change 不覆盖）。
+    final reimbStatus = payload.containsKey('reimbursementStatus')
+        ? (payload['reimbursementStatus'] as num?)?.toInt()
+        : null;
+    final reimbAmount = payload.containsKey('reimbursedAmount')
+        ? (payload['reimbursedAmount'] as num?)?.toDouble()
+        : null;
 
     // v30 交易级多币种:payload 带键 → 用 payload 值;缺键(旧 App 的 change,
     // sync_changes 存的是原始 push payload,不经 server merge)→ 快照保护
@@ -294,6 +314,12 @@ extension SyncEngineApplyExt on SyncEngine {
             ? d.Value(payloadCurrency)
             : const d.Value.absent(), // 缺键保留本地币种
         nativeAmount: nativeValue,
+        reimbursementStatus: reimbStatus == null
+            ? const d.Value.absent()
+            : d.Value(reimbStatus),
+        reimbursedAmount: reimbAmount == null
+            ? const d.Value.absent()
+            : d.Value(reimbAmount),
       ));
       // 更新标签和附件(existing 路径)
       await _syncTransactionTags(existingId, syncId, payload);
@@ -324,6 +350,8 @@ extension SyncEngineApplyExt on SyncEngine {
               // 留 NULL(检测端 LEFT JOIN 账户币种兜底)。
               currencyCode: d.Value(payloadCurrency),
               nativeAmount: d.Value(hasNativeKey ? payloadNative : amount),
+              reimbursementStatus: d.Value(reimbStatus ?? 0),
+              reimbursedAmount: d.Value(reimbAmount ?? 0),
             ),
           );
       // 写回 cache,后续同 syncId 的 update change 能命中
@@ -383,12 +411,6 @@ extension SyncEngineApplyExt on SyncEngine {
     final hidden = payload.containsKey('hidden')
         ? (payload['hidden'] as bool? ?? false)
         : null;
-    // 不计入总资产(#651):同 hidden 的缺键保留语义。
-    final excludeFromTotal = payload.containsKey('excludeFromTotal')
-        ? (payload['excludeFromTotal'] as bool? ?? false)
-        : payload.containsKey('exclude_from_total')
-            ? (payload['exclude_from_total'] as bool? ?? false)
-            : null;
 
     var existing = await (db.select(db.accounts)
           ..where((a) => a.syncId.equals(syncId)))
@@ -428,9 +450,6 @@ extension SyncEngineApplyExt on SyncEngine {
         cardLastFour: d.Value(payload['cardLastFour'] as String?),
         note: d.Value(payload['note'] as String?),
         hidden: hidden == null ? const d.Value.absent() : d.Value(hidden),
-        excludeFromTotal: excludeFromTotal == null
-            ? const d.Value.absent()
-            : d.Value(excludeFromTotal),
       ));
       logger.debug('SyncEngine', 'pull: 更新账户 $syncId');
     } else {
@@ -452,7 +471,6 @@ extension SyncEngineApplyExt on SyncEngine {
               note: d.Value(payload['note'] as String?),
               syncId: d.Value(syncId),
               hidden: d.Value(hidden ?? false),
-              excludeFromTotal: d.Value(excludeFromTotal ?? false),
             ),
           );
       activePullCache?.putAccount(syncId, localId);
@@ -766,6 +784,31 @@ extension SyncEngineApplyExt on SyncEngine {
     final period = payload['period'] as String? ?? 'monthly';
     final startDay = (payload['startDay'] as num?)?.toInt() ?? 1;
     final enabled = payload['enabled'] as bool? ?? true;
+    // v0.7 云备份：Cloud /sync/full 快照只含旧 projection 字段；预算扩展字段
+    // 只在原始 /sync/pull payload 里。缺键时更新必须保留本地旧值，否则手动
+    // 「从云端下载」用快照覆盖会把自定义名称/期间/统计类型/金额区间清空。
+    final hasName = payload.containsKey('name');
+    final hasStartMonth = payload.containsKey('startMonth');
+    final hasEndMonth = payload.containsKey('endMonth');
+    final hasStatType = payload.containsKey('statType');
+    final hasMinAmount = payload.containsKey('minAmount');
+    final hasMaxAmount = payload.containsKey('maxAmount');
+    final hasCategoryIds = payload.containsKey('categoryIds');
+    final hasProjectIds = payload.containsKey('projectIds');
+    final projectIds = payload['projectIds'] as String?;
+    final hasAccountIds = payload.containsKey('accountIds');
+    final accountIds = payload['accountIds'] as String?;
+    final hasTagIds = payload.containsKey('tagIds');
+    final tagIds = payload['tagIds'] as String?;
+    final hasCarryOver = payload.containsKey('carryOver');
+    final carryOver = payload['carryOver'] == true;
+    final name = payload['name'] as String?;
+    final startMonth = payload['startMonth'] as String?;
+    final endMonth = payload['endMonth'] as String?;
+    final statType = payload['statType'] as String? ?? 'expense';
+    final minAmount = (payload['minAmount'] as num?)?.toDouble();
+    final maxAmount = (payload['maxAmount'] as num?)?.toDouble();
+    final categoryIds = payload['categoryIds'] as String?;
 
     // 先解析外键 —— 本地 ledger 找不到就 skip,等 ledger change 先到再说。
     final localLedgerId = await _resolveLedgerIdBySyncId(ledgerSyncId);
@@ -790,6 +833,22 @@ extension SyncEngineApplyExt on SyncEngine {
         period: d.Value(period),
         startDay: d.Value(startDay),
         enabled: d.Value(enabled),
+        name: d.Value(hasName ? name : existing.name),
+        startMonth:
+            d.Value(hasStartMonth ? startMonth : existing.startMonth),
+        endMonth: d.Value(hasEndMonth ? endMonth : existing.endMonth),
+        statType: d.Value(hasStatType ? statType : existing.statType),
+        minAmount: d.Value(hasMinAmount ? minAmount : existing.minAmount),
+        maxAmount: d.Value(hasMaxAmount ? maxAmount : existing.maxAmount),
+        categoryIds:
+            d.Value(hasCategoryIds ? categoryIds : existing.categoryIds),
+        projectIds:
+            d.Value(hasProjectIds ? projectIds : existing.projectIds),
+        accountIds:
+            d.Value(hasAccountIds ? accountIds : existing.accountIds),
+        tagIds: d.Value(hasTagIds ? tagIds : existing.tagIds),
+        carryOver:
+            d.Value(hasCarryOver ? carryOver : existing.carryOver),
         updatedAt: d.Value(DateTime.now()),
       ));
       logger.debug('SyncEngine', 'pull: 更新预算 $syncId');
@@ -802,6 +861,17 @@ extension SyncEngineApplyExt on SyncEngine {
             period: d.Value(period),
             startDay: d.Value(startDay),
             enabled: d.Value(enabled),
+            name: d.Value(name),
+            startMonth: d.Value(startMonth),
+            endMonth: d.Value(endMonth),
+            statType: d.Value(statType),
+            minAmount: d.Value(minAmount),
+            maxAmount: d.Value(maxAmount),
+            categoryIds: d.Value(categoryIds),
+            projectIds: d.Value(projectIds),
+            accountIds: d.Value(accountIds),
+            tagIds: d.Value(tagIds),
+            carryOver: d.Value(carryOver),
             syncId: d.Value(syncId),
           ));
       logger.debug('SyncEngine', 'pull: 新增预算 $syncId');

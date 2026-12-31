@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../data/db.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../providers/refund_providers.dart';
+import '../../../../providers/transaction_link_providers.dart';
 import '../../../attachment/attachment_preview_page.dart';
 import '../../../tag/tag_detail_page.dart';
 import '../../../transaction/category_detail_page.dart';
 import '../../../transaction/transaction_detail_page.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../../utils/transaction_edit_utils.dart';
+import '../../../../utils/transaction_link_labels.dart';
+import '../../../../utils/slip_delete_message.dart';
 import '../transaction_list_item.dart';
 import '../../resources/category_icon_adapter.dart';
 import '../../../transaction/search/bindings/transaction_search.dart';
@@ -51,6 +55,20 @@ class TransactionTileBinding extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = row.t, transfer = row.t.type == 'transfer';
     final l = AppLocalizations.of(context);
+    final refundTotals = ref
+            .watch(ledgerRefundTotalsProvider(t.ledgerId))
+            .valueOrNull ??
+        const <int, double>{};
+    final loanLabels = ref
+            .watch(ledgerLoanLabelsProvider(t.ledgerId))
+            .valueOrNull ??
+        const <int, String>{};
+    final slipLabels = ref
+            .watch(ledgerSlipLabelsProvider(t.ledgerId))
+            .valueOrNull ??
+        const <int, List<String>>{};
+    final linkLabels = transactionLinkLabels(t,
+        loanLabels: loanLabels, slipLabels: slipLabels);
     final name =
         CategoryUtils.getDisplayName(row.category?.name, context, kind: t.type);
     Future<void> open(Widget page) async {
@@ -70,6 +88,9 @@ class TransactionTileBinding extends ConsumerWidget {
         baseCurrencyCode: baseCurrency,
         alwaysShowCurrency: allLedgers,
         onDelete: onDelete,
+        deleteConfirmTitle: t.slipId != null ? slipDeleteConfirmTitle : null,
+        deleteConfirmMessage:
+            t.slipId != null ? slipDeleteConfirmMessage : null,
         title: transfer && (t.note?.isEmpty ?? true)
             ? l.transferTitle
             : t.note ?? '',
@@ -89,6 +110,10 @@ class TransactionTileBinding extends ConsumerWidget {
         transferDirection: transferDirection,
         excludeFromStats: t.excludeFromStats,
         excludeFromBudget: t.excludeFromBudget,
+        isRefunded: refundTotals.containsKey(t.id),
+        isFullyRefunded: (refundTotals[t.id] ?? 0) >=
+            t.amount.abs() - 0.000001,
+        linkLabels: linkLabels,
         happenedAt: t.happenedAt,
         showFullDate: fullDate,
         tags: tags

@@ -13,8 +13,7 @@
 /// Synthetic id 规则:`_syntheticIdForSyncId(syncId)` 一律负数,稳定可复现。
 library;
 
-import 'package:drift/drift.dart'
-    show BooleanExpressionOperators, OrderingTerm, Variable;
+import 'package:drift/drift.dart' show OrderingTerm, Variable;
 
 import '../data/db.dart';
 
@@ -119,10 +118,10 @@ extension SharedLedgerPickerFilter on BeeDatabase {
 
   /// 拿 picker 用的 accounts。规则同 categories。
   ///
-  /// - 单人账本 / Owner 视角(早退分支)排除 `hidden` 账户(#240);
-  /// - 共享账本 Editor 视角排除 Owner 标记为 `hidden` 或 `excludeFromTotal`
-  ///   的私人资产账户(历史交易回显走 `getSharedAccountBySyncId` /
-  ///   `accountForTxProvider`,仍可正常渲染名称)。
+  /// 账户隐藏(#240):单人账本 / Owner 视角(早退分支)排除 `hidden` 账户 ——
+  /// 该分支返回的是主表 raw 账户,记账 [AccountSelector] 与转账 [transfer_form]
+  /// 共用本方法,一处生效两处。共享账本 Editor 分支(SharedLedgerAccounts 镜像)
+  /// 没有 hidden 概念(隐藏是 Owner 侧个人状态,不随镜像同步),不过滤。
   /// 编辑历史交易时"钉住"已隐藏账户(E1)留给调用方在拿到结果后自行补回,本
   /// 方法不感知调用场景。
   Future<List<Account>> filterAccountsForLedger(
@@ -135,10 +134,7 @@ extension SharedLedgerPickerFilter on BeeDatabase {
     final shared = await (select(sharedLedgerAccounts)
           ..where((t) => t.ledgerSyncId.equals(ctx.ledgerSyncId!)))
         .get();
-    return shared
-        .where((s) => !s.hidden && !s.excludeFromTotal)
-        .map(_sharedAccountAsMain)
-        .toList();
+    return shared.map(_sharedAccountAsMain).toList();
   }
 
   /// 拿 picker 用的 tags。规则同 categories。
@@ -159,22 +155,6 @@ extension SharedLedgerPickerFilter on BeeDatabase {
           ..where((t) => t.ledgerSyncId.equals(ctx.ledgerSyncId!)))
         .get();
     return shared.map(_sharedTagAsMain).toList();
-  }
-
-  /// Resolve rule references in the target ledger's dictionary at posting time.
-  Future<List<Tag>> resolveTagsBySyncIds(
-      Ledger ledger, List<String> ids) async {
-    if (ids.isEmpty) return const [];
-    if (ledger.isShared && ledger.myRole != 'owner') {
-      final ledgerSyncId = ledger.syncId;
-      if (ledgerSyncId == null) return const [];
-      final shared = await (select(sharedLedgerTags)
-            ..where((t) =>
-                t.ledgerSyncId.equals(ledgerSyncId) & t.syncId.isIn(ids)))
-          .get();
-      return shared.map(_sharedTagAsMain).toList();
-    }
-    return (select(tags)..where((t) => t.syncId.isIn(ids))).get();
   }
 
   /// 共享账本 Editor 视角的「最近使用」tags(#443)。
@@ -265,8 +245,9 @@ extension SharedLedgerPickerFilter on BeeDatabase {
       cardLastFour: a.cardLastFour,
       note: a.note,
       syncId: a.syncId,
-      hidden: a.hidden,
-      excludeFromTotal: a.excludeFromTotal,
+      // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧个人状态,
+      // 不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+      hidden: false,
     );
   }
 
@@ -299,22 +280,12 @@ extension SharedLedgerPickerFilter on BeeDatabase {
   }
 
   /// 按 synthetic id 反查 Account。
-  ///
-  /// 传入非空 [ledgerSyncId] 时仅在对应共享账本镜像内查找，防止 Editor 同时加入
-  /// 多个共享账本时跨账本误命中。
-  Future<Account?> findAccountBySyntheticId(
-    int id, {
-    String? ledgerSyncId,
-  }) async {
+  Future<Account?> findAccountBySyntheticId(int id) async {
     if (id >= 0) {
       return (select(accounts)..where((a) => a.id.equals(id)))
           .getSingleOrNull();
     }
-    final query = select(sharedLedgerAccounts);
-    if (ledgerSyncId != null && ledgerSyncId.isNotEmpty) {
-      query.where((t) => t.ledgerSyncId.equals(ledgerSyncId));
-    }
-    final all = await query.get();
+    final all = await select(sharedLedgerAccounts).get();
     for (final s in all) {
       if (syntheticIdForSyncId(s.syncId) == id) {
         return _sharedAccountAsMain(s);
@@ -323,3 +294,4 @@ extension SharedLedgerPickerFilter on BeeDatabase {
     return null;
   }
 }
+

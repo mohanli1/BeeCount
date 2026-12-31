@@ -2,13 +2,16 @@ import 'package:drift/drift.dart' as d;
 import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../cloud/sync/local_settings_sync.dart';
 import '../../../../data/db.dart';
 import '../../../../data/repositories/local/local_repository.dart';
 import '../../../../providers.dart';
 import '../../../../providers/budget_providers.dart';
 import '../../../../services/attachment_service.dart';
 import '../../../../services/billing/post_processor.dart';
+import '../../../../services/billing/merchant_category_memory.dart';
 import '../../../../services/data/tx_author_service.dart';
+import '../../../../services/transaction/reimburse_flow.dart';
 import '../../../../utils/shared_ledger_picker_filter.dart';
 import 'amount_editor_sheet.dart';
 import 'recording_category_section.dart';
@@ -37,21 +40,6 @@ Future<void> persistRecordingDraft(
     throw StateError('Selected category is no longer available');
   }
   final repo = ref.read(repositoryProvider);
-  final ledger = await repo.getLedgerById(ledgerId);
-  if (ledger == null) {
-    throw StateError('Recording ledger is unavailable');
-  }
-  final isEditorInShared = ledger.isShared && ledger.myRole != 'owner';
-  if (res.accountId != null) {
-    if (isEditorInShared && res.accountId! >= 0) {
-      throw StateError(
-          'Personal accounts cannot be used in a joined shared ledger');
-    }
-    if (!isEditorInShared && res.accountId! < 0) {
-      throw StateError(
-          'Shared accounts cannot be used outside a joined shared ledger');
-    }
-  }
   int transactionId;
   // §7 v25:Category 是来自 SharedLedger* 的 synthetic (id<0)时,
   // categoryId 留 null,override 走 syncId。同理对 account/toAccount。
@@ -70,9 +58,6 @@ Future<void> persistRecordingDraft(
   final accountOverride = isSyntheticAccount
       ? await _resolveSyncIdByAccountId(ref, res.accountId!, ledgerId)
       : null;
-  if (isSyntheticAccount && repo is LocalRepository && accountOverride == null) {
-    throw StateError('Selected shared account is no longer available');
-  }
   if (editingId != null) {
     transactionId = editingId;
     await _editExisting(ref, ledgerId, editingId, () async {
@@ -96,6 +81,16 @@ Future<void> persistRecordingDraft(
       await TxAuthorService.markEdited(ref, transactionId);
       await _persistRecordingMetadata(ref,
           transactionId: editingId, result: res, editing: true);
+      if (kind == 'expense' && repo is LocalRepository) {
+        await ReimburseFlow.applyFromEditor(
+          repo,
+          txId: transactionId,
+          status: res.reimbursementStatus,
+          received: res.reimbursedAmount,
+          accountId: res.reimbursementAccountId,
+          date: res.reimbursementDate,
+        );
+      }
     });
   } else {
     transactionId = await repo.addTransaction(
@@ -118,7 +113,27 @@ Future<void> persistRecordingDraft(
     await TxAuthorService.markCreated(ref, transactionId);
     await _persistRecordingMetadata(ref,
         transactionId: transactionId, result: res, editing: false);
+    if (kind == 'expense' && repo is LocalRepository) {
+      await ReimburseFlow.applyFromEditor(
+        repo,
+        txId: transactionId,
+        status: res.reimbursementStatus,
+        received: res.reimbursedAmount,
+        accountId: res.reimbursementAccountId,
+        date: res.reimbursementDate,
+      );
+    }
   }
+  // 记住用户手动给这个商家选的分类，后续自动记账同商家时优先沿用。
+  await _rememberMerchantCategory(
+    ref,
+    ledgerId: ledgerId,
+    transactionId: transactionId,
+    kind: kind,
+    fallbackNote: res.note,
+    fallbackCategoryId: c.id,
+    fallbackCategoryName: c.name,
+  );
   // 统一处理：自动/手动同步与状态刷新（后台静默）
   PostProcessor.sync(ref, ledgerId: ledgerId);
   // 刷新：账本笔数与全局统计
@@ -130,6 +145,9 @@ Future<void> persistRecordingDraft(
 
 /// App-owned transfer persistence; the caller retains a created identity on
 /// metadata failure so retry updates that row instead of creating another.
+///
+/// [categoryId] 是用户选中的转账分类（8 个内置 `kind='transfer'` 之一）。
+/// 不传或传入值已失效/不是转账分类时回退到 legacy 转账分类，保持旧调用兼容。
 Future<void> persistTransferDraft(
   WidgetRef ref, {
   required int ledgerId,
@@ -139,6 +157,7 @@ Future<void> persistTransferDraft(
   required int? editingId,
   required ValueChanged<int> onCreated,
   Set<int> pinnedAccountIds = const {},
+  int? categoryId,
 }) async {
   if (ledgerId != ref.read(currentLedgerIdProvider)) {
     throw StateError('Ledger context changed during transfer');
@@ -153,7 +172,15 @@ Future<void> persistTransferDraft(
       editingId: editingId,
       pinnedAccountIds: pinnedAccountIds);
   final repo = ref.read(repositoryProvider);
-  final category = await ref.read(transferCategoryProvider.future);
+  Category? selected;
+  if (categoryId != null) {
+    final candidate = await repo.getCategoryById(categoryId);
+    if (candidate != null && candidate.kind == 'transfer') {
+      selected = candidate;
+    }
+  }
+  final Category category =
+      selected ?? await ref.read(transferCategoryProvider.future);
   final fromOverride = fromAccountId < 0
       ? await _resolveSyncIdByAccountId(ref, fromAccountId, ledgerId)
       : null;
@@ -235,6 +262,43 @@ Future<void> _editExisting(
       : checkedUpdate();
 }
 
+/// 把用户手动选择的「商家 → 分类」写入本地记忆。
+/// 只记录本地账本的分类（共享账本的 synthetic id<0 不记），失败不影响落库。
+Future<void> _rememberMerchantCategory(
+  WidgetRef ref, {
+  required int ledgerId,
+  required int transactionId,
+  required String kind,
+  required String? fallbackNote,
+  required int fallbackCategoryId,
+  required String? fallbackCategoryName,
+}) async {
+  if (kind == 'transfer') return;
+  try {
+    final repo = ref.read(repositoryProvider);
+    final tx = await repo.getTransactionById(transactionId);
+    if (tx == null || tx.type == 'transfer') return;
+    final categoryId = tx.categoryId ?? fallbackCategoryId;
+    if (categoryId <= 0) return;
+    var categoryName = fallbackCategoryName;
+    if (tx.categoryId != null && tx.categoryId != fallbackCategoryId) {
+      categoryName = (await repo.getCategoryById(tx.categoryId!))?.name;
+    }
+    final note = (tx.note != null && tx.note!.trim().isNotEmpty)
+        ? tx.note
+        : fallbackNote;
+    final remembered = await MerchantCategoryMemory.remember(
+      ledgerId: ledgerId,
+      note: note,
+      categoryId: categoryId,
+      categoryName: categoryName,
+    );
+    if (remembered && repo is LocalRepository) {
+      await markMerchantMemoryChanged(repo.db, ledgerId);
+    }
+  } catch (_) {}
+}
+
 Future<void> _persistRecordingMetadata(
   WidgetRef ref, {
   required int transactionId,
@@ -269,17 +333,16 @@ Future<void> _persistRecordingMetadata(
 Future<int?> defaultRecordingAccount(
     WidgetRef ref, String kind, int ledgerId) async {
   try {
-    // 1. 获取账本信息；他人共享账本（Editor）绝不自动带入本人默认个人账户
-    final ledger = await ref.read(ledgerByIdProvider(ledgerId).future);
-    if (ledger == null) return null;
-    if (ledger.isShared && ledger.myRole != 'owner') return null;
-
-    // 2. 根据类型获取默认账户ID
+    // 1. 根据类型获取默认账户ID
     final defaultAccountId = kind == 'income'
         ? await ref.read(defaultIncomeAccountIdProvider.future)
         : await ref.read(defaultExpenseAccountIdProvider.future);
 
     if (defaultAccountId == null) return null;
+
+    // 2. 获取账本币种
+    final ledger = await ref.read(ledgerByIdProvider(ledgerId).future);
+    if (ledger == null) return null;
 
     // 3. 获取默认账户信息
     final account =

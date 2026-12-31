@@ -99,7 +99,23 @@ void main() {
   });
   tearDown(() async {
     await db.close();
-    await temporary.delete(recursive: true);
+    // Flutter 3.27's FileImage memory-maps image files on Windows
+    // (ImmutableBuffer.fromFilePath), so decoded attachment images keep
+    // qa-*.png open until the test process exits. Drop them from the cache and
+    // treat temp-dir cleanup as best-effort instead of failing the assertions.
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    for (var attempt = 0; attempt < 5; attempt++) {
+      try {
+        if (await temporary.exists()) {
+          await temporary.delete(recursive: true);
+        }
+        break;
+      } on FileSystemException {
+        if (attempt == 4) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
@@ -658,4 +674,50 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  scenario('退款创建后写回原账单关联并在原账单详情展示退款状态', (t) async {
+    await seed();
+    await open(t, id: 1);
+    final refund = find.byKey(const ValueKey('transaction-detail-refund'));
+    expect(refund, findsOneWidget);
+    await t.ensureVisible(refund);
+    await t.tap(refund);
+    await t.pumpAndSettle();
+    expect(find.text('Confirm'), findsOneWidget);
+    await t.tap(find.text('Confirm'));
+    await t.pumpAndSettle();
+    await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pumpAndSettle();
+    final rows = await repo.getTransactionsByLedger(1);
+    final refundRow = rows.where((r) => r.refundOfTxId == 1).toList();
+    expect(refundRow, hasLength(1));
+    expect(refundRow.single.type, 'income');
+    expect(refundRow.single.amount, 123.45);
+    expect(find.text('Refunded'), findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+    await open(t, id: refundRow.single.id);
+    expect(find.text('Original expense'), findsOneWidget);
+  });
+
+  scenario('流水列表原账单显示已退款与已全额退款标记', (t) async {
+    size(t);
+    Widget row({required bool fully}) => host(Scaffold(
+        body: TransactionListItem(
+            icon: Icons.receipt,
+            title: 'QA refundable',
+            amount: 123.45,
+            currencyCode: 'CNY',
+            baseCurrencyCode: 'CNY',
+            isExpense: true,
+            isRefunded: true,
+            isFullyRefunded: fully)));
+    await t.pumpWidget(row(fully: false));
+    await t.pumpAndSettle();
+    expect(find.text('Refunded'), findsOneWidget);
+    await t.pumpWidget(row(fully: true));
+    await t.pumpAndSettle();
+    expect(find.text('Fully refunded'), findsOneWidget);
+  });
 }

@@ -39,6 +39,10 @@ class TransactionListItem extends ConsumerWidget {
   final String? categoryName; // 分类名称，用于显示
   final String? ledgerName; // 账本名称（仅"全部账本"模式下显示标签）
   final FutureOr<void> Function()? onDelete; // 删除回调
+
+  /// V0.9.24：报销单流水删除确认文案（不传则用通用删除确认框）。
+  final String? deleteConfirmTitle;
+  final String? deleteConfirmMessage;
   final String? accountName; // 账户名称，用于显示
   final DateTime? happenedAt; // 交易时间，用于显示时分
 
@@ -58,6 +62,13 @@ class TransactionListItem extends ConsumerWidget {
 
   final bool excludeFromStats; // 不计入收支:第二行显示「不计收支」标签
   final bool excludeFromBudget; // 不计入预算:第二行显示「不计预算」标签
+
+  /// v43 退款关联：原账单在列表中直接显示「已退款 / 已全额退款」。
+  final bool isRefunded;
+  final bool isFullyRefunded;
+
+  /// v44 关联标记：报销中/已报销/报销到账/退款到账/借入借出等直接显示在流水上。
+  final List<String> linkLabels;
 
   const TransactionListItem({
     super.key,
@@ -92,6 +103,11 @@ class TransactionListItem extends ConsumerWidget {
     this.onAttachmentTap,
     this.excludeFromStats = false,
     this.excludeFromBudget = false,
+    this.isRefunded = false,
+    this.isFullyRefunded = false,
+    this.linkLabels = const [],
+    this.deleteConfirmTitle,
+    this.deleteConfirmMessage,
   });
 
   Color _tagColor(String? value, BuildContext context) {
@@ -194,6 +210,11 @@ class TransactionListItem extends ConsumerWidget {
       attachmentCount: attachmentCount,
       onAttachmentTap: onAttachmentTap,
       statusLabels: [
+        if (isRefunded)
+          isFullyRefunded
+              ? l10n.refundFullyRefunded
+              : l10n.transactionDetailRefunded,
+        ...linkLabels,
         if (excludeFromStats) l10n.txFlagExcludedTag,
         if (excludeFromBudget) l10n.txFlagBudgetExcludedTag
       ],
@@ -204,8 +225,8 @@ class TransactionListItem extends ConsumerWidget {
           ? null
           : () async {
               final confirmed = await AppDialog.confirm<bool>(context,
-                  title: l10n.deleteConfirmTitle,
-                  message: l10n.deleteConfirmMessage);
+                  title: deleteConfirmTitle ?? l10n.deleteConfirmTitle,
+                  message: deleteConfirmMessage ?? l10n.deleteConfirmMessage);
               if (confirmed == true) await onDelete!();
             },
     );

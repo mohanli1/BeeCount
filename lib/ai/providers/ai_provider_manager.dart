@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_provider_config.dart';
 import 'ai_constants.dart';
-import '../local/on_device_model.dart';
 import '../../services/system/logger_service.dart';
 
 /// AI 服务商管理服务
@@ -15,62 +13,6 @@ class AIProviderManager {
   static const String _tag = 'AIProviderManager';
   static const String _keyProviders = 'ai_providers_v2';
   static const String _keyBinding = 'ai_capability_binding_v2';
-  static const String _keyOnDeviceText = 'ai_text_on_device_v1';
-  static const String _keyOnDeviceVision = 'ai_vision_on_device_v1';
-  static const String _keyOnDeviceSpeech = 'ai_speech_on_device_v1';
-  static final _textScopeKey = Object();
-
-  static AIServiceProviderConfig get onDeviceConfig =>
-      AIServiceProviderConfig.onDevice(OnDeviceModel.displayName,
-          vision: OnDeviceModel.visionProjector.supported,
-          audioModel: OnDeviceModel.speechModel.supported
-              ? OnDeviceModel.speechDisplayName
-              : '');
-
-  static String _onDeviceBindingKey(AICapabilityType type) => switch (type) {
-        AICapabilityType.text => _keyOnDeviceText,
-        AICapabilityType.vision => _keyOnDeviceVision,
-        AICapabilityType.speech => _keyOnDeviceSpeech,
-      };
-
-  static Future<bool> isOnDeviceTextSelected() =>
-      isOnDeviceSelected(AICapabilityType.text);
-
-  static Future<bool> hasOnDeviceBinding() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyOnDeviceText) == true ||
-        prefs.getBool(_keyOnDeviceVision) == true ||
-        prefs.getBool(_keyOnDeviceSpeech) == true;
-  }
-
-  static Future<bool> isOnDeviceSelected(AICapabilityType type) async {
-    final key = _onDeviceBindingKey(type);
-    return (await SharedPreferences.getInstance()).getBool(key) ?? false;
-  }
-
-  static Future<bool> isOnDeviceReady(AICapabilityType type) => switch (type) {
-        AICapabilityType.text => OnDeviceModel.shared.ready(),
-        AICapabilityType.vision => OnDeviceModel.visionReady(),
-        AICapabilityType.speech => OnDeviceModel.speechModel.ready(),
-      };
-
-  /// An assistant run can make several text requests, including tool rounds
-  /// and extraction. Resolve its binding once so a settings change cannot
-  /// redirect its later turns to another provider.
-  static Future<T> withTextProvider<T>(Future<T> Function() run) async {
-    if (Zone.current[_textScopeKey] != null) return run();
-    final config = await _resolveProvider(AICapabilityType.text);
-    return runZoned(
-      run,
-      zoneValues: {_textScopeKey: (config: config)},
-    );
-  }
-
-  static ({AIServiceProviderConfig? config})? get _textScope =>
-      Zone.current[_textScopeKey] as ({AIServiceProviderConfig? config})?;
-
-  static bool isOnDeviceTextRequest() =>
-      _textScope?.config?.isOnDevice ?? false;
 
   /// 全局回调:任何改了 providers / binding / custom_prompt 的地方都会打到这里,
   /// sync_providers 启动时注入一个"推送 AI 配置到 server"的实现,就能把变更
@@ -120,14 +62,11 @@ class AIProviderManager {
   }
 
   /// 解析服务商配置 JSON
-  static Future<List<AIServiceProviderConfig>> _parseProviders(
-      String jsonStr) async {
+  static Future<List<AIServiceProviderConfig>> _parseProviders(String jsonStr) async {
     try {
       final jsonList = jsonDecode(jsonStr) as List;
       var providers = jsonList
-          .map((e) =>
-              AIServiceProviderConfig.fromJson(e as Map<String, dynamic>))
-          .where((provider) => !provider.isOnDevice)
+          .map((e) => AIServiceProviderConfig.fromJson(e as Map<String, dynamic>))
           .toList();
 
       // 确保智谱GLM始终存在
@@ -145,12 +84,9 @@ class AIProviderManager {
           logger.info(_tag, '从旧配置恢复智谱API Key');
           providers[zhipuIndex] = providers[zhipuIndex].copyWith(
             apiKey: oldApiKey,
-            textModel: prefs.getString('ai_glm_model') ??
-                providers[zhipuIndex].textModel,
-            visionModel: prefs.getString('ai_glm_vision_model') ??
-                providers[zhipuIndex].visionModel,
-            audioModel: prefs.getString('ai_glm_audio_model') ??
-                providers[zhipuIndex].audioModel,
+            textModel: prefs.getString('ai_glm_model') ?? providers[zhipuIndex].textModel,
+            visionModel: prefs.getString('ai_glm_vision_model') ?? providers[zhipuIndex].visionModel,
+            audioModel: prefs.getString('ai_glm_audio_model') ?? providers[zhipuIndex].audioModel,
           );
           await _saveProviders(providers);
         }
@@ -204,8 +140,7 @@ class AIProviderManager {
   }
 
   /// 直接添加服务商配置（保留原始 ID，用于配置导入）
-  static Future<void> addProviderWithConfig(
-      AIServiceProviderConfig provider) async {
+  static Future<void> addProviderWithConfig(AIServiceProviderConfig provider) async {
     final providers = await getProviders();
     providers.add(provider);
     await _saveProviders(providers);
@@ -268,8 +203,7 @@ class AIProviderManager {
   }
 
   /// 保存服务商列表
-  static Future<void> _saveProviders(
-      List<AIServiceProviderConfig> providers) async {
+  static Future<void> _saveProviders(List<AIServiceProviderConfig> providers) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = jsonEncode(providers.map((p) => p.toJson()).toList());
     await prefs.setString(_keyProviders, jsonStr);
@@ -302,12 +236,8 @@ class AIProviderManager {
   static Future<void> saveCapabilityBinding(AICapabilityBinding binding) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = jsonEncode(binding.toJson());
-    if (!await prefs.setString(_keyBinding, jsonStr)) {
-      await prefs.reload();
-      throw StateError('Could not save the AI capability binding');
-    }
-    logger.info(_tag,
-        '保存能力绑定: text=${binding.textProviderId}, vision=${binding.visionProviderId}, speech=${binding.speechProviderId}');
+    await prefs.setString(_keyBinding, jsonStr);
+    logger.info(_tag, '保存能力绑定: text=${binding.textProviderId}, vision=${binding.visionProviderId}, speech=${binding.speechProviderId}');
     try {
       onConfigChanged?.call();
     } catch (e, st) {
@@ -317,12 +247,20 @@ class AIProviderManager {
 
   /// 当前 AI 配置的完整 snapshot,用于推给 server 同步到另一端。
   /// 包括 providers / binding / custom_prompt / strategy 和几个开关。
+  ///
+  /// H-2：**API Key 只留在本机，绝不明文上云**——providers 里的 `apiKey`
+  /// 字段在快照里一律剔除；换机后需重新填写 Key。
   static Future<Map<String, dynamic>> snapshotForSync() async {
     final prefs = await SharedPreferences.getInstance();
     final providers = await getProviders();
     final binding = await getCapabilityBinding();
+    final syncedProviders = providers.map((p) {
+      final json = p.toJson();
+      json.remove('apiKey');
+      return json;
+    }).toList();
     final snapshot = <String, dynamic>{
-      'providers': providers.map((p) => p.toJson()).toList(),
+      'providers': syncedProviders,
       'binding': binding.toJson(),
       'custom_prompt': prefs.getString('ai_custom_prompt') ?? '',
       'strategy': prefs.getString('ai_strategy') ?? '',
@@ -349,9 +287,28 @@ class AIProviderManager {
     final prefs = await SharedPreferences.getInstance();
 
     // providers(比较序列化后的 string,简单又稳)
+    // H-2：云端不再保存 API Key。这里一律丢弃云端传来的 apiKey（含历史已上云的
+    // 明文旧数据），只保留本机已有的 key，避免云端数据覆盖本机密钥或回写扩散。
     final rawProviders = config['providers'];
     if (rawProviders is List) {
-      final jsonStr = jsonEncode(rawProviders);
+      final localProviders = await getProviders();
+      final localKeys = {
+        for (final p in localProviders)
+          if (p.apiKey.isNotEmpty) p.id: p.apiKey
+      };
+      final merged = rawProviders.map((item) {
+        if (item is! Map) return item;
+        final m = Map<String, dynamic>.from(item);
+        final id = m['id'] as String?;
+        final localKey = id == null ? null : localKeys[id];
+        if (localKey != null) {
+          m['apiKey'] = localKey;
+        } else {
+          m.remove('apiKey');
+        }
+        return m;
+      }).toList();
+      final jsonStr = jsonEncode(merged);
       if (prefs.getString(_keyProviders) != jsonStr) {
         await prefs.setString(_keyProviders, jsonStr);
       }
@@ -371,8 +328,7 @@ class AIProviderManager {
     }
 
     final strategy = config['strategy'] as String?;
-    if (strategy != null &&
-        strategy.isNotEmpty &&
+    if (strategy != null && strategy.isNotEmpty &&
         prefs.getString('ai_strategy') != strategy) {
       await prefs.setString('ai_strategy', strategy);
     }
@@ -411,18 +367,6 @@ class AIProviderManager {
     AICapabilityType type,
     String providerId,
   ) async {
-    final key = _onDeviceBindingKey(type);
-    if (providerId == AIServiceProviderConfig.onDeviceId) {
-      if (!await isOnDeviceReady(type)) {
-        throw LocalInferenceError.modelUnavailable;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setBool(key, true)) {
-        await prefs.reload();
-        throw StateError('Could not save the on-device binding');
-      }
-      return;
-    }
     final binding = await getCapabilityBinding();
     AICapabilityBinding newBinding;
 
@@ -439,48 +383,12 @@ class AIProviderManager {
     }
 
     await saveCapabilityBinding(newBinding);
-    if (await isOnDeviceSelected(type)) {
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.remove(key)) {
-        await prefs.reload();
-        throw StateError('Could not clear the on-device binding');
-      }
-    }
-  }
-
-  static Future<AICapabilityBinding> getEffectiveCapabilityBinding() async {
-    final binding = await getCapabilityBinding();
-    final prefs = await SharedPreferences.getInstance();
-    return binding.copyWith(
-      textProviderId: prefs.getBool(_keyOnDeviceText) == true
-          ? AIServiceProviderConfig.onDeviceId
-          : binding.textProviderId,
-      visionProviderId: prefs.getBool(_keyOnDeviceVision) == true
-          ? AIServiceProviderConfig.onDeviceId
-          : binding.visionProviderId,
-      speechProviderId: prefs.getBool(_keyOnDeviceSpeech) == true
-          ? AIServiceProviderConfig.onDeviceId
-          : binding.speechProviderId,
-    );
   }
 
   /// 获取指定能力的服务商配置
   static Future<AIServiceProviderConfig?> getProviderForCapability(
     AICapabilityType type,
-  ) {
-    final scoped = _textScope;
-    if (type == AICapabilityType.text && scoped != null) {
-      return Future.value(scoped.config);
-    }
-    return _resolveProvider(type);
-  }
-
-  static Future<AIServiceProviderConfig?> _resolveProvider(
-    AICapabilityType type,
   ) async {
-    if (await isOnDeviceSelected(type)) {
-      return onDeviceConfig;
-    }
     final binding = await getCapabilityBinding();
     String? providerId;
 
@@ -508,7 +416,6 @@ class AIProviderManager {
   /// 提示用户去 AI 设置页,避免 vision()/speechToText() 内部抛异常用户看不懂。
   static Future<bool> isCapabilityConfigured(AICapabilityType type) async {
     final provider = await getProviderForCapability(type);
-    if (provider?.isOnDevice == true) return isOnDeviceReady(type);
     return provider != null && provider.isValid;
   }
 
@@ -530,10 +437,8 @@ class AIProviderManager {
     // 读取智谱 GLM 配置（使用正确的 key）
     final glmApiKey = prefs.getString('ai_glm_api_key') ?? '';
     final glmTextModel = prefs.getString('ai_glm_model') ?? 'glm-4-flash';
-    final glmVisionModel =
-        prefs.getString('ai_glm_vision_model') ?? 'glm-4v-flash';
-    final glmAudioModel =
-        prefs.getString('ai_glm_audio_model') ?? 'glm-4-voice';
+    final glmVisionModel = prefs.getString('ai_glm_vision_model') ?? 'glm-4v-flash';
+    final glmAudioModel = prefs.getString('ai_glm_audio_model') ?? 'glm-4-voice';
 
     logger.info(_tag, '迁移智谱配置: apiKey=${glmApiKey.isNotEmpty ? "已配置" : "未配置"}');
 
@@ -567,8 +472,9 @@ class AIProviderManager {
     await _saveProviders(providers);
 
     // 设置能力绑定
-    final defaultProviderId =
-        isCustom && customApiKey.isNotEmpty ? 'custom_migrated' : 'zhipu_glm';
+    final defaultProviderId = isCustom && customApiKey.isNotEmpty
+        ? 'custom_migrated'
+        : 'zhipu_glm';
 
     await saveCapabilityBinding(AICapabilityBinding(
       textProviderId: defaultProviderId,

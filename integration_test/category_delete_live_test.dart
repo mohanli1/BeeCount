@@ -34,7 +34,7 @@ void main() {
 
   testWidgets('category deletion: App UI, legacy orphan and Cloud cleanup',
       (tester) async {
-    expect(appId, 'com.tntlikely.beecount.qa');
+    expect(appId, 'com.svjiu.beecount.qa');
     expect((await PackageInfo.fromPlatform()).packageName, appId);
     expect(runId.startsWith('beecount-qa-'), isTrue);
     final identity = await api('GET', '/__qa__/identity');
@@ -46,7 +46,7 @@ void main() {
       'client_type': 'app',
       'device_name': runId,
     });
-    await HomeWidget.setAppGroupId('group.com.tntlikely.beecount.qa');
+    await HomeWidget.setAppGroupId('group.com.svjiu.beecount.qa');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_language', 'zh');
     await prefs.setBool('welcome_shown', true);

@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/home_transaction_preview.dart';
 import '../../../../providers/database_providers.dart';
 import '../../../../providers/home_startup_preview_provider.dart';
+import '../../../../providers/statistics_providers.dart';
 import 'transaction_list.dart';
 
 /// First publish a bounded, complete preview. Only then start the full query,
@@ -22,6 +23,8 @@ class HomeTransactionFeed extends ConsumerStatefulWidget {
     required this.controller,
     this.onDateVisibilityChanged,
     this.emptyWidget,
+    this.topHeader,
+    this.streamHeader,
     this.onPreviewReady,
     this.startupPreview,
   });
@@ -32,6 +35,10 @@ class HomeTransactionFeed extends ConsumerStatefulWidget {
   final FlutterListViewController controller;
   final void Function(String, bool)? onDateVisibilityChanged;
   final Widget? emptyWidget;
+  /// 与交易明细一起滚动的列表头部（首页薄荷卡片）。
+  final Widget? topHeader;
+  /// 紧随卡片之后、一起滚动的「全部明细」标题栏。
+  final Widget? streamHeader;
   final ValueChanged<HomeTransactionPreview>? onPreviewReady;
   final HomeStartupPreview? startupPreview;
 
@@ -49,6 +56,7 @@ class _HomeTransactionFeedState extends ConsumerState<HomeTransactionFeed> {
   List<TransactionRowData>? _fullRows;
   Object? _error;
   bool _sourceLoading = false;
+  int? _lastStatsTick;
 
   void _bind(BaseRepository repository, int ledger) {
     final firstBind = _repository == null;
@@ -98,6 +106,16 @@ class _HomeTransactionFeedState extends ConsumerState<HomeTransactionFeed> {
         _sourceLoading = false;
       });
     }
+  }
+
+  /// 外部（后台无头引擎）写库后，本引擎的 Drift 流不会收到表变更通知。
+  /// 保留旧画面，重新读取预览并重建全量流，拿到新快照后自动替换。
+  void _refreshAfterExternalWrite(BaseRepository repository, int ledger) {
+    final generation = ++_generation;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _error = null;
+    unawaited(_readPreview(repository, ledger, generation));
   }
 
   void _watchFull(BaseRepository repository, int ledger, int generation) {
@@ -168,8 +186,14 @@ class _HomeTransactionFeedState extends ConsumerState<HomeTransactionFeed> {
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(repositoryProvider);
+    final statsTick = ref.watch(statsRefreshProvider);
+    if (_lastStatsTick == null) _lastStatsTick = statsTick;
     if (_repository != repository || _ledger != widget.ledgerId) {
+      _lastStatsTick = statsTick;
       _bind(repository, widget.ledgerId);
+    } else if (statsTick != _lastStatsTick) {
+      _lastStatsTick = statsTick;
+      _refreshAfterExternalWrite(repository, widget.ledgerId);
     }
     final preview = _preview;
     if (preview == null) {
@@ -201,6 +225,8 @@ class _HomeTransactionFeedState extends ConsumerState<HomeTransactionFeed> {
         enableVisibilityTracking: true,
         onDateVisibilityChanged: widget.onDateVisibilityChanged,
         controller: widget.controller,
+        topHeader: widget.topHeader,
+        streamHeader: widget.streamHeader,
         emptyWidget: widget.emptyWidget);
   }
 }

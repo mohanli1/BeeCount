@@ -18,7 +18,6 @@
 		<string>zh-Hant</string>
 		<string>ko</string>
 		<string>ru</string>
-		<string>it</string>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
@@ -99,7 +98,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.tntlikely.beecount</string>
+			<string>com.svjiu.beecount</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>beecount</string>
@@ -109,7 +108,7 @@
 	<!-- iCloud Document Storage Configuration -->
 	<key>NSUbiquitousContainers</key>
 	<dict>
-		<key>iCloud.com.tntlikely.beecount</key>
+		<key>iCloud.com.svjiu.beecount</key>
 		<dict>
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
