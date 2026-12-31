@@ -4,6 +4,8 @@
 > 基于原版 v4.2.0（`0adafd9b`）迭代：增加报销单模块，修复同步/数据一致性问题与明文 API Key 上云问题。
 > 应用内「检查更新」与 Release 下载指向本仓库；源代码遵循 [LICENSE](LICENSE)（BeeCount 软件许可协议 v1.0），
 > 原始版权归 sunxiao（TNT-Likely）所有。官方仓库：https://github.com/TNT-Likely/BeeCount
+>
+> 下方项目介绍、徽章与生态链接沿用上游 README：Release / Downloads / Last commit 徽章与「下载修改版 APK」按钮已改指本仓库，其余（官网、文档、捐赠、Telegram 等）仍指官方项目。**修改版 APK 请到[本仓库 Releases](https://github.com/mohanli1/beecount-fork/releases/latest) 下载**；本修改版相对上游的改动见下方「本修改版相对上游的改动」一节。
 
 # 蜜蜂记账(BeeCount) &nbsp; [English](README_EN.md)
 
@@ -11,9 +13,9 @@
 
 ![GitHub stars](https://img.shields.io/github/stars/TNT-Likely/BeeCount?style=social)
 ![License](https://img.shields.io/badge/license-Business%20Source%20License-orange.svg)
-![Release](https://img.shields.io/github/v/release/TNT-Likely/BeeCount?label=latest&color=green)
-![Downloads](https://img.shields.io/github/downloads/TNT-Likely/BeeCount/total?color=blue)
-![Last commit](https://img.shields.io/github/last-commit/TNT-Likely/BeeCount)
+![Release](https://img.shields.io/github/v/release/mohanli1/beecount-fork?label=release&color=green)
+![Downloads](https://img.shields.io/github/downloads/mohanli1/beecount-fork/total?color=blue)
+![Last commit](https://img.shields.io/github/last-commit/mohanli1/beecount-fork)
 ![Flutter](https://img.shields.io/badge/Flutter-3.27%2B-02569B?logo=flutter)
 
 **你的数据,你做主的开源记账应用**
@@ -22,11 +24,8 @@
 
 <br/>
 
-<a href="https://apps.apple.com/app/id6754611670">
-  <img src="https://img.shields.io/badge/App%20Store-000000?style=for-the-badge&logo=app-store&logoColor=white" alt="Download on App Store" height="64"/>
-</a>
-<a href="https://play.google.com/store/apps/details?id=com.svjiu.beecount">
-  <img src="https://img.shields.io/badge/Google%20Play-414141?style=for-the-badge&logo=google-play&logoColor=white" alt="Get it on Google Play" height="64"/>
+<a href="https://github.com/mohanli1/beecount-fork/releases/latest">
+  <img src="https://img.shields.io/badge/Download%20APK-Releases-2E8B57?style=for-the-badge&logo=android&logoColor=white" alt="Download modified APK" height="64"/>
 </a>
 <a href="https://github.com/TNT-Likely/BeeCount-Cloud">
   <img src="https://img.shields.io/badge/Web%20(Self--Hosted)-4A90E2?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host Web" height="64"/>
@@ -38,6 +37,18 @@
 [🌐 官网](https://count.beejz.com) · [📖 文档](https://count.beejz.com/docs/intro) · [Logo 设计共创](https://github.com/TNT-Likely/BeeCount/issues/608) · [💝 捐赠](#-捐赠支持) · [🤝 商务合作](mailto:sunxiaoyes@outlook.com?subject=BeeCount%20Business%20Inquiry) · [💬 Telegram](https://t.me/beecount) · [📦 APK](https://github.com/mohanli1/beecount-fork/releases/latest) · [🚀 TestFlight](https://testflight.apple.com/join/Eaw2rWxa)
 
 </div>
+
+## 本修改版相对上游的改动
+
+> 详细说明见 [FORK_NOTES.md](FORK_NOTES.md)。相对上游 v4.2.0（`0adafd9b`）的主要改动：
+
+- **报销单模块**：交易可关联报销单（早期自用改动）
+- **同步与数据修复**：修复同步 / 数据一致性问题；明文 API Key 不再上云
+- **自托管更新源**：应用内「检查更新」、更新弹窗、下载 Referer、云同步版本提示全部指向本仓库；新增 Gitee 国内下载镜像（失败自动回落 GitHub 直连）
+- **关于页**：标注「非官方修改版」；「问题反馈」指向本 fork 的 Issues
+- **支付渠道（0.9.35 ~ 0.9.38）**：交易新增「付款渠道」维度（微信支付 / 支付宝 / 云闪付 / 美团支付 / 京东支付），与资金账户分离；AI 识别渠道与付款方式，本地无对应账户时保留渠道、账户留空待补选；统计页新增「支付渠道分布」；列表 / 详情显示付款链路
+- **记账页（0.9.39）**：支付渠道 / 账户图标链，「已优惠」标签与优惠输入，标签 / 附件 / 币种合并横向滚动
+- **AI 识别（0.9.40）**：自动识别优惠金额（保守方案：仅当原文明确出现「优惠 / 立减 / 补贴」金额），默认提示词模板瘦身（5203 → 2741 字），45 个统一账户图标，AI 卡片与保存回执保留优惠金额，日志页新增「复制最近一次记账」
 
 ---
 

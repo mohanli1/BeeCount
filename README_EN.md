@@ -5,6 +5,8 @@
 > In-app update checks and release downloads point to this repository. Licensed under [LICENSE](LICENSE)
 > (BeeCount Software License v1.0); original copyright belongs to sunxiao (TNT-Likely).
 > Official repository: https://github.com/TNT-Likely/BeeCount
+>
+> The project introduction, badges and ecosystem links below are kept from the upstream README. The Release / Downloads / Last commit badges and the "Download APK" button point to this repository; other links (website, docs, donations, Telegram, etc.) point to the official project. **Modified APKs are published in [this repository's Releases](https://github.com/mohanli1/beecount-fork/releases/latest).** See [Changes from upstream](#changes-from-upstream) below.
 
 # BeeCount &nbsp; [中文](README.md)
 
@@ -12,9 +14,9 @@
 
 ![GitHub stars](https://img.shields.io/github/stars/TNT-Likely/BeeCount?style=social)
 ![License](https://img.shields.io/badge/license-Business%20Source%20License-orange.svg)
-![Release](https://img.shields.io/github/v/release/TNT-Likely/BeeCount?label=latest&color=green)
-![Downloads](https://img.shields.io/github/downloads/TNT-Likely/BeeCount/total?color=blue)
-![Last commit](https://img.shields.io/github/last-commit/TNT-Likely/BeeCount)
+![Release](https://img.shields.io/github/v/release/mohanli1/beecount-fork?label=release&color=green)
+![Downloads](https://img.shields.io/github/downloads/mohanli1/beecount-fork/total?color=blue)
+![Last commit](https://img.shields.io/github/last-commit/mohanli1/beecount-fork)
 ![Flutter](https://img.shields.io/badge/Flutter-3.27%2B-02569B?logo=flutter)
 
 **Your Data, Your Control — Open Source Accounting App**
@@ -23,11 +25,8 @@ Sync via BeeCount Cloud (self-hosted) / iCloud / Supabase / WebDAV / S3
 
 <br/>
 
-<a href="https://apps.apple.com/app/id6754611670">
-  <img src="https://img.shields.io/badge/App%20Store-000000?style=for-the-badge&logo=app-store&logoColor=white" alt="Download on App Store" height="64"/>
-</a>
-<a href="https://play.google.com/store/apps/details?id=com.svjiu.beecount">
-  <img src="https://img.shields.io/badge/Google%20Play-414141?style=for-the-badge&logo=google-play&logoColor=white" alt="Get it on Google Play" height="64"/>
+<a href="https://github.com/mohanli1/beecount-fork/releases/latest">
+  <img src="https://img.shields.io/badge/Download%20APK-Releases-2E8B57?style=for-the-badge&logo=android&logoColor=white" alt="Download modified APK" height="64"/>
 </a>
 <a href="https://github.com/TNT-Likely/BeeCount-Cloud/blob/main/README.en.md">
   <img src="https://img.shields.io/badge/Web%20(Self--Hosted)-4A90E2?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host Web" height="64"/>
@@ -40,7 +39,20 @@ Sync via BeeCount Cloud (self-hosted) / iCloud / Supabase / WebDAV / S3
 
 </div>
 
+## Changes from upstream
+
+> See [FORK_NOTES.md](FORK_NOTES.md) for details. Main changes relative to upstream v4.2.0 (`0adafd9b`):
+
+- **Reimbursement module**: transactions can be linked to reimbursement records (early personal change)
+- **Sync and data fixes**: sync / data-consistency fixes; plaintext API keys are no longer uploaded to the cloud
+- **Self-hosted update source**: in-app update checks, update dialog, download Referer and cloud version hints point to this repository; added a Gitee download mirror (falls back to GitHub automatically)
+- **About page**: "Unofficial fork" tag; "Feedback" links to this fork's Issues
+- **Payment channels (0.9.35 – 0.9.38)**: new payment-channel field (WeChat Pay / Alipay / UnionPay / Meituan / JD Pay) kept separate from the funding account; AI recognises the channel and payment method, leaving the account empty for manual selection when it cannot be matched; channel breakdown in stats; payment route shown in list and detail views
+- **Recording page (0.9.39)**: payment-channel / account icon chain, discount input and "Saved" badge, merged horizontally scrolling tag row
+- **AI (0.9.40)**: automatic discount recognition (conservative: only when the source explicitly shows a discount / reduction / subsidy amount), default prompt slimmed from 5203 to 2741 chars, 45 unified account icons, discount preserved on AI cards and save receipts, "Copy latest entry" button on the logs page
+
 ---
+
 
 > 🤖 **New: [MCP](https://count.beejz.com/en/docs/mcp) support** — pair with [BeeCount Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) to drive your ledger from any MCP client.
 
