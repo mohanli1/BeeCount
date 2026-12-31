@@ -97,10 +97,9 @@ void main() {
         now: DateTime(2026, 5, 26),
       );
       expect(out, contains('13. currency:'));
-      // 多币种示例要覆盖多个币种:只给 JPY 一个样例时,实测「美元」会漏填
+      // 瘦身后示例只留 USD / JPY 两个币种;EUR 等其余币种由上方「币种对照」表覆盖
       expect(out, contains('"currency":"JPY"'));
       expect(out, contains('"currency":"USD"'));
-      expect(out, contains('"currency":"EUR"'));
     });
 
     test('默认模板明令禁止填符号/中文名,并给出符号对应', () {
@@ -321,7 +320,7 @@ void main() {
         ocrText: '',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('JSON数组'));
+      expect(out, contains('纯 JSON 数组'));
     });
   });
 
@@ -352,23 +351,20 @@ void main() {
       // 银行信用卡账单的「立减」示例（原图为"订单金额76.00 平安银行立减-1.88 实付74.12"）
       expect(out, contains('平安银行立减-1.88'));
       expect(out, contains('"discount":1.88'));
-      expect(out, contains('"discount":2.5'));
       // 再次确认句也要点 discount
       expect(out, contains('按 amount→discount→time→reason→category→note 顺序输出'));
       expect(out, contains('必须带 discount 字段'));
     });
 
-    test('热干面馆示例输出 discount:2.5，amount 仍为实付 -12.5', () {
+    test('优惠示例 amount 仍为实付，discount 单独输出', () {
       final out = builder.build(
         context: AiExtractionContext.fallback,
         inputSource: 'X',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('"amount":-12.5'));
-      expect(out, contains('"discount":2.5'));
-      // 平台补贴示例
-      expect(out, contains('"amount":-19'));
-      expect(out, contains('"discount":1'));
+      expect(out, contains('"amount":-74.12'));
+      expect(out, contains('"discount":1.88'));
+      expect(out, contains('平台补贴'));
     });
   });
 }

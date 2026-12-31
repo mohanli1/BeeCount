@@ -74,13 +74,12 @@ void main() {
       expect(PromptBuilder.placeholdersMatchDefaultTemplate, isTrue);
     });
 
-    test('默认模板含 channel 字段与 4 条渠道示例', () {
+    test('默认模板含 channel 字段与微信支付渠道示例', () {
       expect(PromptBuilder.defaultTemplate, contains('微信支付 付款方式: 招商银行信用卡(1234)'));
       expect(PromptBuilder.defaultTemplate, contains('"channel":"微信支付"'));
-      expect(PromptBuilder.defaultTemplate, contains('"channel":"支付宝"'));
-      expect(PromptBuilder.defaultTemplate, contains('"channel":"美团支付"'));
-      expect(PromptBuilder.defaultTemplate, contains('"channel":"云闪付"'));
-      expect(PromptBuilder.defaultTemplate, contains('5. 渠道单独填 channel'));
+      // 瘦身后只留 1 条渠道示例，其余渠道在规则里以清单列出
+      expect(PromptBuilder.defaultTemplate, contains('微信支付/支付宝/云闪付/美团支付/京东支付'));
+      expect(PromptBuilder.defaultTemplate, contains('channel 单独填'));
     });
   });
 
