@@ -1670,6 +1670,7 @@ class _AIChatControlsState extends ConsumerState<AIChatControls>
         tags: tagsByTransaction[transactionId]?.map((tag) => tag.name).toList(),
         currency: transaction.currencyCode ?? account?.currency,
         ledgerId: transaction.ledgerId,
+        discountAmount: transaction.discountAmount,
       );
 
       final parsed = _parseBillMetadata(message);

@@ -180,6 +180,37 @@ void main() {
 
       expect(result.savedBills.first.ledgerId, ledgerId);
     });
+
+    test('带优惠的支出保存后 savedBills.first.discountAmount 仍在', () async {
+      final engine = _FakeEngine(bills: [
+        BillInfo(
+          amount: -20,
+          time: DateTime(2026, 5, 26, 12, 0),
+          category: '餐饮',
+          type: BillType.expense,
+          note: '外卖',
+          discountAmount: 5,
+        ),
+      ]);
+      final bookkeeper = AiBookkeeper(
+        repository: repo,
+        engine: engine,
+        persister: persister,
+      );
+
+      final result = await bookkeeper.fromText(
+        text: '满减外卖',
+        ledgerId: ledgerId,
+        billingTypes: const ['ai_chat'],
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedBills, hasLength(1));
+      expect(result.savedBills.first.discountAmount, 5);
+      // 数据库里也写入了优惠
+      final tx = await repo.getTransactionById(result.transactionIds.first);
+      expect(tx?.discountAmount, 5);
+    });
   });
 
   group('真实识别与保存阶段', () {

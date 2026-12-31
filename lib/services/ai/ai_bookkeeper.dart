@@ -362,6 +362,9 @@ class AiBookkeeper {
         currency: bill.currency,
         ledgerId: bill.ledgerId,
         confidence: bill.confidence,
+        // v49：真实入库交易的优惠金额优先，回退到 AI 原始值，
+        // 避免 savedBills / 回执元数据 / bills JSON 丢优惠。
+        discountAmount: tx.discountAmount ?? bill.discountAmount,
       );
     } catch (e, st) {
       logger.error(_tag, '回填实际名称失败,使用 AI 原始名称', e, st);

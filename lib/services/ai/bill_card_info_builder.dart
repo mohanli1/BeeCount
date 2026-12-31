@@ -16,6 +16,7 @@ BillInfo buildBillCardInfoFromTransaction({
   String? toAccount,
   List<String>? tags,
   String? currency,
+  double? discountAmount,
 }) {
   final isTransfer = transactionType == 'transfer';
   return BillInfo(
@@ -35,5 +36,6 @@ BillInfo buildBillCardInfoFromTransaction({
     currency: currency,
     ledgerId: ledgerId,
     confidence: 1.0,
+    discountAmount: discountAmount,
   );
 }

@@ -40,4 +40,33 @@ void main() {
     expect(bill.fromAccount, isNull);
     expect(bill.toAccount, isNull);
   });
+
+  test('账单卡片信息保留优惠金额', () {
+    final bill = buildBillCardInfoFromTransaction(
+      amount: 20,
+      time: DateTime(2026, 9, 6),
+      transactionType: 'expense',
+      ledgerId: 1,
+      note: '外卖',
+      category: '餐饮',
+      account: '微信零钱',
+      currency: 'CNY',
+      discountAmount: 5,
+    );
+
+    expect(bill.type, BillType.expense);
+    expect(bill.discountAmount, 5);
+    expect(bill.amount, 20);
+  });
+
+  test('无优惠时 discountAmount 为 null', () {
+    final bill = buildBillCardInfoFromTransaction(
+      amount: 20,
+      time: DateTime(2026, 9, 6),
+      transactionType: 'expense',
+      ledgerId: 1,
+    );
+
+    expect(bill.discountAmount, isNull);
+  });
 }
