@@ -5,6 +5,7 @@ import '../../data/db.dart' show Category;
 import '../../data/repositories/base_repository.dart';
 import '../../data/payment_channels.dart';
 import '../providers/ai_constants.dart';
+import 'stock_prompt_templates.dart';
 
 /// 喂给 AI 的账户候选:名称 + 币种。
 ///
@@ -107,9 +108,12 @@ class AiExtractionContext {
     final saved = prefs.getString(AIConstants.keyAiCustomPrompt);
     // v0.9.8：旧版默认提示词（用户只是保存过默认值）自动升级到新的 starter kit
     // 提示词；真正自定义过的模板保持原样，不覆盖用户配置。
-    final isLegacyDefault = saved != null &&
-        saved.contains('提取记账信息，返回JSON数组。') &&
-        !saved.contains('提取真实已发生的记账信息');
+    // 出厂默认模板(含历代版本)逐字命中 → 按「未自定义」处理,跟随当前默认模板,
+    // 否则在旧版本点过一次保存的用户会被永久钉在旧提示词上。
+    final isLegacyDefault = StockPromptTemplates.isStockDefault(saved) ||
+        (saved != null &&
+            saved.contains('提取记账信息，返回JSON数组。') &&
+            !saved.contains('提取真实已发生的记账信息'));
     final customTemplate =
         (saved != null && saved.trim().isNotEmpty && !isLegacyDefault)
             ? saved

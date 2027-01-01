@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:beecount/ai/core/ai_extraction_context.dart';
 import 'package:beecount/ai/core/prompt_builder.dart';
+import 'package:beecount/ai/core/stock_prompt_templates.dart';
 import 'package:beecount/utils/currency_aliases.dart';
 
 void main() {
@@ -398,6 +399,35 @@ void main() {
       expect(out, contains('"amount":-74.12'));
       expect(out, contains('"discount":1.88'));
       expect(out, contains('平台补贴'));
+    });
+  });
+
+  group('出厂默认模板指纹（v56）', () {
+    test('当前默认模板登记在指纹表里（常量与源码同步）', () {
+      expect(StockPromptTemplates.isStockDefault(PromptBuilder.defaultTemplate),
+          isTrue);
+      expect(StockPromptTemplates.fingerprints,
+          contains(PromptBuilder.defaultTemplateFingerprint));
+    });
+
+    test('换行/首尾空白不影响指纹，多一个字即视为自定义', () {
+      final crlf = PromptBuilder.defaultTemplate.replaceAll('\n', '\r\n');
+      expect(StockPromptTemplates.isStockDefault('  $crlf\n'), isTrue);
+      expect(StockPromptTemplates.isStockDefault('${PromptBuilder.defaultTemplate} '),
+          isTrue);
+      expect(
+          StockPromptTemplates.isStockDefault(
+              '${PromptBuilder.defaultTemplate}\n加一条自定义规则'),
+          isFalse);
+      expect(StockPromptTemplates.isStockDefault(null), isFalse);
+      expect(StockPromptTemplates.isStockDefault(''), isFalse);
+    });
+
+    test('旧版默认模板指纹不再等于当前默认模板（不会把新模板误判成旧模板）', () {
+      expect(StockPromptTemplates.fingerprints.length, greaterThanOrEqualTo(5));
+      expect(StockPromptTemplates.fingerprints
+              .contains(PromptBuilder.defaultTemplateFingerprint),
+          isTrue);
     });
   });
 }

@@ -253,4 +253,101 @@ void main() {
       expect(bills.single.discountAmount, 1.88);
     });
   });
+
+  group('红包详情页兜底（v56）', () {
+    const parser = JsonResponseParser();
+
+    test('收到群红包详情页被模型拆成 8 笔支出 → 收敛为 1 笔收入 5.13', () {
+      const raw = '''
+[
+ {"amount":-5.13,"time":"2027-01-01T14:11:00","reason":"收到红包","category":"发红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-1.73,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-0.8,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-3.61,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-2.91,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-4.14,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-2.01,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"},
+ {"amount":-4.15,"time":"2027-01-01T14:11:00","category":"红包","type":"expense","account":"微信","channel":"微信支付"}
+]
+''';
+      final bills = parser.parse(raw);
+      expect(bills, hasLength(1));
+      expect(bills.single.amount, 5.13);
+      expect(bills.single.type, BillType.income);
+      expect(bills.single.category, '红包');
+      expect(bills.single.discountAmount, isNull);
+      expect(bills.single.account, '微信');
+      expect(bills.single.paymentChannel, 'wechat');
+      expect(bills.single.time, DateTime(2027, 1, 1, 14, 11));
+    });
+
+    test('我发出的红包被逐项列出 → 保持 1 笔支出（不翻成收入）', () {
+      const raw = '[{"amount":-30,"reason":"发红包","category":"发红包","type":"expense","account":"微信"},'
+          '{"amount":-10,"category":"红包","type":"expense","account":"微信"},'
+          '{"amount":-10,"category":"红包","type":"expense","account":"微信"},'
+          '{"amount":-10,"category":"红包","type":"expense","account":"微信"}]';
+      final bills = parser.parse(raw);
+      expect(bills, hasLength(1));
+      expect(bills.single.amount, -30);
+      expect(bills.single.type, BillType.expense);
+      expect(bills.single.category, '发红包');
+    });
+
+    test('没有方向提示时按金额关系判断：他人合计>首项→收入，≤首项→支出', () {
+      const othersMore =
+          '[{"amount":-5.13,"category":"发红包","type":"expense","account":"微信"},'
+          '{"amount":-3,"category":"红包","type":"expense","account":"微信"},'
+          '{"amount":-4,"category":"红包","type":"expense","account":"微信"}]';
+      final income = parser.parse(othersMore);
+      expect(income, hasLength(1));
+      expect(income.single.type, BillType.income);
+      expect(income.single.amount, 5.13);
+
+      const othersLess =
+          '[{"amount":-30,"category":"发红包","type":"expense","account":"微信"},'
+          '{"amount":-3,"category":"红包","type":"expense","account":"微信"},'
+          '{"amount":-4,"category":"红包","type":"expense","account":"微信"}]';
+      final expense = parser.parse(othersLess);
+      expect(expense, hasLength(1));
+      expect(expense.single.type, BillType.expense);
+      expect(expense.single.amount, -30);
+    });
+
+    test('不误伤：2 笔 / 备注非空 / 混入非红包分类 / 含收入 / 账户不同 → 原样保留', () {
+      expect(
+          parser.parse('[{"amount":-5,"category":"红包","type":"expense"},'
+              '{"amount":-3,"category":"红包","type":"expense"}]'),
+          hasLength(2));
+      expect(
+          parser.parse('[{"amount":-5,"category":"红包","type":"expense","note":"微信红包"},'
+              '{"amount":-3,"category":"红包","type":"expense"},'
+              '{"amount":-4,"category":"红包","type":"expense"}]'),
+          hasLength(3));
+      expect(
+          parser.parse('[{"amount":-5,"category":"红包","type":"expense"},'
+              '{"amount":-3,"category":"餐饮","type":"expense"},'
+              '{"amount":-4,"category":"红包","type":"expense"}]'),
+          hasLength(3));
+      expect(
+          parser.parse('[{"amount":-5,"category":"红包","type":"expense"},'
+              '{"amount":4,"category":"红包","type":"income"},'
+              '{"amount":-4,"category":"红包","type":"expense"}]'),
+          hasLength(3));
+      expect(
+          parser.parse('[{"amount":-5,"category":"红包","type":"expense","account":"微信"},'
+              '{"amount":-3,"category":"红包","type":"expense","account":"支付宝"},'
+              '{"amount":-4,"category":"红包","type":"expense","account":"微信"}]'),
+          hasLength(3));
+    });
+
+    test('收敛后清洗：首项带 discount 也清空，时间为空兜底当前时间', () {
+      final bills = parser.parse(
+          '[{"amount":-5,"category":"红包","type":"expense","discount":1,"time":"2027-01-01T00:41:00"},'
+          '{"amount":-3,"category":"红包","type":"expense","time":"2027-01-01T00:41:00"},'
+          '{"amount":-4,"category":"红包","type":"expense","time":"2027-01-01T00:41:00"}]');
+      expect(bills, hasLength(1));
+      expect(bills.single.discountAmount, isNull);
+      expect(bills.single.time, isNotNull);
+    });
+  });
 }

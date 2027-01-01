@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../ai/core/prompt_builder.dart';
 import '../../../../ai/providers/ai_constants.dart';
 import '../../../../ai/providers/ai_provider_manager.dart';
+import '../../../../ai/core/stock_prompt_templates.dart';
 
 /// Owns actual App persistence and draft semantics; UI packages never read preferences.
 class AIPromptEditorController extends ChangeNotifier {
@@ -35,9 +36,12 @@ class AIPromptEditorController extends ChangeNotifier {
     try {
       final value = await _load();
       if (_disposed) return;
-      final isLegacyDefault = value != null &&
-          value.contains('提取记账信息，返回JSON数组。') &&
-          !value.contains('提取真实已发生的记账信息');
+      // 历代出厂默认模板逐字命中 → 按未自定义处理,编辑页直接展示当前默认模板,
+      // 避免旧默认被当成自定义模板继续保存/继续发送给模型。
+      final isLegacyDefault = StockPromptTemplates.isStockDefault(value) ||
+          (value != null &&
+              value.contains('提取记账信息，返回JSON数组。') &&
+              !value.contains('提取真实已发生的记账信息'));
       _saved = value != null &&
               value.trim().isNotEmpty &&
               !isLegacyDefault

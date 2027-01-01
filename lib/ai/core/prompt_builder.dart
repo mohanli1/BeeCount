@@ -2,6 +2,7 @@ import '../../data/payment_channels.dart';
 import '../../utils/currencies.dart';
 import '../../utils/currency_aliases.dart';
 import 'ai_extraction_context.dart';
+import 'stock_prompt_templates.dart';
 
 /// 模板占位符登记表的一项。
 ///
@@ -102,6 +103,10 @@ $_currencyFieldSpec
   /// 我们不覆盖用户模板(方案 a),但让他们一次点击就能把这个能力补进自己的
   /// 模板。内容与默认模板共用 [_currencyFieldSpec],不会漂移。
   static const String currencySectionSnippet = '$_currencyFieldSpec\n{{CURRENCIES}}';
+
+  /// 当前默认模板的内容指纹（与 `StockPromptTemplates` 登记表同源，供测试锁定）。
+  static String get defaultTemplateFingerprint =>
+      StockPromptTemplates.fingerprintOf(defaultTemplate);
 
   /// 默认模板用到的全部占位符。**新增占位符必须在此登记** ——
   /// [placeholdersMatchDefaultTemplate] 会双向校验,漏登记或登记了模板里没有的

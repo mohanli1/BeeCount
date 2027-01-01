@@ -67,6 +67,19 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
   })  : _promptBuilder = promptBuilder,
         _parser = parser;
 
+  /// 这条请求用的是哪套模板：自定义模板(带长度) 还是出厂默认模板(带长度)。
+  ///
+  /// 真机排查用：0.9.41 新规则发出去后在日志里看到总长 3563，正好等于
+  /// 「旧默认模板 2741 + 微信来源提示」——说明设备上根本没用到新模板
+  /// (旧版 App 或保存过旧默认模板)，不是模型不听话。
+  String _promptSource(AiExtractionContext context) {
+    final custom = context.customPromptTemplate?.trim();
+    if (custom != null && custom.isNotEmpty) {
+      return 'custom(${custom.length})';
+    }
+    return 'default(${PromptBuilder.defaultTemplate.length})';
+  }
+
   @override
   Future<List<BillInfo>> extractFromText(
     String text,
@@ -85,6 +98,8 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
         ocrText: text,
       );
       logger.debug(_tag, '文本 prompt 长度: ${prompt.length}');
+      logger.info(_tag,
+          '文本提示词: 模板=${_promptSource(context)} 总长=${prompt.length}');
       logger.debug(_tag, '完整 prompt:\n$prompt');
 
       final response = await AIProviderFactory.chat(
@@ -119,6 +134,8 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
         billGuard: billGuard,
       );
       logger.debug(_tag, '图片 prompt 长度: ${prompt.length}');
+      logger.info(_tag,
+          '图片提示词: 模板=${_promptSource(context)} 总长=${prompt.length}');
       logger.debug(_tag, '完整 prompt:\n$prompt');
 
       final response = await AIProviderFactory.vision(

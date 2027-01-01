@@ -31,6 +31,7 @@ class JsonResponseParser {
         final decoded = jsonDecode(_cleanupJson(arrayBlock));
         if (decoded is List) {
           final bills = <BillInfo>[];
+          final hints = <String>[];
           for (var i = 0; i < decoded.length; i++) {
             final item = decoded[i];
             if (item is! Map<String, dynamic>) {
@@ -47,13 +48,16 @@ class JsonResponseParser {
                 continue;
               }
               bills.add(sanitized);
+              hints.add(_rawHint(item));
             } catch (e) {
               logger.warning(_tag, '数组第 ${i + 1} 项解析失败,跳过: $e');
             }
           }
           if (bills.isNotEmpty) {
-            logger.info(_tag, '账单提取成功(数组): ${bills.length} 笔');
-            return bills;
+            final normalized = _collapseRedPacketDetail(bills, hints);
+            logger.info(_tag, '账单提取成功(数组): ${bills.length} 笔'
+                '${normalized.length != bills.length ? '（红包详情页兜底收敛为 ${normalized.length} 笔）' : ''}');
+            return normalized;
           }
           logger.warning(_tag, '数组中没有有效账单项');
           // 不直接 return,fallback 到单对象路径(防 AI 把单笔写成 `[]` 又附 `{...}`)
@@ -128,6 +132,100 @@ class JsonResponseParser {
       discountAmount: discount,
       clearDiscountAmount: discount == null,
     );
+  }
+
+  /// 从原始 JSON 项里收集模型额外写的说明文字(如已从提示词删除、模型仍习惯吐出的
+  /// `reason`),只用于红包兜底判断方向,不参与落库。
+  String _rawHint(Map<String, dynamic> item) {
+    const keys = ['reason', 'note', 'merchant', 'description', 'title'];
+    final buf = StringBuffer();
+    for (final k in keys) {
+      final v = item[k];
+      if (v is String && v.trim().isNotEmpty) buf.write('$v ');
+    }
+    return buf.toString();
+  }
+
+  static const List<String> _redPacketCategoryKeys = [
+    '红包',
+    '紅包',
+    '礼金',
+    '禮金',
+    '压岁',
+    '壓歲',
+    '利是',
+  ];
+
+  bool _isRedPacketCategory(String? category) {
+    final c = (category ?? '').trim();
+    if (c.isEmpty) return false;
+    for (final k in _redPacketCategoryKeys) {
+      if (c.contains(k)) return true;
+    }
+    return false;
+  }
+
+  /// 红包详情页兜底(v56)。
+  ///
+  /// 实测 glm-4v-flash 读「我收到的群红包」详情页时,会把顶部大号金额(我领到的)
+  /// 加上下方「领取记录」里每个成员的金额,逐项输出成 N 笔支出(0.9.41 真机日志:
+  /// 5.13 元红包 → 8 笔支出合计 24.48,分类还因「红包」模糊匹配落到支出「发红包」)。
+  /// 提示词已写规则,但小模型不保证遵守,这里用代码兜底。
+  ///
+  /// 触发条件(全部满足才动,宁可不触发也不误伤真实多笔账单):
+  /// - ≥3 笔;全部 expense;分类全命中红包类词;备注全空;
+  /// - 账户、渠道、币种完全一致(同一页面同一批)。
+  ///
+  /// 收敛规则:只保留第 1 笔(模型按页面从上到下输出,首项即顶部大号金额),金额取
+  /// 绝对值。方向:模型残留文字里有「收到/已存入/领到/抢到」→ 收入,有「发出/
+  /// 已发送/发给/待领取/已过期」→ 支出;都没有时比较金额 —— 其余项合计大于首项
+  /// 说明下方是别人领的 → 收入,否则首项是红包总额 → 支出。
+  List<BillInfo> _collapseRedPacketDetail(
+      List<BillInfo> bills, List<String> hints) {
+    if (bills.length < 3) return bills;
+    final first = bills.first;
+    final account = (first.account ?? '').trim();
+    final channel = (first.paymentChannel ?? '').trim();
+    for (final b in bills) {
+      if (b.type != BillType.expense) return bills;
+      if (!_isRedPacketCategory(b.category)) return bills;
+      if ((b.note ?? '').trim().isNotEmpty) return bills;
+      if ((b.account ?? '').trim() != account) return bills;
+      if ((b.paymentChannel ?? '').trim() != channel) return bills;
+      if (b.currency != first.currency) return bills;
+    }
+    final amount = (first.amount ?? 0).abs();
+    if (amount <= 0) return bills;
+
+    final hintText = hints.join(' ');
+    bool hit(List<String> kws) => kws.any(hintText.contains);
+    final received = hit(const ['收到', '已存入', '领到', '抢到', '收红包']);
+    final sent = hit(const ['发出', '已发送', '发给', '我发', '待领取', '已过期']);
+    final bool income;
+    if (received && !sent) {
+      income = true;
+    } else if (sent && !received) {
+      income = false;
+    } else {
+      var others = 0.0;
+      for (final b in bills.skip(1)) {
+        others += (b.amount ?? 0).abs();
+      }
+      income = others > amount + 0.005;
+    }
+
+    final merged = first.copyWith(
+      amount: income ? amount : -amount,
+      type: income ? BillType.income : BillType.expense,
+      category: income ? '红包' : first.category,
+      clearDiscountAmount: true,
+    );
+    logger.info(
+      _tag,
+      '红包详情页兜底: ${bills.length} 笔红包支出(首项 $amount) → 1 笔'
+      '${income ? "收入" : "支出"} $amount',
+    );
+    return [merged];
   }
 
   /// JSON5 容错清理 —— 去除引号外的 trailing comma(如 `{,}` / `[,]`)。
