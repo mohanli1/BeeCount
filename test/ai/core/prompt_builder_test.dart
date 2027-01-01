@@ -96,7 +96,7 @@ void main() {
         inputSource: 'X',
         now: DateTime(2026, 5, 26),
       );
-      expect(out, contains('13. currency:'));
+      expect(out, contains('12. currency:'));
       // 瘦身后示例只留 USD / JPY 两个币种;EUR 等其余币种由上方「币种对照」表覆盖
       expect(out, contains('"currency":"JPY"'));
       expect(out, contains('"currency":"USD"'));
@@ -298,7 +298,7 @@ void main() {
       );
       expect(out, contains('2026-01-09 07:05'));
       // 默认模板里也有 {{CURRENT_DATE}} 占位符,应该被填上
-      expect(out, contains('2026-01-09T09:00:00'));
+      expect(out, contains('2026-01-09T12:00:00'));
     });
 
     test('OCR_TEXT 嵌入', () {
@@ -324,6 +324,39 @@ void main() {
     });
   });
 
+  group('红包/收款与字段顺序（v55）', () {
+    const builder = PromptBuilder();
+
+    test('红包规则：已存入零钱记收入、发出才支出、领取记录不是账单', () {
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      expect(out, contains('2. 红包/收款：'));
+      expect(out, contains('已存入零钱/已收款/已领取'));
+      expect(out, contains('领取记录/成员金额'));
+      expect(out, contains('不逐人记、不编造金额'));
+      expect(out, contains('"category":"红包","type":"income"'));
+    });
+
+    test('channel 字段前置到 account 之后，reason 字段已移除', () {
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      expect(out.indexOf('7. account:'), greaterThan(-1));
+      expect(out.indexOf('8. channel:'), greaterThan(out.indexOf('7. account:')));
+      expect(out.indexOf('8. channel:'), lessThan(out.indexOf('9. from_account:')));
+      expect(out, isNot(contains('reason:')));
+      // 第一条示例同时演示 account 与 channel 分离
+      expect(out, contains('"account":"平安银行信用卡","channel":"微信支付"'));
+      // 多笔外币示例保留 note
+      expect(out, contains('"category":"咖啡","note":"星巴克"'));
+    });
+  });
+
   group('优惠 discount(v49 保守方案)', () {
     const builder = PromptBuilder();
 
@@ -334,7 +367,7 @@ void main() {
         now: DateTime(2026, 5, 26),
       );
       expect(out, contains('2. discount:'));
-      expect(out, contains('禁止用「原价−实付」自行计算'));
+      expect(out, contains('禁按「原价−实付」自算'));
       expect(out, contains('积分/余额/储值卡抵扣不算'));
     });
 
@@ -352,8 +385,8 @@ void main() {
       expect(out, contains('平安银行立减-1.88'));
       expect(out, contains('"discount":1.88'));
       // 再次确认句也要点 discount
-      expect(out, contains('按 amount→discount→time→reason→category→note 顺序输出'));
-      expect(out, contains('必须带 discount 字段'));
+      expect(out, contains('按 amount→discount→time→category→note 顺序'));
+      expect(out, contains('必须带 discount'));
     });
 
     test('优惠示例 amount 仍为实付，discount 单独输出', () {

@@ -48,7 +48,7 @@ void main() {
       );
       expect(out.contains('{{SOURCE_PLATFORM_HINT}}'), isFalse);
       expect(out.contains('来源 App：'), isFalse);
-      expect(out, contains('11. channel:'));
+      expect(out, contains('8. channel:'));
     });
 
     test('有 sourcePackage（微信）时注入来源 App 提示；未知包名不注入', () {
@@ -74,10 +74,11 @@ void main() {
       expect(PromptBuilder.placeholdersMatchDefaultTemplate, isTrue);
     });
 
-    test('默认模板含 channel 字段与微信支付渠道示例', () {
-      expect(PromptBuilder.defaultTemplate, contains('微信支付 付款方式: 招商银行信用卡(1234)'));
+    test('默认模板含 channel 字段与渠道示例', () {
+      // 渠道示例并入第一条「微信支付」截图示例（同时演示 account 与 channel 分离）
+      expect(PromptBuilder.defaultTemplate, contains('微信支付 烧烤店'));
       expect(PromptBuilder.defaultTemplate, contains('"channel":"微信支付"'));
-      // 瘦身后只留 1 条渠道示例，其余渠道在规则里以清单列出
+      // 渠道清单在规则里列出
       expect(PromptBuilder.defaultTemplate, contains('微信支付/支付宝/云闪付/美团支付/京东支付'));
       expect(PromptBuilder.defaultTemplate, contains('channel 单独填'));
     });
