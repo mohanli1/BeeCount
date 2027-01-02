@@ -36,6 +36,7 @@ class _AIPromptWorkspaceState extends State<AIPromptWorkspace> {
         '{{OCR_TEXT}}' => l.aiPromptVarOcrText,
         '{{CATEGORIES}}' => l.aiPromptVarCategories,
         '{{ACCOUNTS}}' => l.aiPromptVarAccounts,
+        '{{SOURCE_PLATFORM_HINT}}' => l.aiPromptVarSourcePlatform,
         '{{CURRENCIES}}' => l.aiPromptVarCurrencies,
         _ => token
       };

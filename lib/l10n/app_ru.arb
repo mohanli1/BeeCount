@@ -1895,6 +1895,7 @@
   "aiPromptVarOcrText": "Текст, введённый пользователем",
   "aiPromptVarCategories": "Список категорий расходов и доходов",
   "aiPromptVarAccounts": "Список счетов пользователя (может быть пустым)",
+  "aiPromptVarSourcePlatform": "Подсказка об источнике (только для платёжных приложений)",
   "aiModelTitle": "Модель анализа текста",
   "aiVisionModelTitle": "Модель для изображений",
   "aiModelFast": "Быстрее",

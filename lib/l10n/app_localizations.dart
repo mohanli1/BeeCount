@@ -11896,6 +11896,12 @@ abstract class AppLocalizations {
   /// **'User\'s account list (may be empty)'**
   String get aiPromptVarAccounts;
 
+  /// No description provided for @aiPromptVarSourcePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Source app hint (injected for payment apps)'**
+  String get aiPromptVarSourcePlatform;
+
   /// No description provided for @aiModelTitle.
   ///
   /// In en, this message translates to:

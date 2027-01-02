@@ -6263,6 +6263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiPromptVarAccounts => 'User\'s account list (may be empty)';
 
   @override
+  String get aiPromptVarSourcePlatform => 'Source app hint (injected for payment apps)';
+
+  @override
   String get aiModelTitle => 'Text Reasoning Model';
 
   @override

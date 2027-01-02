@@ -6257,6 +6257,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiPromptVarAccounts => '用户的账户列表（可能为空）';
 
   @override
+  String get aiPromptVarSourcePlatform => '来源 App 提示（仅支付类来源时注入）';
+
+  @override
   String get aiModelTitle => '文本推理模型';
 
   @override
@@ -18048,6 +18051,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aiPromptVarAccounts => '使用者的帳戶清單（可能為空）';
+
+  @override
+  String get aiPromptVarSourcePlatform => '來源 App 提示（僅支付類來源時注入）';
 
   @override
   String get aiModelTitle => '文字推理模型';

@@ -1667,6 +1667,7 @@
   "aiPromptVarOcrText": "사용자가 입력한 텍스트 내용",
   "aiPromptVarCategories": "지출 및 수입 카테고리 목록",
   "aiPromptVarAccounts": "사용자의 계정 목록 (비어 있을 수 있음)",
+  "aiPromptVarSourcePlatform": "출처 앱 힌트(결제 앱인 경우에만 삽입)",
   "aiModelTitle": "텍스트 추론 모델",
   "aiVisionModelTitle": "비전 모델",
   "aiModelFast": "빠름",

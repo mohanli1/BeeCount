@@ -6465,6 +6465,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiPromptVarAccounts => 'Список счетов пользователя (может быть пустым)';
 
   @override
+  String get aiPromptVarSourcePlatform => 'Подсказка об источнике (только для платёжных приложений)';
+
+  @override
   String get aiModelTitle => 'Модель анализа текста';
 
   @override

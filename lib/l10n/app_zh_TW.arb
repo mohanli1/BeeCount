@@ -286,6 +286,7 @@
   "aiPromptSaved": "提示詞已儲存",
   "aiPromptUnsaved": "未儲存",
   "aiPromptVarAccounts": "使用者的帳戶清單（可能為空）",
+  "aiPromptVarSourcePlatform": "來源 App 提示（僅支付類來源時注入）",
   "aiPromptVarCategories": "支出和收入分類清單",
   "aiPromptVarCurrentDate": "目前日期，如「2025-01-15」",
   "aiPromptVarCurrentTime": "目前日期和時間，如「2025-01-15 14:30」",

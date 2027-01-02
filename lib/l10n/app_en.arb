@@ -2940,6 +2940,7 @@
   "aiPromptVarOcrText": "User input text content",
   "aiPromptVarCategories": "Expense and income category list",
   "aiPromptVarAccounts": "User's account list (may be empty)",
+  "aiPromptVarSourcePlatform": "Source app hint (injected for payment apps)",
   "aiModelTitle": "Text Reasoning Model",
   "aiVisionModelTitle": "Vision Model",
   "aiModelFast": "Faster",

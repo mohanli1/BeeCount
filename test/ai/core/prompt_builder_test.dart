@@ -271,7 +271,7 @@ void main() {
       );
       expect(out, contains('餐饮、交通、购物、娱乐、居家'));
       expect(out, contains('工资、理财、红包'));
-      expect(out, isNot(contains('账户列表'))); // accounts 为空时不输出
+      expect(out, isNot(contains('账户列表：'))); // accounts 为空时不输出动态账户清单
     });
 
     test('自定义模板优先于默认模板', () {
@@ -399,6 +399,22 @@ void main() {
       expect(out, contains('"amount":-74.12'));
       expect(out, contains('"discount":1.88'));
       expect(out, contains('平台补贴'));
+    });
+  });
+
+  group('默认模板 P0（0.9.43）', () {
+    test('金额保留小数点、不猜账户/渠道与淘宝无付款方式示例', () {
+      const builder = PromptBuilder();
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 5, 26),
+      );
+      expect(out, contains('原文 11.4 写成 -11.4，禁止写成 114'));
+      expect(out, contains('禁止把“微信支付”“支付宝”等泛渠道名填进 account'));
+      expect(out, contains('淘宝"实付 ¥9.90 已优惠 ¥0.50"（订单页无付款方式）'));
+      expect(out, contains('"note":"淘宝订单","type":"expense"}'));
+      expect(out, contains('金额必须保留原文小数点'));
     });
   });
 

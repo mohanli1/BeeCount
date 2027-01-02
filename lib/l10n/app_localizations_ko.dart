@@ -6263,6 +6263,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aiPromptVarAccounts => '사용자의 계정 목록 (비어 있을 수 있음)';
 
   @override
+  String get aiPromptVarSourcePlatform => '출처 앱 힌트(결제 앱인 경우에만 삽입)';
+
+  @override
   String get aiModelTitle => '텍스트 추론 모델';
 
   @override
