@@ -136,6 +136,102 @@ class CategoryMatcher {
     return null;
   }
 
+  // ---------------------------------------------------------------------------
+  // 餐饮时段（纯本地分类，不依赖提示词）
+  // ---------------------------------------------------------------------------
+
+  /// 餐饮时段关键词：早餐 / 午餐 / 晚餐 / 夜宵。
+  static const Map<String, List<String>> _mealAliases = {
+    'breakfast': ['早餐', '早饭', '早飯', '早点', '早點', 'breakfast'],
+    'lunch': ['午餐', '午饭', '午飯', 'lunch'],
+    'dinner': ['晚餐', '晚饭', '晚飯', 'dinner'],
+    'lateNight': ['夜宵', '宵夜', '夜餐', 'late night', 'midnight snack'],
+  };
+
+  /// 餐饮下不按时间重分的具体子类（饮品、买菜、外卖平台等）。
+  static const List<String> _mealExcludedKeywords = [
+    '咖啡', '奶茶', '饮品', '飲品', '饮料', '飲料', '买菜', '買菜',
+    '生鲜', '生鮮', '水果', '零食', '外卖', '外賣', '美团', '美團',
+    '饿了么', '餓了麼', '京东', '京東', '超市', '便利店', '酒水', '烟酒',
+  ];
+
+  /// 纯本地餐饮时段分类。
+  ///
+  /// 仅当 [resolved] 属于「餐饮」分类族，且账本在该大类下有二级子类时生效：
+  /// - 一级餐饮（如「餐饮」）或餐饮下的通用子类（美食/餐厅/正餐等）；
+  /// - 餐饮下已有的早餐/午餐/晚餐/夜宵一律按 [occurredAt] 重算；
+  /// - 咖啡/奶茶/饮品/买菜/外卖平台等具体子类保持原样，返回 null。
+  ///
+  /// 时段（24 小时制，与产品口径一致）：
+  /// 05:00-08:29 早餐｜08:30-15:59 午餐｜16:00-21:29 晚餐｜21:30-04:59 夜宵。
+  /// 账本没有对应餐次子类：21:30 之后兜底到晚餐，凌晨 00:00-04:59 不猜；
+  /// 同一餐次在账本里有多个候选（工作午餐/周末午餐）时不猜。
+  static Category? matchDiningMealByTime({
+    required List<Category> categories,
+    required Category? resolved,
+    required DateTime? occurredAt,
+  }) {
+    if (resolved == null || occurredAt == null) return null;
+
+    Category? parent;
+    if (resolved.level == 1) {
+      parent = resolved;
+    } else {
+      for (final c in categories) {
+        if (c.id == resolved.parentId) {
+          parent = c;
+          break;
+        }
+      }
+    }
+    if (parent == null) return null;
+    final parentKey = parent.name.trim().toLowerCase();
+    if (!parentKey.contains('餐') &&
+        !parentKey.contains('dining') &&
+        !parentKey.contains('food')) {
+      return null;
+    }
+
+    // 餐饮下明确指向具体品类的子类（咖啡/奶茶/外卖等）不改。
+    if (resolved.level != 1) {
+      final rn = resolved.name.trim().toLowerCase();
+      if (_mealExcludedKeywords.any(rn.contains)) return null;
+    }
+
+    final children =
+        categories.where((c) => c.parentId == parent!.id).toList();
+    if (children.isEmpty) return null;
+
+    final minutes = occurredAt.hour * 60 + occurredAt.minute;
+    final String slot;
+    if (minutes >= 300 && minutes < 510) {
+      slot = 'breakfast';
+    } else if (minutes >= 510 && minutes < 960) {
+      slot = 'lunch';
+    } else if (minutes >= 960 && minutes < 1290) {
+      slot = 'dinner';
+    } else {
+      slot = 'lateNight';
+    }
+
+    Category? pick(String key) {
+      final aliases = _mealAliases[key]!;
+      final matches = children.where((c) {
+        final name = c.name.trim().toLowerCase().replaceAll(_separators, '');
+        return aliases.any((alias) {
+          final needle = alias.toLowerCase().replaceAll(_separators, '');
+          return name == needle || name.contains(needle);
+        });
+      }).toList();
+      return matches.length == 1 ? matches.single : null;
+    }
+
+    final direct = pick(slot);
+    if (direct != null) return direct;
+    if (slot == 'lateNight' && minutes >= 1290) return pick('dinner');
+    return null;
+  }
+
   // 分类关键词映射
   static const Map<String, List<String>> _categoryKeywords = {
     // 餐饮

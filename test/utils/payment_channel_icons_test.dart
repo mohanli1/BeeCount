@@ -129,14 +129,57 @@ void main() {
           'assets/icons/payment/alipay.png');
       expect(PaymentChannelIcons.accountAsset('云闪付'),
           'assets/icons/payment/unionpay.png');
-      expect(PaymentChannelIcons.accountAsset('美团月付'),
+      expect(PaymentChannelIcons.accountAsset('美团支付'),
           'assets/icons/payment/meituan.png');
-      expect(PaymentChannelIcons.accountAsset('京东白条'),
+      expect(PaymentChannelIcons.accountAsset('京东支付'),
           'assets/icons/payment/jd.png');
     });
 
+    test('信用付 8 条关键词映射到 6 个信用付品牌图标（长词优先）', () {
+      const huabei = 'assets/account_icons/huabei.png';
+      const baitiao = 'assets/account_icons/baitiao.png';
+      const fenfu = 'assets/account_icons/fenfu.png';
+      const meituanMonthly = 'assets/account_icons/meituan_monthly.png';
+      const douyinMonthly = 'assets/account_icons/douyin_monthly.png';
+      const jiebei = 'assets/account_icons/jiebei.png';
+
+      expect(PaymentChannelIcons.accountAsset('花呗'), huabei);
+      expect(PaymentChannelIcons.accountAsset('支付宝花呗'), huabei);
+      expect(PaymentChannelIcons.accountAsset('借呗'), jiebei);
+      expect(PaymentChannelIcons.accountAsset('支付宝借呗'), jiebei);
+      expect(PaymentChannelIcons.accountAsset('京东白条'), baitiao);
+      expect(PaymentChannelIcons.accountAsset('白条'), baitiao);
+      expect(PaymentChannelIcons.accountAsset('微信分付'), fenfu);
+      expect(PaymentChannelIcons.accountAsset('分付'), fenfu);
+      expect(PaymentChannelIcons.accountAsset('美团月付'), meituanMonthly);
+      expect(PaymentChannelIcons.accountAsset('抖音月付'), douyinMonthly);
+      expect(PaymentChannelIcons.accountAsset('抖音月付(自动扣款)'),
+          douyinMonthly);
+    });
+
+    test('信用付不抢占原有 支付宝/微信/京东/美团 映射', () {
+      expect(PaymentChannelIcons.accountAsset('支付宝'),
+          'assets/icons/payment/alipay.png');
+      expect(PaymentChannelIcons.accountAsset('微信'),
+          'assets/icons/payment/wechat.png');
+      expect(PaymentChannelIcons.accountAsset('微信支付'),
+          'assets/icons/payment/wechat.png');
+      expect(PaymentChannelIcons.accountAsset('微信零钱'),
+          'assets/icons/payment/wechat.png');
+      expect(PaymentChannelIcons.accountAsset('京东'),
+          'assets/icons/payment/jd.png');
+      expect(PaymentChannelIcons.accountAsset('京东支付'),
+          'assets/icons/payment/jd.png');
+      expect(PaymentChannelIcons.accountAsset('美团'),
+          'assets/icons/payment/meituan.png');
+      expect(PaymentChannelIcons.accountAsset('美团支付'),
+          'assets/icons/payment/meituan.png');
+      expect(PaymentChannelIcons.accountAsset('招商银行信用卡'),
+          'assets/icons/bank/cmb.png');
+    });
+
     test('未命中 / 空值 → null（调用方用原账户图标或首字色块兜底）', () {
-      for (final name in [null, '', '   ', '外星银行', '现金', '花呗']) {
+      for (final name in [null, '', '   ', '外星银行', '现金']) {
         expect(PaymentChannelIcons.accountAsset(name), isNull,
             reason: '$name');
       }

@@ -1,8 +1,8 @@
-// 账户图标统一（assets/account_icons，45 个主题图标）。
+// 账户图标统一（assets/account_icons，51 个主题图标：45 既有 + 6 互联网信用付）。
 // 守住：
 // - accountBrandIcons 与目录文件一一对应（key == 文件名）；
 // - 保留旧 key pab/bosc，不出现重复的 pingan/shbank；
-// - 江苏银行 / 掌上生活 已入表，交易列表账户 logo 链可命中。
+// - 江苏银行 / 掌上生活 / 6 个信用付已入表。
 import 'dart:io';
 
 import 'package:beecount/utils/account_type_utils.dart';
@@ -10,9 +10,9 @@ import 'package:beecount/utils/payment_channel_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('accountBrandIcons（45 个统一账户图标）', () {
-    test('共 45 项（35 银行含江苏银行 + 10 支付/电商含掌上生活）', () {
-      expect(accountBrandIcons.length, 45);
+  group('accountBrandIcons（51 个统一账户图标）', () {
+    test('共 51 项（45 既有 + 6 信用付）', () {
+      expect(accountBrandIcons.length, 51);
       const newBankKeys = [
         'czbank',
         'cbhb',
@@ -45,13 +45,22 @@ void main() {
       }
     });
 
-    test('目录 PNG 数量恰好 45', () {
+    test('目录 PNG 数量恰好 51', () {
       final files = Directory('assets/account_icons')
           .listSync()
           .whereType<File>()
           .where((f) => f.path.endsWith('.png'))
           .toList();
-      expect(files.length, 45);
+      expect(files.length, 51);
+    });
+
+    test('6 个互联网信用付品牌图标：key / 显示名', () {
+      expect(accountBrandIcons['huabei'], '花呗');
+      expect(accountBrandIcons['baitiao'], '京东白条');
+      expect(accountBrandIcons['fenfu'], '微信分付');
+      expect(accountBrandIcons['meituan_monthly'], '美团月付');
+      expect(accountBrandIcons['douyin_monthly'], '抖音月付');
+      expect(accountBrandIcons['jiebei'], '借呗');
     });
 
     test('关键映射：江苏银行 / 掌上生活 / 旧 key 保留 / 无重复选项', () {

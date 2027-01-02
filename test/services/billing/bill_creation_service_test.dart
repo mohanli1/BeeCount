@@ -213,6 +213,69 @@ void main() {
       expect((await record('午餐', category: '工作'))!.categoryId, work);
     });
 
+    test('餐饮纯本地按发生时间落早/午/晚餐（08:29/08:30 分界）', () async {
+      final breakfast = await child('早餐');
+      final lunch = await child('午餐');
+      final dinner = await child('晚餐');
+      final food = await child('美食');
+      final coffee = await child('咖啡');
+      final delivery = await child('美团外卖');
+      Future<Transaction?> recordAt(
+          String category, String note, DateTime at) async {
+        final id = await service.createFromBill(
+          bill: BillInfo(
+            amount: 20,
+            type: BillType.expense,
+            category: category,
+            account: '家庭生活卡',
+            note: note,
+            time: at,
+          ),
+          ledgerId: ledgerId,
+        );
+        return repo.getTransactionById(id!);
+      }
+
+      expect(
+          (await recordAt('餐饮', '老王家', DateTime(2026, 1, 2, 8, 29)))!
+              .categoryId,
+          breakfast);
+      expect(
+          (await recordAt('餐饮', '老王家', DateTime(2026, 1, 2, 8, 30)))!
+              .categoryId,
+          lunch);
+      expect(
+          (await recordAt(
+                  '美食', '老王家', DateTime(2026, 1, 2, 12, 20, 50)))!
+              .categoryId,
+          lunch);
+      expect(
+          (await recordAt('早餐', '老王家', DateTime(2026, 1, 2, 19, 30)))!
+              .categoryId,
+          dinner);
+      // 没有夜宵子类：21:30 之后兜底晚餐，凌晨保留父类。
+      expect(
+          (await recordAt('餐饮', '老王家', DateTime(2026, 1, 2, 22, 10)))!
+              .categoryId,
+          dinner);
+      expect(
+          (await recordAt('餐饮', '老王家', DateTime(2026, 1, 2, 1, 0)))!
+              .categoryId,
+          dining);
+      // 具体品类不改。
+      expect(
+          (await recordAt('咖啡', '老王家', DateTime(2026, 1, 2, 12, 0)))!
+              .categoryId,
+          coffee);
+      expect(
+          (await recordAt('美团外卖', '老王家', DateTime(2026, 1, 2, 12, 0)))!
+              .categoryId,
+          delivery);
+      // 未改动：没有发生时间时保持 AI 结果。
+      expect(
+          (await record('没有更多说明', category: '美食'))!.categoryId, food);
+    });
+
     test('只有一个二级分类时，大类描述照常保存到一级', () async {
       final only = await child('家庭正餐');
       expect((await record('日常开销'))!.categoryId, dining);

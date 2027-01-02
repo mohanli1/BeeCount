@@ -77,4 +77,56 @@ void main() {
       expect(PaymentChannelIcons.isSameChannelBrand('other', 'other'), isFalse);
     });
   });
+
+  group('互联网信用付图标（问题④）', () {
+    const creditIcons = {
+      'huabei': '花呗',
+      'baitiao': '京东白条',
+      'fenfu': '微信分付',
+      'meituan_monthly': '美团月付',
+      'douyin_monthly': '抖音月付',
+      'jiebei': '借呗',
+    };
+
+    test('6 个 brand:<key> 识别为显式品牌图标', () {
+      for (final entry in creditIcons.entries) {
+        final spec = resolveAccountIcon('brand:${entry.key}');
+        expect(accountBrandIcons[entry.key], entry.value, reason: entry.key);
+        expect(spec.kind, AccountIconKind.brand, reason: entry.key);
+        expect(spec.isExplicit, isTrue, reason: entry.key);
+        expect(spec.ownsBackground, isTrue, reason: entry.key);
+        expect(spec.brandKey, entry.key, reason: entry.key);
+        expect(spec.canonicalIcon, 'brand:${entry.key}', reason: entry.key);
+      }
+    });
+
+    testWidgets('AccountTypeIcon 渲染 6 个信用付 PNG 资源', (tester) async {
+      for (final key in creditIcons.keys) {
+        await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: AccountTypeIcon(
+                    type: 'credit_card', icon: 'brand:$key', size: 34))));
+        final image = tester.widget<Image>(find.byType(Image));
+        expect((image.image as AssetImage).assetName,
+            'assets/account_icons/$key.png',
+            reason: key);
+        expect(tester.takeException(), isNull, reason: key);
+      }
+    });
+
+    test('6 个信用付品牌不与 5 个支付渠道合并', () {
+      for (final (channel, brand) in [
+        ('alipay', 'huabei'),
+        ('alipay', 'jiebei'),
+        ('jd', 'baitiao'),
+        ('wechat', 'fenfu'),
+        ('meituan', 'meituan_monthly'),
+        ('alipay', 'douyin_monthly'),
+        ('wechat', 'baitiao'),
+      ]) {
+        expect(PaymentChannelIcons.isSameChannelBrand(channel, brand), isFalse,
+            reason: '$channel + $brand');
+      }
+    });
+  });
 }

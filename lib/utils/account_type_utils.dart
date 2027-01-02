@@ -338,6 +338,12 @@ const Map<String, String> accountBrandIcons = {
   'meituan': '美团',
   'didi': '滴滴',
   'ctrip': '携程',
+  'huabei': '花呗',
+  'baitiao': '京东白条',
+  'fenfu': '微信分付',
+  'meituan_monthly': '美团月付',
+  'douyin_monthly': '抖音月付',
+  'jiebei': '借呗',
 };
 
 const String _kSvgPrefix = 'svg:';

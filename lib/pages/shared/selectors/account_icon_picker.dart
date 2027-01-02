@@ -40,7 +40,7 @@ class _AccountIconPickerBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionLabel(context, '银行 / 支付 / 电商'),
+          _sectionLabel(context, '银行 / 支付 / 电商 / 信用付'),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final entry in accountBrandIcons.entries)

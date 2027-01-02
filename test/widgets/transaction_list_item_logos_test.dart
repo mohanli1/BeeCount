@@ -222,12 +222,10 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('同图标链：支付宝→余额宝、京东→京东白条等同样只显示一个 logo',
+    testWidgets('同图标链：支付宝→余额宝、云闪付等同样只显示一个 logo',
         (tester) async {
       for (final (ch, account) in [
         ('alipay', '余额宝'),
-        ('jd', '京东白条'),
-        ('meituan', '美团月付'),
         ('unionpay', '云闪付'),
       ]) {
         await open(tester,
@@ -247,6 +245,82 @@ void main() {
             reason: '$ch → $account');
       }
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('信用付不与渠道合并：支付宝/微信/京东/美团 + 信用付图标显示两个 logo',
+        (tester) async {
+      const accountLogoKey = ValueKey('payment-route-account-logo');
+      const channelLogoKey = ValueKey('payment-route-channel-logo');
+      AccountTypeIcon logoIcon(WidgetTester tester, Key key) =>
+          tester.widget<AccountTypeIcon>(find.descendant(
+              of: find.byKey(key), matching: find.byType(AccountTypeIcon)));
+
+      final cases = [
+        ('alipay', '花呗', 'brand:huabei', 'assets/account_icons/huabei.png'),
+        ('wechat', '微信分付', 'brand:fenfu', 'assets/account_icons/fenfu.png'),
+        ('jd', '京东白条', 'brand:baitiao', 'assets/account_icons/baitiao.png'),
+        ('meituan', '美团月付', 'brand:meituan_monthly',
+            'assets/account_icons/meituan_monthly.png'),
+      ];
+      for (final (ch, name, icon, asset) in cases) {
+        // 显式账户图标：两个槽位 + 分隔圆点，账户槽用显式图标。
+        await open(tester,
+            isExpense: true,
+            paymentChannel: ch,
+            accountName: name,
+            accountIcon: icon);
+        expect(find.byKey(channelLogoKey), findsOneWidget, reason: '$ch+$icon');
+        expect(find.byKey(accountLogoKey), findsOneWidget,
+            reason: '$ch+$icon');
+        expect(find.byKey(dotKey), findsOneWidget, reason: '$ch+$icon');
+        expect(logoIcon(tester, accountLogoKey).icon, icon,
+            reason: '$ch+$icon');
+        expect(
+            find.descendant(
+                of: find.byType(PaymentRouteLogos), matching: find.byType(Image)),
+            findsNWidgets(2),
+            reason: '$ch+$icon');
+
+        // 不传 accountIcon：按账户名命中信用付名称映射，同样不合并。
+        await open(tester, isExpense: true, paymentChannel: ch, accountName: name);
+        expect(find.byKey(channelLogoKey), findsOneWidget, reason: '$ch+$name');
+        expect(find.byKey(accountLogoKey), findsOneWidget, reason: '$ch+$name');
+        expect(find.byKey(dotKey), findsOneWidget, reason: '$ch+$name');
+        expect(
+            find.descendant(
+                of: find.byType(PaymentRouteLogos), matching: find.byType(Image)),
+            findsNWidgets(2),
+            reason: '$ch+$name');
+        final assets = tester
+            .widgetList<Image>(find.descendant(
+                of: find.byType(PaymentRouteLogos),
+                matching: find.byType(Image)))
+            .map((img) => (img.image as AssetImage).assetName)
+            .toList();
+        expect(assets, contains(asset), reason: '$ch+$name');
+        expect(tester.takeException(), isNull, reason: '$ch+$name');
+      }
+    });
+
+    testWidgets('信用付显式图标在无渠道时单独显示', (tester) async {
+      for (final (name, icon, asset) in [
+        ('抖音月付', 'brand:douyin_monthly',
+            'assets/account_icons/douyin_monthly.png'),
+        ('借呗', 'brand:jiebei', 'assets/account_icons/jiebei.png'),
+      ]) {
+        await open(tester,
+            isExpense: true, accountName: name, accountIcon: icon);
+        final r = route(tester);
+        expect(r.channel, isNull, reason: name);
+        expect(r.accountIcon, icon, reason: name);
+        expect(find.byKey(const ValueKey('payment-route-account-logo')),
+            findsOneWidget,
+            reason: name);
+        final image = tester.widget<Image>(find.descendant(
+            of: find.byType(PaymentRouteLogos), matching: find.byType(Image)));
+        expect((image.image as AssetImage).assetName, asset, reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
     });
 
     testWidgets('收入同样显示图标链（不带正负号污染）', (tester) async {

@@ -85,6 +85,7 @@ class BillCreationService {
           note: bill.note ?? '',
           categories: categories,
           sourceText: sourceText,
+          occurredAt: bill.time,
         ) ??
         _fallbackCategoryId(categories);
     final category = categories.firstWhereOrNull((c) => c.id == categoryId);
@@ -277,6 +278,7 @@ class BillCreationService {
     required String note,
     required List<Category> categories,
     String? sourceText,
+    DateTime? occurredAt,
   }) async {
     if (categories.isEmpty) return null;
 
@@ -290,7 +292,13 @@ class BillCreationService {
           !MerchantCategoryMemory.isNeutralName(remembered.name)) {
         logger.debug(_tag,
             '[分类匹配-商家记忆] "$note" → ${remembered.name}(ID:${remembered.id})');
-        return remembered.id;
+        return (_applyDiningMeal(
+                    categories: categories,
+                    resolved: remembered,
+                    transactionType: transactionType,
+                    occurredAt: occurredAt) ??
+                remembered)
+            .id;
       }
     }
 
@@ -343,7 +351,13 @@ class BillCreationService {
 
     if (aiResolved != null &&
         !MerchantCategoryMemory.isNeutralName(aiResolved.name)) {
-      return aiResolved.id;
+      return (_applyDiningMeal(
+                  categories: categories,
+                  resolved: aiResolved,
+                  transactionType: transactionType,
+                  occurredAt: occurredAt) ??
+              aiResolved)
+          .id;
     }
 
     // 3. AI 没给出有效分类或只给了「其他/杂项」→ 看本账本最近同商家的历史分类。
@@ -353,16 +367,58 @@ class BillCreationService {
       note: note,
       categories: categories,
     );
-    if (historical != null) return historical.id;
+    if (historical != null) {
+      return (_applyDiningMeal(
+                  categories: categories,
+                  resolved: historical,
+                  transactionType: transactionType,
+                  occurredAt: occurredAt) ??
+              historical)
+          .id;
+    }
 
     // 4. AI 明确给了中性分类时保留它；否则再用关键词规则匹配。
     if (aiResolved != null) return aiResolved.id;
 
-    return CategoryMatcher.smartMatch(
+    final smartId = CategoryMatcher.smartMatch(
       merchant: note,
       fullText: note,
       categories: categories,
     );
+    if (smartId != null) {
+      final smart = categories.firstWhereOrNull((c) => c.id == smartId);
+      if (smart != null) {
+        final meal = _applyDiningMeal(
+            categories: categories,
+            resolved: smart,
+            transactionType: transactionType,
+            occurredAt: occurredAt);
+        if (meal != null) return meal.id;
+      }
+    }
+    return smartId;
+  }
+
+  /// 餐饮时段纯本地分类：结果属于餐饮分类族且账本有餐次子类时，
+  /// 按发生时间改判 早餐/午餐/晚餐/夜宵；不适用或无需改动返回 null。
+  Category? _applyDiningMeal({
+    required List<Category> categories,
+    required Category resolved,
+    required String transactionType,
+    required DateTime? occurredAt,
+  }) {
+    if (transactionType != 'expense' || occurredAt == null) return null;
+    final meal = CategoryMatcher.matchDiningMealByTime(
+      categories: categories,
+      resolved: resolved,
+      occurredAt: occurredAt,
+    );
+    if (meal == null || meal.id == resolved.id) return null;
+    final hh = occurredAt.hour.toString().padLeft(2, '0');
+    final mm = occurredAt.minute.toString().padLeft(2, '0');
+    logger.debug(_tag,
+        '[分类匹配-餐饮时段] ${resolved.name} @$hh:$mm → ${meal.name}(ID:${meal.id})');
+    return meal;
   }
 
   /// 从最近交易中找同一商家、同一收支类型的分类（覆盖安装前已手动分好类的

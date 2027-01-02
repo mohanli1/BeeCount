@@ -1,5 +1,5 @@
-/// v46 支付链路：渠道稳定 key 归一化 + `transactions.payment_channel` 读写/清空
-/// + 旧表加列后数据完整且新列为 NULL。
+// v46 支付链路：渠道稳定 key 归一化 + `transactions.payment_channel` 读写/清空
+// + 旧表加列后数据完整且新列为 NULL。
 import 'package:beecount/data/db.dart';
 import 'package:beecount/data/payment_channels.dart';
 import 'package:beecount/data/repositories/local/local_repository.dart';
@@ -54,6 +54,13 @@ void main() {
       expect(PaymentChannels.fromWalletAccountName('支付宝'), 'alipay');
       expect(PaymentChannels.fromWalletAccountName('余额宝'), 'alipay');
       expect(PaymentChannels.fromWalletAccountName('花呗'), 'alipay');
+      expect(PaymentChannels.fromWalletAccountName('京东白条'), 'jd');
+      expect(PaymentChannels.fromWalletAccountName('白条'), 'jd');
+      expect(PaymentChannels.fromWalletAccountName('微信分付'), 'wechat');
+      expect(PaymentChannels.fromWalletAccountName('分付'), 'wechat');
+      expect(PaymentChannels.fromWalletAccountName('美团月付'), 'meituan');
+      expect(PaymentChannels.fromWalletAccountName('抖音月付'), isNull);
+      expect(PaymentChannels.fromWalletAccountName('借呗'), isNull);
       expect(PaymentChannels.fromWalletAccountName('云闪付'), 'unionpay');
       expect(PaymentChannels.fromWalletAccountName('招商银行信用卡(1234)'), isNull);
       expect(PaymentChannels.fromWalletAccountName(''), isNull);

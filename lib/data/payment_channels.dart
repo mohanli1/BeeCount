@@ -144,16 +144,21 @@ class PaymentChannels {
   }
 
   /// 从用户手动选中的钱包账户名反推渠道（编辑页"自动识别"用）：
-  /// 账户名含微信/零钱 → wechat，含支付宝/余额宝/花呗 → alipay，
-  /// 含云闪付 → unionpay；否则 null。
+  /// 含微信/零钱/分付 → wechat，含支付宝/余额宝/花呗 → alipay，
+  /// 含白条（京东白条）→ jd，含美团月付 → meituan，含云闪付 → unionpay；
+  /// 抖音月付、借呗无对应渠道 key，返回 null。
   static String? fromWalletAccountName(String? accountName) {
     if (accountName == null) return null;
     final n = accountName.trim();
     if (n.isEmpty) return null;
-    if (n.contains('微信') || n.contains('零钱')) return wechat;
+    if (n.contains('微信') || n.contains('零钱') || n.contains('分付')) {
+      return wechat;
+    }
     if (n.contains('支付宝') || n.contains('余额宝') || n.contains('花呗')) {
       return alipay;
     }
+    if (n.contains('白条')) return jd;
+    if (n.contains('美团月付')) return meituan;
     if (n.contains('云闪付')) return unionpay;
     return null;
   }
