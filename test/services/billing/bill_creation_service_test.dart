@@ -374,6 +374,44 @@ void main() {
       expect(cat?.name, '其他');
     });
 
+    test('AI 返回列表外的分类词时，本地关键词兜底（腾讯天游 → 游戏充值）', () async {
+      await repo.createCategory(name: '餐饮', kind: 'expense');
+      await repo.createCategory(name: '游戏充值', kind: 'expense');
+      await repo.createCategory(name: '其他', kind: 'expense');
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -4.80,
+          time: DateTime(2026, 1, 2, 23, 46),
+          category: '用餐',
+          note: '深圳市腾讯天游科技有限公司',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      final tx = await repo.getTransactionById(txId!);
+      final cat = await repo.getCategoryById(tx!.categoryId!);
+      expect(cat?.name, '游戏充值');
+    });
+
+    test('王者荣耀点券 → 游戏充值（不被模型返回的非法分类词带偏）', () async {
+      await repo.createCategory(name: '餐饮', kind: 'expense');
+      await repo.createCategory(name: '游戏充值', kind: 'expense');
+      await repo.createCategory(name: '其他', kind: 'expense');
+      final txId = await service.createFromBill(
+        bill: BillInfo(
+          amount: -68,
+          time: DateTime(2026, 1, 2, 23, 10),
+          category: '用餐',
+          note: '王者荣耀点券',
+          type: BillType.expense,
+        ),
+        ledgerId: ledgerId,
+      );
+      final tx = await repo.getTransactionById(txId!);
+      final cat = await repo.getCategoryById(tx!.categoryId!);
+      expect(cat?.name, '游戏充值');
+    });
+
     test('「其它」也作为兜底候选(全角)', () async {
       await repo.createCategory(name: '餐饮', kind: 'expense');
       await repo.createCategory(name: '其它', kind: 'expense');

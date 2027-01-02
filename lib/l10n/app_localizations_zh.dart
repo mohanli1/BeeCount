@@ -11798,6 +11798,167 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recordingDiscountInvalid => '优惠金额格式不正确';
+
+  @override
+  String get iconPackTitle => '图标包';
+
+  @override
+  String get iconPackSubtitle => '批量导入或导出分类图标';
+
+  @override
+  String get iconPackIntro => '图标包只替换分类图标（统一压缩为 96px PNG），不会改动分类名称和账本数据。';
+
+  @override
+  String get iconPackFormatHint => '图标包格式：zip，内含 manifest.json 与 icons/ 下的 PNG/JPG/WebP；按「类型 + 分类名（+ 父分类）」匹配。可先导出当前图标，得到可直接修改的模板。';
+
+  @override
+  String get iconPackImport => '导入图标包';
+
+  @override
+  String get iconPackImportDesc => '选择 .zip，按分类名批量替换图标';
+
+  @override
+  String get iconPackExport => '导出当前图标';
+
+  @override
+  String get iconPackExportDesc => '把当前自定义图标打包成 zip，可修改后再导入';
+
+  @override
+  String get iconPackUndo => '撤销上次导入';
+
+  @override
+  String get iconPackUndoDesc => '恢复导入前的分类图标';
+
+  @override
+  String get iconPackPreviewTitle => '导入预览';
+
+  @override
+  String get iconPackApply => '应用';
+
+  @override
+  String get iconPackUndoConfirmTitle => '撤销上次导入？';
+
+  @override
+  String get iconPackImportFailed => '导入失败';
+
+  @override
+  String get iconPackExportFailed => '导出失败';
+
+  @override
+  String get iconPackExportEmpty => '当前没有自定义图标可导出';
+
+  @override
+  String get iconPackUndoEmpty => '没有可撤销的导入';
+
+  @override
+  String get iconPackFileMissing => '文件不存在';
+
+  @override
+  String get iconPackInvalidFile => '不是有效的图标包';
+
+  @override
+  String get iconPackMissingManifest => '无效的图标包：缺少 manifest.json';
+
+  @override
+  String get iconPackUnsupportedVersion => '图标包版本不受支持';
+
+  @override
+  String get iconPackNoIcons => '图标包里没有图标';
+
+  @override
+  String get iconPackTooLarge => '图标包过大或图标数量超出限制';
+
+  @override
+  String get iconPackNoMatch => '图标包里的分类与当前账本没有匹配';
+
+  @override
+  String get iconPackSkippedTitle => '未应用条目';
+
+  @override
+  String get iconPackSkipCategoryNotFound => '未找到分类';
+
+  @override
+  String get iconPackSkipFileMissing => '缺少图标文件';
+
+  @override
+  String get iconPackSkipUnsupportedFormat => '格式不支持';
+
+  @override
+  String get iconPackSkipFileTooLarge => '文件过大';
+
+  @override
+  String get iconPackSkipUnsafePath => '路径不安全';
+
+  @override
+  String get iconPackSkipDuplicate => '重复分类';
+
+  @override
+  String iconPackUndoDescCount(int count) {
+    return '将 $count 个分类的图标恢复为导入前';
+  }
+
+  @override
+  String iconPackPreviewSummary(int matched, int skipped) {
+    return '匹配到 $matched 个分类，$skipped 条未匹配';
+  }
+
+  @override
+  String iconPackUndoConfirmMessage(int count) {
+    return '将 $count 个分类的图标恢复为导入前的样子。';
+  }
+
+  @override
+  String iconPackImportSuccess(int count) {
+    return '已应用 $count 个图标';
+  }
+
+  @override
+  String iconPackImportPartial(int applied, int failed) {
+    return '已应用 $applied 个，$failed 个失败';
+  }
+
+  @override
+  String iconPackExportSuccess(int count, String path) {
+    return '已导出 $count 个图标到 $path';
+  }
+
+  @override
+  String iconPackUndoSuccess(int count) {
+    return '已恢复 $count 个分类图标';
+  }
+
+  @override
+  String get headerSkinGroupFrosted => '毛玻璃';
+
+  @override
+  String get headerSkinGlassDuskBlue => '暮霭蓝';
+
+  @override
+  String get headerSkinGlassMossGreen => '苔藓绿';
+
+  @override
+  String get headerSkinGlassTerracotta => '陶土橘';
+
+  @override
+  String get headerSkinGlassLavender => '薰衣紫';
+
+  @override
+  String get headerSkinGlassPineInk => '松墨青';
+
+  @override
+  String get headerSkinGlassChestnut => '蜜栗棕';
+
+  @override
+  String get headerSkinGlassCoralPink => '珊瑚粉';
+
+  @override
+  String get headerSkinGlassSteelGrey => '钢青灰';
+
+  @override
+  String get headerSkinGlassMustard => '芥末黄';
+
+  @override
+  String get headerSkinGlassBerryRed => '莓果红';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23426,4 +23587,165 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recordingDiscountInvalid => '優惠金額格式不正確';
+
+  @override
+  String get iconPackTitle => '圖示包';
+
+  @override
+  String get iconPackSubtitle => '批次匯入或匯出分類圖示';
+
+  @override
+  String get iconPackIntro => '圖示包只替換分類圖示（統一壓縮為 96px PNG），不會改動分類名稱與帳本資料。';
+
+  @override
+  String get iconPackFormatHint => '圖示包格式：zip，內含 manifest.json 與 icons/ 下的 PNG/JPG/WebP；按「類型 + 分類名（+ 父分類）」比對。可先匯出目前圖示，得到可直接修改的範本。';
+
+  @override
+  String get iconPackImport => '匯入圖示包';
+
+  @override
+  String get iconPackImportDesc => '選擇 .zip，按分類名批次替換圖示';
+
+  @override
+  String get iconPackExport => '匯出目前圖示';
+
+  @override
+  String get iconPackExportDesc => '把目前自訂圖示打包成 zip，可修改後再匯入';
+
+  @override
+  String get iconPackUndo => '復原上次匯入';
+
+  @override
+  String get iconPackUndoDesc => '還原匯入前的分類圖示';
+
+  @override
+  String get iconPackPreviewTitle => '匯入預覽';
+
+  @override
+  String get iconPackApply => '套用';
+
+  @override
+  String get iconPackUndoConfirmTitle => '復原上次匯入？';
+
+  @override
+  String get iconPackImportFailed => '匯入失敗';
+
+  @override
+  String get iconPackExportFailed => '匯出失敗';
+
+  @override
+  String get iconPackExportEmpty => '目前沒有自訂圖示可匯出';
+
+  @override
+  String get iconPackUndoEmpty => '沒有可復原的匯入';
+
+  @override
+  String get iconPackFileMissing => '檔案不存在';
+
+  @override
+  String get iconPackInvalidFile => '不是有效的圖示包';
+
+  @override
+  String get iconPackMissingManifest => '無效的圖示包：缺少 manifest.json';
+
+  @override
+  String get iconPackUnsupportedVersion => '圖示包版本不受支援';
+
+  @override
+  String get iconPackNoIcons => '圖示包裡沒有圖示';
+
+  @override
+  String get iconPackTooLarge => '圖示包過大或圖示數量超出限制';
+
+  @override
+  String get iconPackNoMatch => '圖示包裡的分類與目前帳本沒有比對';
+
+  @override
+  String get iconPackSkippedTitle => '未套用項目';
+
+  @override
+  String get iconPackSkipCategoryNotFound => '找不到分類';
+
+  @override
+  String get iconPackSkipFileMissing => '缺少圖示檔案';
+
+  @override
+  String get iconPackSkipUnsupportedFormat => '格式不支援';
+
+  @override
+  String get iconPackSkipFileTooLarge => '檔案過大';
+
+  @override
+  String get iconPackSkipUnsafePath => '路徑不安全';
+
+  @override
+  String get iconPackSkipDuplicate => '重複分類';
+
+  @override
+  String iconPackUndoDescCount(int count) {
+    return '將 $count 個分類的圖示還原為匯入前';
+  }
+
+  @override
+  String iconPackPreviewSummary(int matched, int skipped) {
+    return '比對到 $matched 個分類，$skipped 條未比對';
+  }
+
+  @override
+  String iconPackUndoConfirmMessage(int count) {
+    return '將 $count 個分類的圖示還原成匯入前的樣子。';
+  }
+
+  @override
+  String iconPackImportSuccess(int count) {
+    return '已套用 $count 個圖示';
+  }
+
+  @override
+  String iconPackImportPartial(int applied, int failed) {
+    return '已套用 $applied 個，$failed 個失敗';
+  }
+
+  @override
+  String iconPackExportSuccess(int count, String path) {
+    return '已匯出 $count 個圖示到 $path';
+  }
+
+  @override
+  String iconPackUndoSuccess(int count) {
+    return '已還原 $count 個分類圖示';
+  }
+
+  @override
+  String get headerSkinGroupFrosted => '毛玻璃';
+
+  @override
+  String get headerSkinGlassDuskBlue => '暮靄藍';
+
+  @override
+  String get headerSkinGlassMossGreen => '苔蘚綠';
+
+  @override
+  String get headerSkinGlassTerracotta => '陶土橘';
+
+  @override
+  String get headerSkinGlassLavender => '薰衣紫';
+
+  @override
+  String get headerSkinGlassPineInk => '松墨青';
+
+  @override
+  String get headerSkinGlassChestnut => '蜜栗棕';
+
+  @override
+  String get headerSkinGlassCoralPink => '珊瑚粉';
+
+  @override
+  String get headerSkinGlassSteelGrey => '鋼青灰';
+
+  @override
+  String get headerSkinGlassMustard => '芥末黃';
+
+  @override
+  String get headerSkinGlassBerryRed => '莓果紅';
 }

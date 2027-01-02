@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:beecount_ui/beecount_ui.dart' show BeeMaterialTint;
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart' show BeeTheme;
@@ -10,6 +11,7 @@ part 'header_skins/anniversary_skin.dart';
 part 'header_skins/aurora_skin.dart';
 part 'header_skins/mountains_skin.dart';
 part 'header_skins/community_skins.dart';
+part 'header_skins/glass_skins.dart';
 part 'header_skins/page_composition.dart';
 
 /// 皮肤系统:皮肤 = 叠在「主题色底」之上的装饰层(渲染在 PrimaryHeader)。
@@ -37,6 +39,9 @@ enum HeaderSkinGroup {
   /// 开源共创与社区支持者荣誉典藏款。
   community,
 
+  /// 毛玻璃配色款：整页色带背景 + 半透明卡片，自带三色。
+  frosted,
+
   /// 主题色渐变。
   gradient,
 
@@ -54,6 +59,7 @@ enum HeaderSkinGroup {
 const List<HeaderSkinGroup> kHeaderSkinGroupOrder = [
   HeaderSkinGroup.anniversary,
   HeaderSkinGroup.community,
+  HeaderSkinGroup.frosted,
   HeaderSkinGroup.gradient,
   HeaderSkinGroup.scene,
   HeaderSkinGroup.pattern,
@@ -72,6 +78,7 @@ class HeaderSkin {
     this.boundPrimary,
     this.badge,
     this.deprecated = false,
+    this.glassPalette,
   });
 
   final String id;
@@ -117,6 +124,10 @@ class HeaderSkin {
   /// 变回纯色,那是**回收已发布的功能**。标记下架则新用户看不到、老用户照常用,
   /// 真要清库存等某个大版本再物理删。
   final bool deprecated;
+
+  /// 毛玻璃皮肤自带三色（主色 / 浅色 / 深色）；普通皮肤为 null。
+  /// 非 null 时页面卡片基色、柔化底色与文字取色都来自这套配色。
+  final GlassSkinPalette? glassPalette;
 }
 
 /// 选择页可见的皮肤(滤掉已下架的)。
@@ -210,6 +221,7 @@ final List<HeaderSkin> kHeaderSkins = [
       group: HeaderSkinGroup.gradient,
       nameOf: (l) => l.headerSkinMountains,
       builder: (p, d) => _MountainsSkin(p, d)),
+  ...kGlassSkins,
 ];
 
 HeaderSkin? headerSkinById(String id) {

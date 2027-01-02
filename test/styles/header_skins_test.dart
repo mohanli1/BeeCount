@@ -8,10 +8,14 @@ void main() {
     expect(ids.toSet().length, ids.length, reason: 'id 不能重复:$ids');
   });
 
-  // The approved static catalogue is intentionally limited to these two.
-  const newSkins = ['aurora', 'mountains'];
+  // Static catalogue: the two classics plus the ten frosted-glass palettes.
+  final newSkins = [
+    'aurora',
+    'mountains',
+    ...kGlassSkins.map((s) => s.id),
+  ];
 
-  test('保留两款静态皮肤、两款周年动态与三款社区荣誉典藏', () {
+  test('静态目录为极光、山峦与毛玻璃组，动态清单不变', () {
     expect(kHeaderSkins.where((s) => !s.isAnimated).map((s) => s.id), newSkins);
     expect(kHeaderSkins.where((s) => s.isAnimated).map((s) => s.id), [
       'anniversary',

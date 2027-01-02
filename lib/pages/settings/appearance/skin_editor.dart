@@ -417,7 +417,9 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
       borderRadius: BorderRadius.circular(17),
       child: Theme(
         data: BeePageMaterial.theme(theme,
-            opacity: 1 - _draft.transparency, blur: _draft.blur),
+            opacity: 1 - _draft.transparency,
+            blur: _draft.blur,
+            tint: glassMaterialTintOf(freeId, brightness == Brightness.dark)),
         child: Stack(fit: StackFit.expand, children: [
           Builder(builder: (context) {
             final media = MediaQuery.of(context);

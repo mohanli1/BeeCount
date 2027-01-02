@@ -90,7 +90,7 @@ class FeatureHighlight {
 /// `headerSkinsEnabledProvider` 与红点判定必须引用同一个常量,避免
 /// 「入口可见性」与「红点是否算未读」两处开关漂移。
 const bool kHeaderSkinsFeatureAvailable =
-    bool.fromEnvironment('BEECOUNT_SKINS_ENABLED', defaultValue: false);
+    bool.fromEnvironment('BEECOUNT_SKINS_ENABLED', defaultValue: true);
 
 /// 当前要引导的新功能。
 ///

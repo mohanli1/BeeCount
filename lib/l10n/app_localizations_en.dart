@@ -11866,4 +11866,165 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordingDiscountInvalid => 'Invalid discount amount';
+
+  @override
+  String get iconPackTitle => 'Icon packs';
+
+  @override
+  String get iconPackSubtitle => 'Batch import or export category icons';
+
+  @override
+  String get iconPackIntro => 'Icon packs only replace category icons (compressed to 96px PNG). Category names and ledger data are not changed.';
+
+  @override
+  String get iconPackFormatHint => 'Pack format: a .zip with manifest.json and PNG/JPG/WebP files under icons/. Entries match by kind + category name (+ parent name). Export current icons first to get a ready-to-edit template.';
+
+  @override
+  String get iconPackImport => 'Import icon pack';
+
+  @override
+  String get iconPackImportDesc => 'Pick a .zip and batch replace icons by category name';
+
+  @override
+  String get iconPackExport => 'Export current icons';
+
+  @override
+  String get iconPackExportDesc => 'Save custom icons as a .zip you can edit and re-import';
+
+  @override
+  String get iconPackUndo => 'Undo last import';
+
+  @override
+  String get iconPackUndoDesc => 'Restore category icons to how they were before the last import';
+
+  @override
+  String get iconPackPreviewTitle => 'Import preview';
+
+  @override
+  String get iconPackApply => 'Apply';
+
+  @override
+  String get iconPackUndoConfirmTitle => 'Undo last import?';
+
+  @override
+  String get iconPackImportFailed => 'Import failed';
+
+  @override
+  String get iconPackExportFailed => 'Export failed';
+
+  @override
+  String get iconPackExportEmpty => 'No custom icons to export yet';
+
+  @override
+  String get iconPackUndoEmpty => 'Nothing to undo';
+
+  @override
+  String get iconPackFileMissing => 'The file does not exist';
+
+  @override
+  String get iconPackInvalidFile => 'Not a valid icon pack';
+
+  @override
+  String get iconPackMissingManifest => 'Invalid icon pack: manifest.json is missing';
+
+  @override
+  String get iconPackUnsupportedVersion => 'This icon pack version is not supported';
+
+  @override
+  String get iconPackNoIcons => 'The icon pack has no icons';
+
+  @override
+  String get iconPackTooLarge => 'Icon pack is too large or has too many icons';
+
+  @override
+  String get iconPackNoMatch => 'No entry in this pack matches the current ledger';
+
+  @override
+  String get iconPackSkippedTitle => 'Skipped entries';
+
+  @override
+  String get iconPackSkipCategoryNotFound => 'Category not found';
+
+  @override
+  String get iconPackSkipFileMissing => 'Icon file missing';
+
+  @override
+  String get iconPackSkipUnsupportedFormat => 'Unsupported format';
+
+  @override
+  String get iconPackSkipFileTooLarge => 'File too large';
+
+  @override
+  String get iconPackSkipUnsafePath => 'Unsafe path';
+
+  @override
+  String get iconPackSkipDuplicate => 'Duplicate category';
+
+  @override
+  String iconPackUndoDescCount(int count) {
+    return 'Restore $count category icons to before the last import';
+  }
+
+  @override
+  String iconPackPreviewSummary(int matched, int skipped) {
+    return '$matched categories matched, $skipped entries skipped';
+  }
+
+  @override
+  String iconPackUndoConfirmMessage(int count) {
+    return 'Restore $count category icons to before the last import.';
+  }
+
+  @override
+  String iconPackImportSuccess(int count) {
+    return 'Applied $count icons';
+  }
+
+  @override
+  String iconPackImportPartial(int applied, int failed) {
+    return 'Applied $applied, $failed failed';
+  }
+
+  @override
+  String iconPackExportSuccess(int count, String path) {
+    return 'Exported $count icons to $path';
+  }
+
+  @override
+  String iconPackUndoSuccess(int count) {
+    return 'Restored $count category icons';
+  }
+
+  @override
+  String get headerSkinGroupFrosted => 'Frosted Glass';
+
+  @override
+  String get headerSkinGlassDuskBlue => 'Dusk Blue';
+
+  @override
+  String get headerSkinGlassMossGreen => 'Moss Green';
+
+  @override
+  String get headerSkinGlassTerracotta => 'Terracotta';
+
+  @override
+  String get headerSkinGlassLavender => 'Lavender';
+
+  @override
+  String get headerSkinGlassPineInk => 'Pine Ink';
+
+  @override
+  String get headerSkinGlassChestnut => 'Chestnut';
+
+  @override
+  String get headerSkinGlassCoralPink => 'Coral Pink';
+
+  @override
+  String get headerSkinGlassSteelGrey => 'Steel Grey';
+
+  @override
+  String get headerSkinGlassMustard => 'Mustard';
+
+  @override
+  String get headerSkinGlassBerryRed => 'Berry Red';
 }

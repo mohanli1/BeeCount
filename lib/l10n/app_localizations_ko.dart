@@ -11866,4 +11866,165 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recordingDiscountInvalid => '할인 금액 형식이 올바르지 않습니다';
+
+  @override
+  String get iconPackTitle => '아이콘 팩';
+
+  @override
+  String get iconPackSubtitle => '카테고리 아이콘 일괄 가져오기·내보내기';
+
+  @override
+  String get iconPackIntro => '아이콘 팩은 카테고리 아이콘만 바꿉니다(96px PNG로 압축). 카테고리 이름과 가계부 데이터는 변경되지 않습니다.';
+
+  @override
+  String get iconPackFormatHint => '아이콘 팩 형식: manifest.json과 icons/ 아래 PNG/JPG/WebP 파일이 든 zip. \'유형 + 카테고리명(+ 상위 카테고리)\'으로 매칭됩니다. 현재 아이콘을 먼저 내보내면 바로 수정할 수 있는 템플릿을 얻습니다.';
+
+  @override
+  String get iconPackImport => '아이콘 팩 가져오기';
+
+  @override
+  String get iconPackImportDesc => '.zip을 선택해 카테고리명으로 아이콘을 일괄 교체';
+
+  @override
+  String get iconPackExport => '현재 아이콘 내보내기';
+
+  @override
+  String get iconPackExportDesc => '현재 사용자 지정 아이콘을 zip으로 저장해 수정 후 다시 가져오기';
+
+  @override
+  String get iconPackUndo => '마지막 가져오기 실행 취소';
+
+  @override
+  String get iconPackUndoDesc => '가져오기 전 카테고리 아이콘으로 복원';
+
+  @override
+  String get iconPackPreviewTitle => '가져오기 미리보기';
+
+  @override
+  String get iconPackApply => '적용';
+
+  @override
+  String get iconPackUndoConfirmTitle => '마지막 가져오기를 실행 취소할까요?';
+
+  @override
+  String get iconPackImportFailed => '가져오기 실패';
+
+  @override
+  String get iconPackExportFailed => '내보내기 실패';
+
+  @override
+  String get iconPackExportEmpty => '내보낼 사용자 지정 아이콘이 없습니다';
+
+  @override
+  String get iconPackUndoEmpty => '되돌릴 가져오기가 없습니다';
+
+  @override
+  String get iconPackFileMissing => '파일이 없습니다';
+
+  @override
+  String get iconPackInvalidFile => '유효한 아이콘 팩이 아닙니다';
+
+  @override
+  String get iconPackMissingManifest => '잘못된 아이콘 팩: manifest.json이 없습니다';
+
+  @override
+  String get iconPackUnsupportedVersion => '지원하지 않는 아이콘 팩 버전입니다';
+
+  @override
+  String get iconPackNoIcons => '아이콘 팩에 아이콘이 없습니다';
+
+  @override
+  String get iconPackTooLarge => '아이콘 팩이 너무 크거나 아이콘 수가 제한을 초과했습니다';
+
+  @override
+  String get iconPackNoMatch => '아이콘 팩의 카테고리가 현재 가계부와 일치하지 않습니다';
+
+  @override
+  String get iconPackSkippedTitle => '건너뛴 항목';
+
+  @override
+  String get iconPackSkipCategoryNotFound => '카테고리 없음';
+
+  @override
+  String get iconPackSkipFileMissing => '아이콘 파일 없음';
+
+  @override
+  String get iconPackSkipUnsupportedFormat => '지원하지 않는 형식';
+
+  @override
+  String get iconPackSkipFileTooLarge => '파일이 너무 큼';
+
+  @override
+  String get iconPackSkipUnsafePath => '안전하지 않은 경로';
+
+  @override
+  String get iconPackSkipDuplicate => '중복 카테고리';
+
+  @override
+  String iconPackUndoDescCount(int count) {
+    return '$count개 카테고리 아이콘을 가져오기 전으로 복원';
+  }
+
+  @override
+  String iconPackPreviewSummary(int matched, int skipped) {
+    return '$matched개 카테고리 일치, $skipped개 항목 건너뜀';
+  }
+
+  @override
+  String iconPackUndoConfirmMessage(int count) {
+    return '$count개 카테고리 아이콘을 가져오기 전 상태로 되돌립니다.';
+  }
+
+  @override
+  String iconPackImportSuccess(int count) {
+    return '아이콘 $count개 적용됨';
+  }
+
+  @override
+  String iconPackImportPartial(int applied, int failed) {
+    return '$applied개 적용, $failed개 실패';
+  }
+
+  @override
+  String iconPackExportSuccess(int count, String path) {
+    return '아이콘 $count개를 $path에 내보냈습니다';
+  }
+
+  @override
+  String iconPackUndoSuccess(int count) {
+    return '카테고리 아이콘 $count개 복원됨';
+  }
+
+  @override
+  String get headerSkinGroupFrosted => '프로스트 글라스';
+
+  @override
+  String get headerSkinGlassDuskBlue => '황혼 블루';
+
+  @override
+  String get headerSkinGlassMossGreen => '이끼 그린';
+
+  @override
+  String get headerSkinGlassTerracotta => '테라코타';
+
+  @override
+  String get headerSkinGlassLavender => '라벤더';
+
+  @override
+  String get headerSkinGlassPineInk => '소나무 청록';
+
+  @override
+  String get headerSkinGlassChestnut => '밤 브라운';
+
+  @override
+  String get headerSkinGlassCoralPink => '코랄 핑크';
+
+  @override
+  String get headerSkinGlassSteelGrey => '스틸 그레이';
+
+  @override
+  String get headerSkinGlassMustard => '머스터드';
+
+  @override
+  String get headerSkinGlassBerryRed => '베리 레드';
 }

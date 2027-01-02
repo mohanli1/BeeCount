@@ -418,6 +418,24 @@ void main() {
     });
   });
 
+  group('默认模板餐饮时段仅本地处理（0.9.46）', () {
+    test('默认提示词不再包含餐饮时段分类规则', () {
+      const builder = PromptBuilder();
+      final out = builder.build(
+        context: AiExtractionContext.fallback,
+        inputSource: 'X',
+        now: DateTime(2026, 1, 2, 12),
+      );
+      // 时段由 BillCreationService/CategoryMatcher 本地按发生时间改判，
+      // 提示词里不再重复；尤其不能残留旧的 10:29 早餐边界。
+      expect(out, isNot(contains('其余面馆/快餐')));
+      expect(out, isNot(contains('05:00-10:29')));
+      expect(out, isNot(contains('餐饮按 24 小时制核时段')));
+      // 非时段的餐饮子类指引保留。
+      expect(out, contains('餐饮：咖啡→咖啡、奶茶→奶茶饮品、买菜→买菜、外卖平台→外卖。'));
+    });
+  });
+
   group('出厂默认模板指纹（v56）', () {
     test('当前默认模板登记在指纹表里（常量与源码同步）', () {
       expect(StockPromptTemplates.isStockDefault(PromptBuilder.defaultTemplate),

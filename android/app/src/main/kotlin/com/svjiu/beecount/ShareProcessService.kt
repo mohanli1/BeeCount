@@ -66,6 +66,12 @@ class ShareProcessService : Service() {
         private const val DART_PROGRESS_ID_TEXT = 1002
         private const val METHOD_CHANNEL = "com.svjiu.beecount/bg_share"
         private const val TIMEOUT_MS = 90_000L
+        // v0.9.46：看门狗超时后先给 Dart 一个收尾窗口再销毁引擎。
+        // 实测进程被系统冻结解冻时，Dart 的 45s 超时与 90s 看门狗几乎同时触发；
+        // 立即 cleanupEngine 会把 Dart 正在发起的失败通知（含具体原因）掐掉。
+        private const val TIMEOUT_GRACE_MS = 3_000L
+        // Dart 已交结果但 process 回调还没回来时的二次清理窗口。
+        private const val TIMEOUT_POST_RESULT_MS = 2_000L
         // 识别成功后让 Live Update 停留一会儿再撤掉前台服务，避免“识别成功”一闪而过。
         private const val RESULT_HOLD_MS = 5_000L
         // 发出 Live Update 后等待系统处理完再检查 promoted 标志。
@@ -338,58 +344,10 @@ class ShareProcessService : Service() {
         BgShareLog.log(this, "service.taskStart", "gen=$gen path=$path pending=${pendingTasks.size}")
         updateProgressNotification(getString(R.string.bg_share_stage_starting))
 
-        // v0.9.3：独立 watchdog 线程的 90s 兜底。即使主线程阻塞/Dart 卡死，
-        // 也先发高优先级失败通知 + 取消“正在识别”进度，再 post 清理。
+        // v0.9.3：独立 watchdog 线程的 90s 兜底。v0.9.46：触发后先给 Dart
+        // 3s 收尾窗口（见 onWatchdogTimeout），不再立刻销毁引擎。
         val future = watchdog.schedule({
-            try {
-                if (serviceDestroyed || currentPath != path || generation != gen) {
-                    return@schedule
-                }
-                BgShareLog.log(
-                    this,
-                    "timeout.waiting",
-                    "no Dart result within ${TIMEOUT_MS}ms for path=$path; watchdog firing",
-                )
-                if (!dartResultHandled) {
-                    showFallbackResultNotification(
-                        timeout = true,
-                        reason = getString(R.string.bg_share_timeout_body),
-                    )
-                } else {
-                    BgShareLog.log(this, "timeout.resultAlreadyHandled", "skip fallback; Dart handled result")
-                }
-                try {
-                    notificationManager?.cancel(NOTIFICATION_ID)
-                } catch (_: Throwable) {
-                }
-                mainHandler.post {
-                    try {
-                        if (!serviceDestroyed && currentPath == path && generation == gen) {
-                            cleanupEngine()
-                            currentPath = null
-                            pendingTasks.clear()
-                            stopEverything()
-                        }
-                    } catch (t: Throwable) {
-                        BgShareLog.log(this, "error.timeoutCleanup", "${t.javaClass.name}: ${t.message}")
-                        try {
-                            stopEverything()
-                        } catch (_: Throwable) {
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                BgShareLog.log(this, "error.timeout", "${t.javaClass.name}: ${t.message}\n${Log.getStackTraceString(t)}")
-                try {
-                    mainHandler.post {
-                        try {
-                            stopEverything()
-                        } catch (_: Throwable) {
-                        }
-                    }
-                } catch (_: Throwable) {
-                }
-            }
+            onWatchdogTimeout(path, gen)
         }, TIMEOUT_MS, TimeUnit.MILLISECONDS)
         timeoutFuture = future
         scheduleHeartbeat(gen, path)
@@ -438,6 +396,110 @@ class ShareProcessService : Service() {
             currentSourcePackage = null
             pendingTasks.clear()
             stopEverything()
+        }
+    }
+
+    /**
+     * v0.9.46：看门狗触发。在 watchdog 线程调用，只负责把“宽限后清理”投递到
+     * 主线程；宽限期（TIMEOUT_GRACE_MS）内 Dart 若完成收尾（尤其经 showResult
+     * 发出带原因的失败通知），就交给 finishCurrent 正常停服，不再重复发兜底
+     * 通知，也不提前销毁引擎。
+     */
+    private fun onWatchdogTimeout(path: String, gen: Int) {
+        try {
+            if (serviceDestroyed || currentPath != path || generation != gen) return
+            BgShareLog.log(
+                this,
+                "timeout.waiting",
+                "no Dart result within ${TIMEOUT_MS}ms for path=$path; watchdog firing; grace=${TIMEOUT_GRACE_MS}ms",
+            )
+            mainHandler.postDelayed({
+                try {
+                    if (serviceDestroyed || currentPath != path || generation != gen) {
+                        BgShareLog.log(
+                            this,
+                            "timeout.graceSkipped",
+                            "task already finished within grace path=$path gen=$gen",
+                        )
+                        return@postDelayed
+                    }
+                    if (dartResultHandled) {
+                        // Dart 已交结果（通知已发），等 process 方法回调触发
+                        // finishCurrent；这里只做二次兜底清理，防止引擎卡在收尾。
+                        BgShareLog.log(
+                            this,
+                            "timeout.dartHandled",
+                            "Dart result handled within grace; force cleanup in ${TIMEOUT_POST_RESULT_MS}ms",
+                        )
+                        mainHandler.postDelayed({
+                            if (serviceDestroyed || currentPath != path || generation != gen) {
+                                return@postDelayed
+                            }
+                            BgShareLog.log(
+                                this,
+                                "timeout.forceCleanup",
+                                "Dart handled but finishCurrent not received",
+                            )
+                            finishTimeoutCleanup(path, gen)
+                        }, TIMEOUT_POST_RESULT_MS)
+                        return@postDelayed
+                    }
+                    BgShareLog.log(
+                        this,
+                        "timeout.fallback",
+                        "Dart did not handle result within grace; native fallback timeout notification",
+                    )
+                    showFallbackResultNotification(
+                        timeout = true,
+                        reason = getString(R.string.bg_share_timeout_body),
+                    )
+                    finishTimeoutCleanup(path, gen)
+                } catch (t: Throwable) {
+                    BgShareLog.log(
+                        this,
+                        "error.timeoutCleanup",
+                        "${t.javaClass.name}: ${t.message}\n${Log.getStackTraceString(t)}",
+                    )
+                    finishTimeoutCleanup(path, gen)
+                }
+            }, TIMEOUT_GRACE_MS)
+        } catch (t: Throwable) {
+            BgShareLog.log(
+                this,
+                "error.timeout",
+                "${t.javaClass.name}: ${t.message}\n${Log.getStackTraceString(t)}",
+            )
+            mainHandler.post {
+                try {
+                    finishTimeoutCleanup(path, gen)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+    }
+
+    private fun finishTimeoutCleanup(path: String, gen: Int) {
+        try {
+            if (serviceDestroyed || currentPath != path || generation != gen) return
+            try {
+                notificationManager?.cancel(NOTIFICATION_ID)
+            } catch (_: Throwable) {
+            }
+            cleanupEngine()
+            currentPath = null
+            currentSourcePackage = null
+            pendingTasks.clear()
+            stopEverything()
+        } catch (t: Throwable) {
+            BgShareLog.log(
+                this,
+                "error.timeoutCleanup",
+                "${t.javaClass.name}: ${t.message}\n${Log.getStackTraceString(t)}",
+            )
+            try {
+                stopEverything()
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -571,6 +633,16 @@ class ShareProcessService : Service() {
                     dartResultHandled = true
                     BgShareLog.log(this, "dart.resultHandled", "Dart reports result notification attempted")
                     result.success(null)
+                }
+                // v0.9.46：后台引擎的失败/结果通知交给原生直接发，不依赖
+                // flutter_local_notifications 插件与引擎存活；Dart 把已本地化
+                // 的标题与失败原因（body）传过来，原生直接 notify。
+                "showResult" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val title = args?.get("title")?.toString()?.trim().orEmpty()
+                    val body = args?.get("body")?.toString()?.trim().orEmpty()
+                    val shown = postDartResultNotification(title, body)
+                    result.success(shown)
                 }
                 // v0.9.6：Dart 通知桥接。Android 16+ 命中 Live Updates 时返回 true，
                 // Dart 侧不再重复发 flutter_local_notifications 通知；否则返回 false 走旧通知。
@@ -751,6 +823,67 @@ class ShareProcessService : Service() {
         }
     }
 
+    /** v0.9.46：构建结果通知（失败/超时/后台 Dart 失败），统一使用高优先级结果渠道。 */
+    private fun buildResultNotification(title: String, body: String): Notification {
+        return NotificationCompat.Builder(this, RESULT_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setShowWhen(true)
+            .setWhen(System.currentTimeMillis())
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setContentIntent(buildLaunchPendingIntent())
+            .build()
+    }
+
+    /**
+     * v0.9.46：Dart 后台引擎经 showResult 发来的失败/结果通知。
+     * 直接走原生 NotificationManager，不依赖 Flutter 通知插件；发完即视为
+     * 本次结果已处理，看门狗不再重复发兜底。
+     */
+    private fun postDartResultNotification(title: String, body: String): Boolean {
+        return try {
+            val nm = notificationManager
+            if (nm == null) {
+                BgShareLog.log(this, "dart.resultNotify.error", "notificationManager null")
+                return false
+            }
+            val safeTitle = title.ifBlank { getString(R.string.bg_share_fail_title) }
+            val safeBody = body.ifBlank { getString(R.string.bg_share_fallback_body) }
+            // 进度通知（含 Dart 1001/1002）由原生一并清掉，避免残留“正在识别”。
+            try {
+                nm.cancel(NOTIFICATION_ID)
+                nm.cancel(DART_PROGRESS_ID_SCREENSHOT)
+                nm.cancel(DART_PROGRESS_ID_TEXT)
+            } catch (_: Throwable) {
+            }
+            BgShareLog.log(
+                this,
+                "dart.resultNotify.attempt",
+                "title=$safeTitle body=$safeBody id=$RESULT_NOTIFICATION_ID channel=$RESULT_CHANNEL_ID",
+            )
+            nm.notify(RESULT_NOTIFICATION_ID, buildResultNotification(safeTitle, safeBody))
+            fallbackNotificationShown.set(true)
+            dartResultHandled = true
+            BgShareLog.log(
+                this,
+                "dart.resultNotify.shown",
+                "title=$safeTitle body=$safeBody id=$RESULT_NOTIFICATION_ID",
+            )
+            true
+        } catch (t: Throwable) {
+            BgShareLog.log(
+                this,
+                "dart.resultNotify.error",
+                "${t.javaClass.name}: ${t.message}\n${Log.getStackTraceString(t)}",
+            )
+            false
+        }
+    }
+
     private fun showFallbackResultNotification(timeout: Boolean, reason: String? = null) {
         if (!fallbackNotificationShown.compareAndSet(false, true)) {
             BgShareLog.log(this, "fallback.skip", "already shown for this task")
@@ -770,17 +903,7 @@ class ShareProcessService : Service() {
             BgShareLog.log(this, "fallback.notificationsEnabled", "enabled=$enabled")
             val title = getString(if (timeout) R.string.bg_share_timeout_title else R.string.bg_share_fail_title)
             val body = reason ?: getString(R.string.bg_share_fallback_body)
-            val notification = NotificationCompat.Builder(this, RESULT_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setAutoCancel(true)
-                .setShowWhen(true)
-                .setWhen(System.currentTimeMillis())
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ERROR)
-                .setContentIntent(buildLaunchPendingIntent())
-                .build()
+            val notification = buildResultNotification(title, body)
             BgShareLog.log(
                 this,
                 "fallback.notifyAttempt",

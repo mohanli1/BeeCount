@@ -22101,6 +22101,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid discount amount'**
   String get recordingDiscountInvalid;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Icon packs'**
+  String get iconPackTitle;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Batch import or export category icons'**
+  String get iconPackSubtitle;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Icon packs only replace category icons (compressed to 96px PNG). Category names and ledger data are not changed.'**
+  String get iconPackIntro;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Pack format: a .zip with manifest.json and PNG/JPG/WebP files under icons/. Entries match by kind + category name (+ parent name). Export current icons first to get a ready-to-edit template.'**
+  String get iconPackFormatHint;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Import icon pack'**
+  String get iconPackImport;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a .zip and batch replace icons by category name'**
+  String get iconPackImportDesc;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Export current icons'**
+  String get iconPackExport;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Save custom icons as a .zip you can edit and re-import'**
+  String get iconPackExportDesc;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last import'**
+  String get iconPackUndo;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Restore category icons to how they were before the last import'**
+  String get iconPackUndoDesc;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Import preview'**
+  String get iconPackPreviewTitle;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get iconPackApply;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last import?'**
+  String get iconPackUndoConfirmTitle;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get iconPackImportFailed;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed'**
+  String get iconPackExportFailed;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'No custom icons to export yet'**
+  String get iconPackExportEmpty;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to undo'**
+  String get iconPackUndoEmpty;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'The file does not exist'**
+  String get iconPackFileMissing;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid icon pack'**
+  String get iconPackInvalidFile;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid icon pack: manifest.json is missing'**
+  String get iconPackMissingManifest;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'This icon pack version is not supported'**
+  String get iconPackUnsupportedVersion;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'The icon pack has no icons'**
+  String get iconPackNoIcons;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Icon pack is too large or has too many icons'**
+  String get iconPackTooLarge;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'No entry in this pack matches the current ledger'**
+  String get iconPackNoMatch;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped entries'**
+  String get iconPackSkippedTitle;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Category not found'**
+  String get iconPackSkipCategoryNotFound;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Icon file missing'**
+  String get iconPackSkipFileMissing;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported format'**
+  String get iconPackSkipUnsupportedFormat;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'File too large'**
+  String get iconPackSkipFileTooLarge;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe path'**
+  String get iconPackSkipUnsafePath;
+
+  /// Icon pack feature
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate category'**
+  String get iconPackSkipDuplicate;
+
+  /// No description provided for @iconPackUndoDescCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore {count} category icons to before the last import'**
+  String iconPackUndoDescCount(int count);
+
+  /// No description provided for @iconPackPreviewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{matched} categories matched, {skipped} entries skipped'**
+  String iconPackPreviewSummary(int matched, int skipped);
+
+  /// No description provided for @iconPackUndoConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore {count} category icons to before the last import.'**
+  String iconPackUndoConfirmMessage(int count);
+
+  /// No description provided for @iconPackImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {count} icons'**
+  String iconPackImportSuccess(int count);
+
+  /// No description provided for @iconPackImportPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {applied}, {failed} failed'**
+  String iconPackImportPartial(int applied, int failed);
+
+  /// No description provided for @iconPackExportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {count} icons to {path}'**
+  String iconPackExportSuccess(int count, String path);
+
+  /// No description provided for @iconPackUndoSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {count} category icons'**
+  String iconPackUndoSuccess(int count);
+
+  /// No description provided for @headerSkinGroupFrosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosted Glass'**
+  String get headerSkinGroupFrosted;
+
+  /// No description provided for @headerSkinGlassDuskBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk Blue'**
+  String get headerSkinGlassDuskBlue;
+
+  /// No description provided for @headerSkinGlassMossGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Moss Green'**
+  String get headerSkinGlassMossGreen;
+
+  /// No description provided for @headerSkinGlassTerracotta.
+  ///
+  /// In en, this message translates to:
+  /// **'Terracotta'**
+  String get headerSkinGlassTerracotta;
+
+  /// No description provided for @headerSkinGlassLavender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get headerSkinGlassLavender;
+
+  /// No description provided for @headerSkinGlassPineInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Pine Ink'**
+  String get headerSkinGlassPineInk;
+
+  /// No description provided for @headerSkinGlassChestnut.
+  ///
+  /// In en, this message translates to:
+  /// **'Chestnut'**
+  String get headerSkinGlassChestnut;
+
+  /// No description provided for @headerSkinGlassCoralPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Coral Pink'**
+  String get headerSkinGlassCoralPink;
+
+  /// No description provided for @headerSkinGlassSteelGrey.
+  ///
+  /// In en, this message translates to:
+  /// **'Steel Grey'**
+  String get headerSkinGlassSteelGrey;
+
+  /// No description provided for @headerSkinGlassMustard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mustard'**
+  String get headerSkinGlassMustard;
+
+  /// No description provided for @headerSkinGlassBerryRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Berry Red'**
+  String get headerSkinGlassBerryRed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

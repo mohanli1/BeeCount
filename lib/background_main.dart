@@ -81,7 +81,7 @@ Future<void> backgroundMain() async {
         // trace 是同步回调；异步写日志，不阻塞 AutoBilling 主流程。
         // 返回前会等待这些日志写完，避免引擎销毁时丢掉 ai.start/ai.done 等。
         pendingLogs.add(_bgLog(stage, message));
-      });
+      }, useNativeResultNotifications: true);
       await _bgLog('process.start', 'AutoBillingService created; calling processScreenshot');
       final id = await service.processScreenshot(
         path,

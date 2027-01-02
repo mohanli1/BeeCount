@@ -369,7 +369,7 @@ void main() {
         expect(tester.widget<BeeSummaryCard>(summary).background, isNull,
             reason: '首卡不再有独立渐变遮罩，统一消费页面材质');
         expect(BeeCardTheme.of(tester.element(summary)).surface.a,
-            closeTo(.4, .001));
+            closeTo(.65, .001));
         final original = tester.getRect(summary);
         container.read(headerSkinProvider.notifier).state = 'none';
         await tester.pumpAndSettle();

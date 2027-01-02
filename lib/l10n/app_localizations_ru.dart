@@ -12320,4 +12320,165 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recordingDiscountInvalid => 'Неверная сумма скидки';
+
+  @override
+  String get iconPackTitle => 'Наборы значков';
+
+  @override
+  String get iconPackSubtitle => 'Массовый импорт и экспорт значков категорий';
+
+  @override
+  String get iconPackIntro => 'Наборы значков заменяют только значки категорий (сжимаются до 96px PNG). Названия категорий и данные книги не изменяются.';
+
+  @override
+  String get iconPackFormatHint => 'Формат набора: zip с manifest.json и файлами PNG/JPG/WebP в icons/. Сопоставление по типу + названию категории (+ родительской). Экспортируйте текущие значки, чтобы получить готовый шаблон.';
+
+  @override
+  String get iconPackImport => 'Импортировать набор значков';
+
+  @override
+  String get iconPackImportDesc => 'Выберите .zip и замените значки по названию категории';
+
+  @override
+  String get iconPackExport => 'Экспортировать текущие значки';
+
+  @override
+  String get iconPackExportDesc => 'Сохранить свои значки в zip для правки и повторного импорта';
+
+  @override
+  String get iconPackUndo => 'Отменить последний импорт';
+
+  @override
+  String get iconPackUndoDesc => 'Восстановить значки категорий до последнего импорта';
+
+  @override
+  String get iconPackPreviewTitle => 'Предпросмотр импорта';
+
+  @override
+  String get iconPackApply => 'Применить';
+
+  @override
+  String get iconPackUndoConfirmTitle => 'Отменить последний импорт?';
+
+  @override
+  String get iconPackImportFailed => 'Не удалось импортировать';
+
+  @override
+  String get iconPackExportFailed => 'Не удалось экспортировать';
+
+  @override
+  String get iconPackExportEmpty => 'Нет пользовательских значков для экспорта';
+
+  @override
+  String get iconPackUndoEmpty => 'Нет импорта для отмены';
+
+  @override
+  String get iconPackFileMissing => 'Файл не существует';
+
+  @override
+  String get iconPackInvalidFile => 'Некорректный набор значков';
+
+  @override
+  String get iconPackMissingManifest => 'Некорректный набор: отсутствует manifest.json';
+
+  @override
+  String get iconPackUnsupportedVersion => 'Версия набора значков не поддерживается';
+
+  @override
+  String get iconPackNoIcons => 'В наборе нет значков';
+
+  @override
+  String get iconPackTooLarge => 'Набор слишком большой или содержит слишком много значков';
+
+  @override
+  String get iconPackNoMatch => 'Ни одна категория набора не совпала с текущей книгой';
+
+  @override
+  String get iconPackSkippedTitle => 'Пропущенные записи';
+
+  @override
+  String get iconPackSkipCategoryNotFound => 'Категория не найдена';
+
+  @override
+  String get iconPackSkipFileMissing => 'Нет файла значка';
+
+  @override
+  String get iconPackSkipUnsupportedFormat => 'Формат не поддерживается';
+
+  @override
+  String get iconPackSkipFileTooLarge => 'Файл слишком большой';
+
+  @override
+  String get iconPackSkipUnsafePath => 'Небезопасный путь';
+
+  @override
+  String get iconPackSkipDuplicate => 'Дубликат категории';
+
+  @override
+  String iconPackUndoDescCount(int count) {
+    return 'Восстановить значки $count категорий';
+  }
+
+  @override
+  String iconPackPreviewSummary(int matched, int skipped) {
+    return 'Совпало категорий: $matched, пропущено: $skipped';
+  }
+
+  @override
+  String iconPackUndoConfirmMessage(int count) {
+    return 'Вернуть значки $count категорий к состоянию до импорта.';
+  }
+
+  @override
+  String iconPackImportSuccess(int count) {
+    return 'Применено значков: $count';
+  }
+
+  @override
+  String iconPackImportPartial(int applied, int failed) {
+    return 'Применено: $applied, ошибок: $failed';
+  }
+
+  @override
+  String iconPackExportSuccess(int count, String path) {
+    return 'Экспортировано $count значков в $path';
+  }
+
+  @override
+  String iconPackUndoSuccess(int count) {
+    return 'Восстановлено значков: $count';
+  }
+
+  @override
+  String get headerSkinGroupFrosted => 'Матовое стекло';
+
+  @override
+  String get headerSkinGlassDuskBlue => 'Сумеречный синий';
+
+  @override
+  String get headerSkinGlassMossGreen => 'Мшисто-зелёный';
+
+  @override
+  String get headerSkinGlassTerracotta => 'Терракота';
+
+  @override
+  String get headerSkinGlassLavender => 'Лаванда';
+
+  @override
+  String get headerSkinGlassPineInk => 'Сосновая бирюза';
+
+  @override
+  String get headerSkinGlassChestnut => 'Каштановый';
+
+  @override
+  String get headerSkinGlassCoralPink => 'Коралловый';
+
+  @override
+  String get headerSkinGlassSteelGrey => 'Стальной серый';
+
+  @override
+  String get headerSkinGlassMustard => 'Горчичный';
+
+  @override
+  String get headerSkinGlassBerryRed => 'Ягодный красный';
 }

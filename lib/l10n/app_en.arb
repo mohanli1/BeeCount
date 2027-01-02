@@ -6337,5 +6337,205 @@
   },
   "recordingDiscountLabel": "Discount",
   "recordingDiscountHint": "Discount amount",
-  "recordingDiscountInvalid": "Invalid discount amount"
+  "recordingDiscountInvalid": "Invalid discount amount",
+  "iconPackTitle": "Icon packs",
+  "@iconPackTitle": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSubtitle": "Batch import or export category icons",
+  "@iconPackSubtitle": {
+    "description": "Icon pack feature"
+  },
+  "iconPackIntro": "Icon packs only replace category icons (compressed to 96px PNG). Category names and ledger data are not changed.",
+  "@iconPackIntro": {
+    "description": "Icon pack feature"
+  },
+  "iconPackFormatHint": "Pack format: a .zip with manifest.json and PNG/JPG/WebP files under icons/. Entries match by kind + category name (+ parent name). Export current icons first to get a ready-to-edit template.",
+  "@iconPackFormatHint": {
+    "description": "Icon pack feature"
+  },
+  "iconPackImport": "Import icon pack",
+  "@iconPackImport": {
+    "description": "Icon pack feature"
+  },
+  "iconPackImportDesc": "Pick a .zip and batch replace icons by category name",
+  "@iconPackImportDesc": {
+    "description": "Icon pack feature"
+  },
+  "iconPackExport": "Export current icons",
+  "@iconPackExport": {
+    "description": "Icon pack feature"
+  },
+  "iconPackExportDesc": "Save custom icons as a .zip you can edit and re-import",
+  "@iconPackExportDesc": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUndo": "Undo last import",
+  "@iconPackUndo": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUndoDesc": "Restore category icons to how they were before the last import",
+  "@iconPackUndoDesc": {
+    "description": "Icon pack feature"
+  },
+  "iconPackPreviewTitle": "Import preview",
+  "@iconPackPreviewTitle": {
+    "description": "Icon pack feature"
+  },
+  "iconPackApply": "Apply",
+  "@iconPackApply": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUndoConfirmTitle": "Undo last import?",
+  "@iconPackUndoConfirmTitle": {
+    "description": "Icon pack feature"
+  },
+  "iconPackImportFailed": "Import failed",
+  "@iconPackImportFailed": {
+    "description": "Icon pack feature"
+  },
+  "iconPackExportFailed": "Export failed",
+  "@iconPackExportFailed": {
+    "description": "Icon pack feature"
+  },
+  "iconPackExportEmpty": "No custom icons to export yet",
+  "@iconPackExportEmpty": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUndoEmpty": "Nothing to undo",
+  "@iconPackUndoEmpty": {
+    "description": "Icon pack feature"
+  },
+  "iconPackFileMissing": "The file does not exist",
+  "@iconPackFileMissing": {
+    "description": "Icon pack feature"
+  },
+  "iconPackInvalidFile": "Not a valid icon pack",
+  "@iconPackInvalidFile": {
+    "description": "Icon pack feature"
+  },
+  "iconPackMissingManifest": "Invalid icon pack: manifest.json is missing",
+  "@iconPackMissingManifest": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUnsupportedVersion": "This icon pack version is not supported",
+  "@iconPackUnsupportedVersion": {
+    "description": "Icon pack feature"
+  },
+  "iconPackNoIcons": "The icon pack has no icons",
+  "@iconPackNoIcons": {
+    "description": "Icon pack feature"
+  },
+  "iconPackTooLarge": "Icon pack is too large or has too many icons",
+  "@iconPackTooLarge": {
+    "description": "Icon pack feature"
+  },
+  "iconPackNoMatch": "No entry in this pack matches the current ledger",
+  "@iconPackNoMatch": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkippedTitle": "Skipped entries",
+  "@iconPackSkippedTitle": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipCategoryNotFound": "Category not found",
+  "@iconPackSkipCategoryNotFound": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipFileMissing": "Icon file missing",
+  "@iconPackSkipFileMissing": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipUnsupportedFormat": "Unsupported format",
+  "@iconPackSkipUnsupportedFormat": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipFileTooLarge": "File too large",
+  "@iconPackSkipFileTooLarge": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipUnsafePath": "Unsafe path",
+  "@iconPackSkipUnsafePath": {
+    "description": "Icon pack feature"
+  },
+  "iconPackSkipDuplicate": "Duplicate category",
+  "@iconPackSkipDuplicate": {
+    "description": "Icon pack feature"
+  },
+  "iconPackUndoDescCount": "Restore {count} category icons to before the last import",
+  "@iconPackUndoDescCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPackPreviewSummary": "{matched} categories matched, {skipped} entries skipped",
+  "@iconPackPreviewSummary": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPackUndoConfirmMessage": "Restore {count} category icons to before the last import.",
+  "@iconPackUndoConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPackImportSuccess": "Applied {count} icons",
+  "@iconPackImportSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPackImportPartial": "Applied {applied}, {failed} failed",
+  "@iconPackImportPartial": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPackExportSuccess": "Exported {count} icons to {path}",
+  "@iconPackExportSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "iconPackUndoSuccess": "Restored {count} category icons",
+  "@iconPackUndoSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "headerSkinGroupFrosted": "Frosted Glass",
+  "headerSkinGlassDuskBlue": "Dusk Blue",
+  "headerSkinGlassMossGreen": "Moss Green",
+  "headerSkinGlassTerracotta": "Terracotta",
+  "headerSkinGlassLavender": "Lavender",
+  "headerSkinGlassPineInk": "Pine Ink",
+  "headerSkinGlassChestnut": "Chestnut",
+  "headerSkinGlassCoralPink": "Coral Pink",
+  "headerSkinGlassSteelGrey": "Steel Grey",
+  "headerSkinGlassMustard": "Mustard",
+  "headerSkinGlassBerryRed": "Berry Red"
 }

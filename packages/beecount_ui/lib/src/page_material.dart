@@ -3,6 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import '../beecount_ui.dart' show BeeCardTheme;
 
+/// Colours a skin supplies to the page material. [surface] is opaque and the
+/// material applies the user's opacity to it; [soft], [divider] and [ink] are
+/// used as given (alpha included).
+@immutable
+class BeeMaterialTint {
+  const BeeMaterialTint(
+      {required this.surface,
+      required this.soft,
+      required this.divider,
+      required this.ink});
+  final Color surface;
+  final Color soft;
+  final Color divider;
+  final Color ink;
+}
+
 /// One material for every card over a page scene. It never changes constraints
 /// or the platform/dialog surfaces, and does not own artwork or user settings.
 class BeePageMaterial extends StatelessWidget {
@@ -11,7 +27,8 @@ class BeePageMaterial extends StatelessWidget {
       required this.enabled,
       required this.child,
       this.opacity = defaultOpacity,
-      this.blur = defaultBlur})
+      this.blur = defaultBlur,
+      this.tint})
       : frosted = false;
 
   /// Place inside the host's rounded clip, beneath its navigation controls.
@@ -20,36 +37,48 @@ class BeePageMaterial extends StatelessWidget {
       required this.enabled,
       required this.child,
       this.opacity = defaultOpacity,
-      this.blur = 8})
+      this.blur = 8,
+      this.tint})
       : frosted = true;
-  static const defaultOpacity = .4, defaultBlur = 0.0;
+  static const defaultOpacity = .65, defaultBlur = 8.0;
   static const minOpacity = .1, maxBlur = 16.0;
   static double normalizeOpacity(double value) =>
       value.isFinite ? value.clamp(minOpacity, 1).toDouble() : defaultOpacity;
   static double normalizeBlur(double value) =>
       value.isFinite ? value.clamp(0, maxBlur).toDouble() : defaultBlur;
   final double opacity, blur;
+  final BeeMaterialTint? tint;
   final bool enabled;
   final bool frosted;
   final Widget child;
 
   static ThemeData theme(ThemeData source,
-      {double opacity = defaultOpacity, double blur = defaultBlur}) {
+      {double opacity = defaultOpacity,
+      double blur = defaultBlur,
+      BeeMaterialTint? tint}) {
     final dark = source.brightness == Brightness.dark;
     final cards = BeeCardTheme.ofTheme(source).copyWith(
       canvas: Colors.transparent,
       surfaceBlur: normalizeBlur(blur),
-      surface: (dark ? const Color(0xff1d1f1f) : Colors.white)
+      surface: (tint?.surface ?? (dark ? const Color(0xff1d1f1f) : Colors.white))
           .withValues(alpha: normalizeOpacity(opacity)),
-      soft: Colors.white.withValues(alpha: dark ? .06 : .28),
-      divider: (dark ? const Color(0xffded4b7) : const Color(0xff7a673d))
-          .withValues(alpha: .13),
+      soft: tint?.soft ?? Colors.white.withValues(alpha: dark ? .06 : .28),
+      divider: tint?.divider ??
+          (dark ? const Color(0xffded4b7) : const Color(0xff7a673d))
+              .withValues(alpha: .13),
     );
+    final ink = tint?.ink;
     return source.copyWith(
       scaffoldBackgroundColor: Colors.transparent,
       dividerColor: cards.divider,
       dividerTheme: source.dividerTheme.copyWith(color: cards.divider),
       cardTheme: source.cardTheme.copyWith(color: cards.surface),
+      colorScheme: ink == null
+          ? source.colorScheme
+          : source.colorScheme.copyWith(onSurface: ink),
+      textTheme: ink == null
+          ? source.textTheme
+          : source.textTheme.apply(bodyColor: ink, displayColor: ink),
       extensions: [
         ...source.extensions.values.where((e) => e is! BeeCardTheme),
         cards,
@@ -60,7 +89,8 @@ class BeePageMaterial extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Theme(
       data: enabled
-          ? theme(Theme.of(context), opacity: opacity, blur: frosted ? 0 : blur)
+          ? theme(Theme.of(context),
+              opacity: opacity, blur: frosted ? 0 : blur, tint: tint)
           : Theme.of(context),
       child: frosted
           ? BackdropFilter(

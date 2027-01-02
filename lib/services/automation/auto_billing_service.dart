@@ -18,6 +18,7 @@ import '../billing/post_processor.dart';
 import '../data/tag_seed_service.dart';
 import '../system/logger_service.dart';
 import 'auto_billing_config.dart';
+import 'background_result_notifier.dart';
 import 'live_update_notifier.dart';
 
 /// 自动记账服务 - 通用核心逻辑
@@ -41,12 +42,25 @@ class AutoBillingService {
   /// bg_share.log）。默认 null，不影响任何原有调用方。
   final void Function(String stage, String message)? trace;
 
-  /// v0.9.3：最近一次结果通知（result=true）是否真正通过插件 show 成功。
+  /// v0.9.46：后台无头引擎传 true —— 失败类结果通知改由原生侧直接发，
+  /// 把本地化后的标题/原因经 bg_share 通道交给 ShareProcessService。
+  /// 主引擎（前台/快捷指令）保持 false，沿用插件通知。
+  final bool useNativeResultNotifications;
+
+  /// v0.9.3：最近一次结果通知（result=true）是否真正展示成功。
   /// 后台入口据此决定是否让原生兜底失败通知，避免 Dart 通知插件不可用时静默。
   bool _lastResultNotificationShown = false;
   bool get lastResultNotificationShown => _lastResultNotificationShown;
 
-  AutoBillingService(this._container, {this.trace}) {
+  /// v0.9.46：本次 `_showNotification` 是否已由原生 showResult 发出，
+  /// `_showFinalNotification` 据此跳过插件侧的进度清理（原生已清理）。
+  bool _lastResultHandledByNative = false;
+
+  AutoBillingService(
+    this._container, {
+    this.trace,
+    this.useNativeResultNotifications = false,
+  }) {
     _processedLoaded = _loadProcessedScreenshots();
     _notificationsReady = _initNotifications();
   }
@@ -584,13 +598,15 @@ class AutoBillingService {
   /// 注意 Android 通知渠道 importance 创建后不可变：进度必须使用新 channel id，
   /// 不能复用旧 `screenshot_ocr`。
   /// 通知失败**绝不向外抛**:通知只是进度提示,记账主流程不能因它中断。
-  Future<void> _showNotification({
+  Future<bool> _showNotification({
     required int id,
     required String title,
     required String body,
     bool result = false,
     bool liveSuccess = false,
   }) async {
+    _lastResultHandledByNative = false;
+
     // v0.9.6：Android 16 Live Updates（标准实时通知）。
     // 识别中与成功走原生 promoted ongoing 通知；失败仍走原有高优先级通知，
     // 这样不会把一次性失败也硬塞进“实时任务”里。原生不可用时自动回落。
@@ -603,9 +619,27 @@ class AutoBillingService {
         if (result) {
           _lastResultNotificationShown = true;
         }
-        return;
+        return true;
       }
       _trace('liveUpdate.fallback', 'stage=$stage');
+    }
+
+    // v0.9.46：后台无头引擎的失败/结果通知交给原生直接发。进程被系统冻结
+    // 解冻时 45s 超时与 90s 看门狗几乎同时触发；原生通知不依赖通知插件与
+    // 引擎存活，看门狗随后清理引擎也不会吞掉带具体原因的失败通知。
+    if (Platform.isAndroid &&
+        result &&
+        !liveSuccess &&
+        useNativeResultNotifications) {
+      _trace('nativeResult.attempt', 'id=$id title=$title');
+      final shown = await BackgroundResultNotifier.show(title: title, body: body);
+      if (shown) {
+        _trace('nativeResult.shown', 'id=$id title=$title');
+        _lastResultNotificationShown = true;
+        _lastResultHandledByNative = true;
+        return true;
+      }
+      _trace('nativeResult.fallback', 'id=$id title=$title');
     }
 
     // 后台无头引擎冷启动时，构造后可能很快就要发“AI 未配置/无账本”等结果；
@@ -674,6 +708,7 @@ class AutoBillingService {
     if (result) {
       _lastResultNotificationShown = shown;
     }
+    return shown;
   }
 
   /// 把“识别中”通知的标题/正文压成 Live Update 的正文一行。
@@ -715,6 +750,9 @@ class AutoBillingService {
       result: true,
       liveSuccess: liveSuccess,
     );
+    // v0.9.46：后台失败通知已由原生 showResult 直接发出，进度通知（1902/
+    // 1001/1002）也已由原生清理；不再调用插件，避免引擎销毁时卡在清理上。
+    if (_lastResultHandledByNative) return;
     // Android：结果已发出后移除安静进度通知，避免处理结束后还残留
     // “正在识别截图…”；iOS 保持原逻辑（不能 cancel+show，否则可能不弹 banner）。
     if (Platform.isAndroid) {

@@ -26,8 +26,8 @@ void main() {
       expect(() => AppSettingsConfig.fromMap({'skin_card_blur': bad}),
           throwsFormatException);
     }
-    expect(BeePageMaterial.normalizeOpacity(double.nan), .4);
-    expect(BeePageMaterial.normalizeBlur(double.infinity), 0);
+    expect(BeePageMaterial.normalizeOpacity(double.nan), .65);
+    expect(BeePageMaterial.normalizeBlur(double.infinity), 8);
   });
 
   test('调整后持久化，重新创建容器恢复两项设置', () async {
@@ -107,10 +107,10 @@ void main() {
       final reset = find.byType(BeeMaterialControls);
       await t.tap(find.descendant(of: reset, matching: find.byType(BeeButton)));
       await t.pumpAndSettle();
-      expect(c.read(skinCardOpacityProvider), .4);
-      expect(c.read(skinCardBlurProvider), 0);
-      expect(prefs.getDouble('skinCardOpacity'), .4);
-      expect(prefs.getDouble('skinCardBlur'), 0);
+      expect(c.read(skinCardOpacityProvider), .65);
+      expect(c.read(skinCardBlurProvider), 8);
+      expect(prefs.getDouble('skinCardOpacity'), .65);
+      expect(prefs.getDouble('skinCardBlur'), 8);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(milliseconds: 200));

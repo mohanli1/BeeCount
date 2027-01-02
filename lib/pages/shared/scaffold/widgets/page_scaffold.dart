@@ -130,6 +130,7 @@ class _V4PageScaffoldState extends ConsumerState<V4PageScaffold> {
                               enabled: skin != null,
                               opacity: ref.watch(skinCardOpacityProvider),
                               blur: ref.watch(skinCardBlurProvider),
+                              tint: glassMaterialTintOf(skin?.id, dark),
                               child: Scaffold(
                                   backgroundColor: Colors.transparent,
                                   bottomNavigationBar:

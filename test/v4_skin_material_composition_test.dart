@@ -156,7 +156,7 @@ void main() {
         return data;
       }))!;
 
-  test('原周年和山峦parts保持3.9字节；静态目录仅保留极光与山峦', () {
+  test('原周年和山峦parts保持3.9字节；静态目录为极光、山峦与毛玻璃组', () {
     final hashes = {
       'skin_common.dart':
           '9bf14bce7b857a53ac84952ce149402499b9e109de616f30ae15b8471734773c',
@@ -176,7 +176,7 @@ void main() {
           e.value);
     }
     expect(kHeaderSkins.where((s) => !s.isAnimated).map((s) => s.id),
-        ['aurora', 'mountains']);
+        ['aurora', 'mountains', ...kGlassSkins.map((s) => s.id)]);
     expect(headerSkinById('anniversary')!.tabBarBuilder, isNotNull);
     expect(headerSkinById('anniv_cake')!.tabBarBuilder, isNotNull);
   });
@@ -214,7 +214,7 @@ void main() {
           final scope = t.widget<BeeSceneScope>(find.byType(BeeSceneScope));
           expect(scope.controller.value, isNotNull);
           final material = t.element(find.byKey(const ValueKey('summary')));
-          expect(BeeCardTheme.of(material).surface.a, closeTo(.4, .001));
+          expect(BeeCardTheme.of(material).surface.a, closeTo(.65, .001));
           await t.tap(find.text('2026年10月'));
           await t.pump();
           if (capture) {

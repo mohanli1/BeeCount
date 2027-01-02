@@ -16,6 +16,7 @@ import '../currency/exchange_rate_page.dart';
 import 'app_lock_settings_page.dart';
 import 'font_settings_page.dart';
 import 'header_skin_page.dart';
+import 'icon_pack_page.dart';
 import 'language_settings_page.dart';
 import 'personalize_page.dart';
 import 'widget_management_page.dart';
@@ -160,6 +161,8 @@ class _AppearanceSettingsPageState
                             .round()),
                     () => showSkinEditor(context, currentSkin,
                         editingActive: true)),
+              entry('Package', l.iconPackTitle, l.iconPackSubtitle,
+                  () => open(const IconPackPage())),
               entry('Maximize', l.mineDisplayScale, l.mineDisplayScaleSubtitle,
                   () => open(const FontSettingsPage())),
             ]),

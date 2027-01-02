@@ -264,6 +264,7 @@ void main() {
       'community_starlit_hive',
       'aurora',
       'mountains',
+      for (final s in kGlassSkins) s.id,
     ]);
     for (final row in legacy.where((o) => ids.contains(o['id']))) {
       final id = row['id'] as String;
