@@ -202,6 +202,52 @@ void main() {
     expect(tester.takeException(), isNull);
     await close(tester);
   });
+  testWidgets('绑定把账户 type/icon 透传到列表项图标链，显式账户图标优先并忽略首尾空白', (tester) async {
+    final accountId = await repo.createAccount(
+        ledgerId: 1,
+        name: '招行储蓄卡',
+        type: 'bank_card',
+        icon: ' md:savings ');
+    final account = (await repo.getAccount(accountId))!;
+    final id = await repo.addTransaction(
+        ledgerId: 1,
+        type: 'expense',
+        amount: 11.4,
+        note: '透传测试',
+        happenedAt: DateTime(2026, 10, 20, 12, 34, 56));
+    final t = (await repo.getTransactionById(id))!;
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: beeTheme(),
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+                body: SizedBox(
+                    width: 360,
+                    child: TransactionTileBinding(
+                        row: (
+                          t: t,
+                          category: null,
+                          account: account,
+                          toAccount: null
+                        ),
+                        tags: const [],
+                        attachmentCount: 0,
+                        onReturned: () {}))))));
+    await tester.pumpAndSettle();
+    final route =
+        tester.widget<PaymentRouteLogos>(find.byType(PaymentRouteLogos));
+    expect(route.accountName, '招行储蓄卡');
+    expect(route.accountType, 'bank_card');
+    expect(route.accountIcon, ' md:savings ');
+    // 显式 Material 图标优先于账户名关键词，且带空白的原始值也能正常渲染。
+    expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
   testWidgets('真实搜索绑定的C3完整字段只读：长原币快照、多标签、双排除和批量选择均不改写', (tester) async {
     final id = await repo.addTransaction(
         ledgerId: 1,

@@ -46,6 +46,10 @@ class TransactionListItem extends ConsumerWidget {
   final String? deleteConfirmTitle;
   final String? deleteConfirmMessage;
   final String? accountName; // 账户名称，用于显示
+  /// 账户类型与显式自定义图标（`accounts.type` / `accounts.icon`），透传给
+  /// 支付链路 logo；为空时按 [accountName] 关键词映射。
+  final String? accountType;
+  final String? accountIcon;
   /// v46 支付渠道稳定 key（null = 旧数据/未记录，不显示徽标）。
   final String? paymentChannel;
 
@@ -99,6 +103,8 @@ class TransactionListItem extends ConsumerWidget {
     this.ledgerName,
     this.onDelete,
     this.accountName,
+    this.accountType,
+    this.accountIcon,
     this.paymentChannel,
     this.discountAmount,
     this.happenedAt,
@@ -218,6 +224,8 @@ class TransactionListItem extends ConsumerWidget {
           ? PaymentRouteLogos(
               channel: paymentChannel,
               accountName: accountName,
+              accountType: accountType,
+              accountIcon: accountIcon,
               iconSize: 16,
               // 已知渠道（含 other/未知 key）走真实图标或通用占位；无渠道时
               // 只显示账户图标，不补渠道占位。

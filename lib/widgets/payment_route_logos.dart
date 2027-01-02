@@ -1,6 +1,7 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/account_type_utils.dart';
 import '../utils/payment_channel_icons.dart';
 
 /// 支付链路图标：`[渠道图标] · [账户图标]`。
@@ -8,17 +9,21 @@ import '../utils/payment_channel_icons.dart';
 /// 账单列表项（只读）与记账页第二行胶囊（可点）共用，保证图标大小、间距、
 /// 兜底表现一致：
 /// - 渠道：稳定 key → 主题支付图标；为空/`other`/未知 → 通用占位（或隐藏）。
-/// - 账户：账户名关键词匹配主题银行/钱包图标；匹配不到用 [accountFallbackIcon]
+/// - 账户：优先账户显式图标（`accounts.icon` 为有效 `brand:` / `md:` / `svg:`），
+///   其次账户名关键词匹配主题银行/钱包图标；匹配不到用 [accountFallbackIcon]
 ///   （记账页的原账户类型图标）或通用占位。
 /// - 两个槽位都有内容时才显示中间圆点；圆点不响应点击。
-/// - 渠道与账户图标相同（微信→微信零钱等）时只显示一个图标：只读模式单图标，
-///   可点模式保留左右两个触区（分别点开渠道/账户），共享中间图标。
+/// - 渠道与账户图标相同（微信→微信零钱等）或显式品牌与渠道同品牌时只显示一个
+///   图标：只读模式单图标，可点模式保留左右两个触区（分别点开渠道/账户），共享
+///   中间图标；合并时优先显示账户显式图标。
 /// - [onChannelTap] / [onAccountTap] 非空时各槽位包 InkWell，点击区默认 40×40dp。
 class PaymentRouteLogos extends StatelessWidget {
   const PaymentRouteLogos({
     super.key,
     this.channel,
     this.accountName,
+    this.accountType,
+    this.accountIcon,
     this.iconSize = 16,
     this.showChannelPlaceholder = false,
     this.showAccountPlaceholder = false,
@@ -44,6 +49,11 @@ class PaymentRouteLogos extends StatelessWidget {
 
   /// 账户名（用于关键词匹配银行/钱包图标）。
   final String? accountName;
+
+  /// 账户类型与显式图标（`accounts.type` / `accounts.icon`）；显式图标有效时
+  /// 优先于 [accountName] 关键词映射。两者均可选，不传时行为不变。
+  final String? accountType;
+  final String? accountIcon;
   final double iconSize;
 
   /// 渠道/账户为空时是否仍显示通用占位图标（记账页用来保证两个选择器可点）。
@@ -66,10 +76,15 @@ class PaymentRouteLogos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final channelAsset = PaymentChannelIcons.channelAsset(channel);
-    final accountAsset = PaymentChannelIcons.accountAsset(accountName);
+    final iconSpec = resolveAccountIcon(accountIcon);
+    final explicitAccount = iconSpec.isExplicit;
+    final accountAsset = explicitAccount
+        ? null
+        : PaymentChannelIcons.accountAsset(accountName);
     final showChannel =
         channelAsset != null || showChannelPlaceholder || onChannelTap != null;
-    final showAccount = accountAsset != null ||
+    final showAccount = explicitAccount ||
+        accountAsset != null ||
         accountFallbackIcon != null ||
         showAccountPlaceholder ||
         onAccountTap != null;
@@ -78,19 +93,28 @@ class PaymentRouteLogos extends StatelessWidget {
     // v49.1：渠道与账户图标相同（微信支付 → 微信零钱、支付宝 → 余额宝…）时
     // 不重复画两个相同 logo：只读列表合并成一个图标；可点模式保留左右两个
     // 触区（分别打开渠道/账户弹层），共享中间一个图标。
+    // 账户显式品牌图标与渠道同品牌（`brand:alipay` ↔ `alipay`）同样合并。
     final sameLogo = showChannel &&
         showAccount &&
         channelAsset != null &&
-        channelAsset == accountAsset;
+        (channelAsset == accountAsset ||
+            PaymentChannelIcons.isSameChannelBrand(
+                channel, iconSpec.brandKey));
 
     Widget row;
     if (sameLogo) {
-      final logo = _logo(
-        context,
-        key: channelLogoKey,
-        asset: channelAsset,
-        placeholderIcon: channelPlaceholderIcon,
-      );
+      // 显式图标优先：合并时优先显示账户自身图标。
+      final logo = explicitAccount
+          ? _explicitLogo(
+              key: channelLogoKey,
+              spec: iconSpec,
+            )
+          : _logo(
+              context,
+              key: channelLogoKey,
+              asset: channelAsset,
+              placeholderIcon: channelPlaceholderIcon,
+            );
       if (onChannelTap == null && onAccountTap == null) {
         row = logo;
       } else if (onChannelTap != null && onAccountTap != null) {
@@ -132,13 +156,18 @@ class PaymentRouteLogos extends StatelessWidget {
         asset: channelAsset,
         placeholderIcon: channelPlaceholderIcon,
       );
-      Widget accountLogo = _logo(
-        context,
-        key: accountLogoKey,
-        asset: accountAsset,
-        placeholderIcon: accountPlaceholderIcon,
-        fallback: accountFallbackIcon,
-      );
+      Widget accountLogo = explicitAccount
+          ? _explicitLogo(
+              key: accountLogoKey,
+              spec: iconSpec,
+            )
+          : _logo(
+              context,
+              key: accountLogoKey,
+              asset: accountAsset,
+              placeholderIcon: accountPlaceholderIcon,
+              fallback: accountFallbackIcon,
+            );
       if (onChannelTap != null) {
         channelLogo = _tappable(
             channelLogo, onChannelTap!, channelTooltip, channelTapKey);
@@ -216,6 +245,24 @@ class PaymentRouteLogos extends StatelessWidget {
       target = Tooltip(message: tooltip, child: target);
     }
     return target;
+  }
+
+  /// 账户显式自定义图标（有效 `brand:` / `md:` / `svg:`）；外层 SizedBox 固定
+  /// 尺寸并保留语义 key（独立显示用 accountLogoKey，合并时用 channelLogoKey）。
+  Widget _explicitLogo({
+    required Key key,
+    required AccountIconSpec spec,
+  }) {
+    return SizedBox(
+      key: key,
+      width: iconSize,
+      height: iconSize,
+      child: AccountTypeIcon(
+        type: accountType ?? '',
+        icon: spec.canonicalIcon,
+        size: iconSize,
+      ),
+    );
   }
 
   Widget _logo(

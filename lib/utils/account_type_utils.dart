@@ -239,7 +239,9 @@ class AccountTypeIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final custom = icon;
+    // 与 [resolveAccountIcon] 保持一致：先 trim，避免 ' md:savings ' 这类带
+    // 首尾空白的值在尺寸/背景判定处被识别、到渲染处却认不出的不一致。
+    final custom = icon?.trim();
     if (custom != null && custom.startsWith(_kBrandPrefix)) {
       final key = custom.substring(_kBrandPrefix.length);
       if (accountBrandIcons.containsKey(key)) {
@@ -433,3 +435,76 @@ const Map<String, String> accountMaterialIconLabels = {
   'game': '游戏',
   'subscription': '订阅',
 };
+
+/// 账户自定义图标的解析形态（供布局判断用，不改变 [AccountTypeIcon] 的渲染结果）。
+enum AccountIconKind {
+  /// `brand:<key>` 品牌位图（自带底色）。
+  brand,
+
+  /// `md:<key>` Material 图标（自带圆角底色）。
+  material,
+
+  /// `svg:<type>` 内置彩色 SVG（无自带底色）。
+  svg,
+
+  /// 无自定义或无法识别，回落到 [AccountTypeIcon.type] 的内置图标。
+  builtin,
+}
+
+/// [resolveAccountIcon] 的结果：图标形态 + 规范化 key（brand/md 的 key、svg 的 type）。
+class AccountIconSpec {
+  final AccountIconKind kind;
+  final String? key;
+  const AccountIconSpec(this.kind, [this.key]);
+
+  /// 是否为有效的显式自定义图标（`brand:` / `md:` / `svg:` 且 key 可识别）。
+  bool get isExplicit => kind != AccountIconKind.builtin;
+
+  /// 图标是否自带背景（品牌位图 / Material 圆角底色），外层不应再套浅色容器。
+  bool get ownsBackground =>
+      kind == AccountIconKind.brand || kind == AccountIconKind.material;
+
+  /// 显式品牌图标的 key（非品牌图标为 null）。
+  String? get brandKey => kind == AccountIconKind.brand ? key : null;
+
+  /// 规范化后的 `accounts.icon` 值（去空白、未知值已归一为 null）。
+  String? get canonicalIcon => switch (kind) {
+        AccountIconKind.brand => '$_kBrandPrefix$key',
+        AccountIconKind.material => '$_kMaterialPrefix$key',
+        AccountIconKind.svg => '$_kSvgPrefix$key',
+        AccountIconKind.builtin => null,
+      };
+}
+
+/// 解析 `accounts.icon`：只认可真实存在的品牌/Material key 与内置 SVG 类型；
+/// 空值、未知前缀或未知 key 一律视为 [AccountIconKind.builtin]。
+///
+/// 与 [AccountTypeIcon] 的回落规则保持一致：未知 brand/md 最终画 type 内置图标。
+AccountIconSpec resolveAccountIcon(String? icon) {
+  final raw = icon?.trim();
+  if (raw == null || raw.isEmpty) {
+    return const AccountIconSpec(AccountIconKind.builtin);
+  }
+  if (raw.startsWith(_kBrandPrefix)) {
+    final key = raw.substring(_kBrandPrefix.length);
+    if (accountBrandIcons.containsKey(key)) {
+      return AccountIconSpec(AccountIconKind.brand, key);
+    }
+    return const AccountIconSpec(AccountIconKind.builtin);
+  }
+  if (raw.startsWith(_kMaterialPrefix)) {
+    final key = raw.substring(_kMaterialPrefix.length);
+    if (accountMaterialIcons.containsKey(key)) {
+      return AccountIconSpec(AccountIconKind.material, key);
+    }
+    return const AccountIconSpec(AccountIconKind.builtin);
+  }
+  if (raw.startsWith(_kSvgPrefix)) {
+    final type = raw.substring(_kSvgPrefix.length);
+    if (accountSvgIconTypes.contains(type)) {
+      return AccountIconSpec(AccountIconKind.svg, type);
+    }
+    return const AccountIconSpec(AccountIconKind.builtin);
+  }
+  return const AccountIconSpec(AccountIconKind.builtin);
+}

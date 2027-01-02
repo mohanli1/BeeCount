@@ -10,6 +10,7 @@ import 'package:beecount/l10n/app_localizations.dart';
 import 'package:beecount/pages/shared/transactions/transaction_list_item.dart';
 import 'package:beecount/providers.dart';
 import 'package:beecount/utils/currencies.dart';
+import 'package:beecount/utils/account_type_utils.dart';
 import 'package:beecount/widgets/payment_route_logos.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/native.dart';
@@ -50,6 +51,8 @@ void main() {
     double amount = 20,
     String? currencyCode,
     String? accountName,
+    String? accountType,
+    String? accountIcon,
     String? paymentChannel,
     double? discountAmount,
     double width = 390,
@@ -79,6 +82,8 @@ void main() {
               isExpense: isExpense,
               isTransfer: isTransfer,
               accountName: accountName,
+              accountType: accountType,
+              accountIcon: accountIcon,
               paymentChannel: paymentChannel,
               discountAmount: discountAmount,
             ),
@@ -384,6 +389,138 @@ void main() {
       final a = tester.getRect(find.byKey(const ValueKey('transaction-amount')));
       expect(a.right, lessThanOrEqualTo(320 + .01));
       expect(a.left, greaterThanOrEqualTo(0));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('账户显式图标优先（问题③）', () {
+    const accountLogoKey = ValueKey('payment-route-account-logo');
+    const channelLogoKey = ValueKey('payment-route-channel-logo');
+
+    AccountTypeIcon explicitIcon(WidgetTester tester, Key key) =>
+        tester.widget<AccountTypeIcon>(find.descendant(
+            of: find.byKey(key), matching: find.byType(AccountTypeIcon)));
+
+    testWidgets('显式图标覆盖账户名映射：brand:alipay 不再画名称映射的招行图标',
+        (tester) async {
+      await open(tester,
+          isExpense: true,
+          accountName: '招商银行信用卡',
+          accountType: 'credit_card',
+          accountIcon: 'brand:alipay');
+      final r = route(tester);
+      expect(r.accountIcon, 'brand:alipay');
+      expect(find.byKey(accountLogoKey), findsOneWidget);
+      expect(explicitIcon(tester, accountLogoKey).icon, 'brand:alipay');
+      expect(explicitIcon(tester, accountLogoKey).size, 16);
+      // 名称映射的招行资源不应出现。
+      final images = tester
+          .widgetList<Image>(find.descendant(
+              of: find.byType(PaymentRouteLogos),
+              matching: find.byType(Image)))
+          .where((img) =>
+              img.image is AssetImage &&
+              (img.image as AssetImage).assetName ==
+                  'assets/icons/bank/cmb.png');
+      expect(images, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('同品牌合并（5 个渠道 key）：只显示一个 logo、无圆点，来自账户显式图标',
+        (tester) async {
+      for (final ch in ['wechat', 'alipay', 'unionpay', 'meituan', 'jd']) {
+        await open(tester,
+            isExpense: true,
+            paymentChannel: ch,
+            accountName: '招商银行信用卡',
+            accountType: 'credit_card',
+            accountIcon: 'brand:$ch');
+        expect(find.byKey(channelLogoKey), findsOneWidget, reason: ch);
+        expect(find.byKey(accountLogoKey), findsNothing, reason: ch);
+        expect(find.byKey(dotKey), findsNothing, reason: ch);
+        final logo = explicitIcon(tester, channelLogoKey);
+        expect(logo.icon, 'brand:$ch', reason: ch);
+        expect(tester.takeException(), isNull, reason: ch);
+      }
+    });
+
+    testWidgets('异品牌不合并：alipay + brand:cmb 显示两个 logo 和圆点',
+        (tester) async {
+      await open(tester,
+          isExpense: true,
+          paymentChannel: 'alipay',
+          accountName: '招商银行信用卡',
+          accountType: 'credit_card',
+          accountIcon: 'brand:cmb');
+      expect(find.byKey(channelLogoKey), findsOneWidget);
+      expect(find.byKey(accountLogoKey), findsOneWidget);
+      expect(find.byKey(dotKey), findsOneWidget);
+      expect(explicitIcon(tester, accountLogoKey).icon, 'brand:cmb');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('显式 md/svg 图标正常显示且不与渠道合并', (tester) async {
+      for (final icon in ['md:savings', 'svg:bank_card']) {
+        await open(tester,
+            isExpense: true,
+            paymentChannel: 'alipay',
+            accountName: '招商银行信用卡',
+            accountType: 'credit_card',
+            accountIcon: icon);
+        expect(find.byKey(channelLogoKey), findsOneWidget, reason: icon);
+        expect(find.byKey(accountLogoKey), findsOneWidget, reason: icon);
+        expect(find.byKey(dotKey), findsOneWidget, reason: icon);
+        expect(explicitIcon(tester, accountLogoKey).icon, icon);
+        expect(tester.takeException(), isNull, reason: icon);
+      }
+    });
+
+    testWidgets('空/未知显式图标回退名称映射与旧合并逻辑', (tester) async {
+      for (final icon in [
+        '',
+        'brand:not_exist',
+        'md:not_exist',
+        'svg:not_exist',
+        'weird'
+      ]) {
+        await open(tester,
+            isExpense: true,
+            paymentChannel: 'alipay',
+            accountName: '余额宝',
+            accountIcon: icon);
+        expect(find.byKey(channelLogoKey), findsOneWidget, reason: icon);
+        expect(find.byKey(accountLogoKey), findsNothing, reason: icon);
+        expect(find.byKey(dotKey), findsNothing, reason: icon);
+        expect(
+            find.descendant(
+                of: find.byType(PaymentRouteLogos), matching: find.byType(Image)),
+            findsOneWidget,
+            reason: icon);
+        expect(tester.takeException(), isNull, reason: icon);
+      }
+    });
+
+    testWidgets('空值安全：空账户名、空图标、缺失账户不崩溃', (tester) async {
+      await open(tester, isExpense: true, accountName: '', accountIcon: '');
+      expect(find.byType(PaymentRouteLogos), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await open(tester,
+          isExpense: true, accountName: ' ', accountIcon: 'brand:alipay');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('列表项透传 accountType/accountIcon 给 PaymentRouteLogos',
+        (tester) async {
+      await open(tester,
+          isExpense: true,
+          paymentChannel: 'alipay',
+          accountName: '招商银行信用卡',
+          accountType: 'credit_card',
+          accountIcon: 'brand:cmb');
+      final r = route(tester);
+      expect(r.accountType, 'credit_card');
+      expect(r.accountIcon, 'brand:cmb');
       expect(tester.takeException(), isNull);
     });
   });

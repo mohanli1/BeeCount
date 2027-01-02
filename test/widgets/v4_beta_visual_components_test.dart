@@ -208,4 +208,107 @@ void main() {
         isNull);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('资产页 compact 行按图标形态决定尺寸与是否自带底色', (t) async {
+    Account acct(String? icon) => Account(
+        id: 1,
+        ledgerId: 1,
+        name: '招商银行',
+        type: 'bank_card',
+        currency: 'CNY',
+        initialBalance: 0,
+        sortOrder: 0,
+        hidden: false,
+        icon: icon);
+    Widget binding(String? icon) => AccountCardBinding(
+        account: acct(icon),
+        compact: true,
+        primaryColor: Colors.amber,
+        typeColor: Colors.blue,
+        stats: (balance: 20, expense: 0, income: 20),
+        display: const AccountCardDisplayData(
+            hidden: false,
+            compactMoney: false,
+            multiCurrencyActive: false,
+            base: 'CNY',
+            rates: null,
+            defaultExpense: null,
+            defaultIncome: null),
+        onTap: () {},
+        onEdit: () {});
+    const slotKey = ValueKey('compact-account-icon-slot');
+
+    // brand: 自带底色 → 34，不再套浅色外层容器。
+    await t.pumpWidget(host(binding('brand:cmb')));
+    await t.pumpAndSettle();
+    var typeIcon = t.widget<AccountTypeIcon>(find.byType(AccountTypeIcon));
+    var row = t.widget<BeeCompactAccountRow>(find.byType(BeeCompactAccountRow));
+    expect(typeIcon.icon, 'brand:cmb');
+    expect(typeIcon.size, 34);
+    expect(row.iconOwnsBackground, isTrue);
+    expect(t.getSize(find.byKey(slotKey)), const Size(35, 35));
+    expect(t.widget(find.byKey(slotKey)), isA<SizedBox>());
+    expect(t.takeException(), isNull);
+
+    // md: 自带圆角底色 → 30，不再套浅色外层容器。
+    await t.pumpWidget(host(binding('md:savings')));
+    await t.pumpAndSettle();
+    typeIcon = t.widget<AccountTypeIcon>(find.byType(AccountTypeIcon));
+    row = t.widget<BeeCompactAccountRow>(find.byType(BeeCompactAccountRow));
+    expect(typeIcon.size, 30);
+    expect(row.iconOwnsBackground, isTrue);
+    expect(t.widget(find.byKey(slotKey)), isA<SizedBox>());
+    expect(t.takeException(), isNull);
+
+    // svg / 无图标 / 无法识别：保留 35×35 浅色外框，内部图标放大到 24。
+    for (final icon in ['svg:bank_card', null, 'brand:unknown', '']) {
+      await t.pumpWidget(host(binding(icon)));
+      await t.pumpAndSettle();
+      typeIcon = t.widget<AccountTypeIcon>(find.byType(AccountTypeIcon));
+      row = t.widget<BeeCompactAccountRow>(find.byType(BeeCompactAccountRow));
+      expect(typeIcon.size, 24, reason: '$icon');
+      expect(row.iconOwnsBackground, isFalse, reason: '$icon');
+      expect(t.widget(find.byKey(slotKey)), isA<Container>(), reason: '$icon');
+      expect(t.getSize(find.byKey(slotKey)), const Size(35, 35),
+          reason: '$icon');
+      expect(t.takeException(), isNull, reason: '$icon');
+    }
+  });
+
+  testWidgets('compact 行窄屏 + 140% 字号无溢出裁切', (t) async {
+    await t.pumpWidget(host(
+        SizedBox(
+            width: 300,
+            child: AccountCardBinding(
+                account: const Account(
+                    id: 1,
+                    ledgerId: 1,
+                    name: '招商银行储蓄卡',
+                    type: 'bank_card',
+                    currency: 'CNY',
+                    initialBalance: 0,
+                    sortOrder: 0,
+                    hidden: false,
+                    icon: 'brand:cmb'),
+                compact: true,
+                primaryColor: Colors.amber,
+                typeColor: Colors.blue,
+                stats: (balance: 20, expense: 0, income: 20),
+                display: const AccountCardDisplayData(
+                    hidden: false,
+                    compactMoney: false,
+                    multiCurrencyActive: false,
+                    base: 'CNY',
+                    rates: null,
+                    defaultExpense: null,
+                    defaultIncome: null),
+                onTap: () {},
+                onEdit: () {})),
+        scale: 1.4));
+    await t.pumpAndSettle();
+    final rowRect = t.getRect(find.byType(BeeCompactAccountRow));
+    expect(rowRect.width, lessThanOrEqualTo(300 + .01));
+    expect(rowRect.height, greaterThan(0));
+    expect(t.takeException(), isNull);
+  });
 }

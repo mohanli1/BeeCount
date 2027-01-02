@@ -580,12 +580,23 @@ class AccountCardBinding extends ConsumerWidget {
           account.note?.isNotEmpty == true)
         account.note!
     ].join(' · ');
+    // 图标尺寸与是否自带底色按 `accounts.icon` 形态决定：品牌位图自带底色、
+    // Material 图标自带圆角底，去掉外层浅色容器并放大；内置 SVG / 无自定义
+    // 保留 35×35 浅色外框，内部图标从 19 放大到 24。
+    final iconSpec = resolveAccountIcon(account.icon);
+    final iconSize = switch (iconSpec.kind) {
+      AccountIconKind.brand => 34.0,
+      AccountIconKind.material => 30.0,
+      _ => 24.0,
+    };
     return BeeCompactAccountRow(
         name: account.name,
         subtitle: metadata,
         amount: balance == null ? '—' : amount(balance),
         hidden: hidden,
-        icon: AccountTypeIcon(type: account.type, icon: account.icon, size: 19),
+        icon: AccountTypeIcon(
+            type: account.type, icon: account.icon, size: iconSize),
+        iconOwnsBackground: iconSpec.ownsBackground,
         onTap: onTap,
         onEdit: onEdit,
         badge: badge,

@@ -16,6 +16,7 @@ import 'package:beecount/l10n/app_localizations.dart';
 import 'package:beecount/pages/transaction/recording/bindings/amount_editor_sheet.dart';
 import 'package:beecount/providers/database_providers.dart';
 import 'package:beecount/providers/ui_state_providers.dart';
+import 'package:beecount/utils/account_type_utils.dart';
 import 'package:beecount/widgets/payment_route_logos.dart';
 
 void main() {
@@ -271,6 +272,25 @@ void main() {
         findsOneWidget);
     expect(find.byKey(const ValueKey('recording-payment-route-dot')),
         findsOneWidget);
+    expect(t.takeException(), isNull);
+    await flushTimers(t);
+  });
+
+  testWidgets('选中有显式图标的账户时，记账页链路透传 accountType/accountIcon 且图标优先',
+      (t) async {
+    await repo
+        .updateAccount(cardId, icon: 'brand:cmb', type: 'credit_card');
+    await t.pumpWidget(host(initialAccountId: cardId, initialAmount: 12));
+    await t.pumpAndSettle();
+    final r = route(t);
+    expect(r.accountType, 'credit_card');
+    expect(r.accountIcon, 'brand:cmb');
+    final logo = find.byKey(const ValueKey('recording-account-logo'));
+    expect(logo, findsOneWidget);
+    final icon = t.widget<AccountTypeIcon>(find.descendant(
+        of: logo, matching: find.byType(AccountTypeIcon)));
+    expect(icon.icon, 'brand:cmb');
+    expect(icon.size, 20);
     expect(t.takeException(), isNull);
     await flushTimers(t);
   });

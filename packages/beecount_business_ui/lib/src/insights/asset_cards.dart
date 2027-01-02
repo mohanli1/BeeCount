@@ -252,9 +252,13 @@ class BeeCompactAccountRow extends StatelessWidget {
       this.creditRightWarning = false,
       this.onRestore,
       this.restoreLabel,
-      this.includedLabel});
+      this.includedLabel,
+      this.iconOwnsBackground = false});
   final String name, subtitle, amount;
   final Widget icon;
+  /// 图标是否自带底色（品牌位图 / Material 圆角底）：true 时图标槽位仍占
+  /// 35×35 但不再套 `colors.soft` 浅色外层容器，避免双重留白。
+  final bool iconOwnsBackground;
   final Widget? creditStatementBanner;
   final bool hidden, creditRightWarning;
   final VoidCallback onTap, onEdit;
@@ -284,15 +288,24 @@ class BeeCompactAccountRow extends StatelessWidget {
                   child: LayoutBuilder(
                       builder: (context, constraints) => Row(children: [
                             ExcludeSemantics(
-                                child: Container(
-                                    width: 35,
-                                    height: 35,
-                                    decoration: BoxDecoration(
-                                        color: colors.soft,
-                                        borderRadius:
-                                            BorderRadius.circular(12)),
-                                    alignment: Alignment.center,
-                                    child: icon)),
+                                child: iconOwnsBackground
+                                    ? SizedBox(
+                                        key: const ValueKey(
+                                            'compact-account-icon-slot'),
+                                        width: 35,
+                                        height: 35,
+                                        child: Center(child: icon))
+                                    : Container(
+                                        key: const ValueKey(
+                                            'compact-account-icon-slot'),
+                                        width: 35,
+                                        height: 35,
+                                        decoration: BoxDecoration(
+                                            color: colors.soft,
+                                            borderRadius:
+                                                BorderRadius.circular(12)),
+                                        alignment: Alignment.center,
+                                        child: icon)),
                             const SizedBox(width: 10),
                             Expanded(
                                 flex: 5,

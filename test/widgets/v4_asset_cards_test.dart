@@ -99,4 +99,65 @@ void main() {
     expect(find.text('Cash · ••••'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('BeeCompactAccountRow：默认保留 35×35 浅色容器，iconOwnsBackground 时不再绘制外层容器',
+      (tester) async {
+    const iconKey = ValueKey('row-icon');
+    Widget row({required bool owns, bool dark = false}) => MaterialApp(
+          theme: beeTheme(
+              brightness: dark ? Brightness.dark : Brightness.light),
+          home: Scaffold(
+            body: BeeSurface(
+              child: BeeCompactAccountRow(
+                name: '招商银行',
+                subtitle: '•• 1234',
+                amount: '¥1,000.00',
+                hidden: false,
+                icon: const SizedBox(key: iconKey, width: 34, height: 34),
+                iconOwnsBackground: owns,
+                onTap: () {},
+                onEdit: () {},
+              ),
+            ),
+          ),
+        );
+    const slotKey = ValueKey('compact-account-icon-slot');
+
+    await tester.pumpWidget(row(owns: false));
+    final context = tester.element(find.byType(BeeCompactAccountRow));
+    final soft = BeeCardTheme.of(context).soft;
+    final slot = find.byKey(slotKey);
+    expect(slot, findsOneWidget);
+    expect(tester.getSize(slot), const Size(35, 35));
+    final container = tester.widget<Container>(slot);
+    expect((container.decoration as BoxDecoration?)?.color, soft);
+    expect((container.decoration as BoxDecoration?)?.borderRadius,
+        BorderRadius.circular(12));
+    expect(tester.getRect(find.byKey(iconKey)).center,
+        tester.getRect(slot).center);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(row(owns: true));
+    final slot2 = find.byKey(slotKey);
+    expect(tester.getSize(slot2), const Size(35, 35));
+    expect(tester.widget(slot2), isA<SizedBox>());
+    expect(tester.getRect(find.byKey(iconKey)).center,
+        tester.getRect(slot2).center);
+    // 不再出现 colors.soft 外层容器。
+    expect(
+        find.descendant(
+            of: find.byType(BeeCompactAccountRow),
+            matching: find.byWidgetPredicate((w) =>
+                w is Container &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color == soft)),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // 深色模式结构一致、不抛错（白底品牌图标观感需真机目视确认）。
+    await tester.pumpWidget(row(owns: true, dark: true));
+    expect(tester.getSize(find.byKey(slotKey)), const Size(35, 35));
+    expect(tester.widget(find.byKey(slotKey)), isA<SizedBox>());
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -23,6 +23,22 @@ class PaymentChannelIcons {
     return channelAssets[channelKey];
   }
 
+  /// 支付渠道 key → 账户显式品牌图标 key（`brand:` 后部分）。
+  /// 仅覆盖 [channelAssets] 的 5 个渠道，保证与渠道图标等价表一致。
+  static const Map<String, String> channelBrandKeys = {
+    'wechat': 'wechat',
+    'alipay': 'alipay',
+    'unionpay': 'unionpay',
+    'meituan': 'meituan',
+    'jd': 'jd',
+  };
+
+  /// 渠道 key 与账户显式品牌 key 是否同品牌（支付链路合并 logo 用）。
+  static bool isSameChannelBrand(String? channelKey, String? brandKey) {
+    if (channelKey == null || brandKey == null) return false;
+    return channelBrandKeys[channelKey] == brandKey;
+  }
+
   /// 账户名关键词表（(关键词, 资产)，按关键词长度降序，长词优先）。
   /// 支付渠道的账户别名（微信零钱/支付宝/美团月付…）+ 34 家银行
   /// + 江苏银行 / 掌上生活（指向 assets/account_icons 主题版）。

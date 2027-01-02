@@ -2102,6 +2102,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
             child: PaymentRouteLogos(
               channel: _paymentChannel,
               accountName: routeAccountName,
+              accountType: selectedAccount?.type,
+              accountIcon: selectedAccount?.icon,
               iconSize: 20,
               showChannelPlaceholder: true,
               showAccountPlaceholder: true,

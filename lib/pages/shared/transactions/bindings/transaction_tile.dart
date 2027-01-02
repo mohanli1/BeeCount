@@ -102,6 +102,8 @@ class TransactionTileBinding extends ConsumerWidget {
                     .whereType<String>()
                     .join(' → ')
                 : row.account?.name,
+        accountType: transfer || !accountsEnabled ? null : row.account?.type,
+        accountIcon: transfer || !accountsEnabled ? null : row.account?.icon,
         amount: t.amount,
         currencyCode: t.currencyCode,
         nativeAmount: t.nativeAmount,
